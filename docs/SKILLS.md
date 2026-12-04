@@ -25,3 +25,21 @@ Inventory checked on December 4, 2026. The starting repo contained no project-lo
 For requirements and domain modeling, use the source register, decision log, and the available documentation and interface guidance. Dedicated `requirements-analysis` and `domain-modeling` skills were unavailable in the inspected inventory. Claude profile skills were checked for presence. Execution depends on access in the active Personal or Work session.
 
 Phase 0 records session evidence in the [AI development log](AI-DEVELOPMENT-LOG.md). The task-observer's global observation storage is outside the project write scope.
+
+## Phase 1 usage
+
+The checked SIGNAL directory has no project-local skill install. The separate local AI Hero checkout supplied reference workflows. The shared host and plugin roots supplied focused technical guidance. Availability in Claude Personal or Claude Work depends on the active environment and account authorization.
+
+| Guidance read                                                       | Applied output                                                                                                                                                                                  |
+| ------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| AI Hero `research`                                                  | Primary-source sourcing method adapted to sequential work. Documented seven providers, checked terms, compared technical capability with permission, and recorded unverified access.            |
+| AI Hero `to-spec` and `to-tickets`                                  | Used the source-to-acceptance and vertical slice patterns in the repository requirements and backlog. Kept ticket dependencies and readiness in Git under the requested handoff.                |
+| AI Hero `domain-modeling` and `codebase-design`                     | Challenged workspace and query entities, tightened glossary, documented state and invariants and used small adapter interfaces at workflow boundaries.                                          |
+| `supabase:supabase` and `supabase:supabase-postgres-best-practices` | Reviewed RLS, explicit grants, private credentials, indexed owner relationships and transaction design. Checked local tool availability and relevant official docs before proposing migrations. |
+| `vercel:ai-sdk` and `vercel:create-a-backend`                       | Chose a typed output adapter and bounded request/response monolith. Specified structured validation, budget, recovery and the evidence needed to revisit bigger infrastructure.                 |
+| `web-design-guidelines`                                             | Reviewed its pinned accessibility and interaction guidance. Incorporated keyboard, focus, status feedback and responsive acceptance into page specifications.                                   |
+| `vercel:verification`                                               | Followed the actual foundation path from production build to the served Chromium page. Defined product-level evidence for later work.                                                           |
+| `pdf:pdf`                                                           | Reviewed the available extracted text of the original assignment's two pages and supporting presentation. Logged the scope of the source review.                                                |
+| `task-observer`                                                     | Captured changed source evidence, actual outcomes and open decisions in the project development log within the authorized workspace.                                                            |
+
+The user's owner-decision process and source register cover open interview questions. Product `prototype`, frontend design implementation, React component review, live adapter deployment, TDD and agent-building guidance remain available at their relevant implementation tickets. No active `frontend-design` entry was found in the inspected local inventory. [Development log](AI-DEVELOPMENT-LOG.md)
