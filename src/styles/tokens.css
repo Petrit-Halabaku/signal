@@ -1,0 +1,36 @@
+:root {
+  --palette-primary-red: #d50202;
+  --palette-accent-red: #e10600;
+  --palette-brand-black: #0b0b0b;
+  --palette-charcoal: #1d1d1f;
+  --palette-light-canvas: #f6f6f7;
+  --palette-white: #ffffff;
+  --palette-muted-gray: #6b6b70;
+  --palette-light-border: #e4e4e7;
+
+  color-scheme: light;
+  --signal-canvas: var(--palette-light-canvas);
+  --signal-surface: var(--palette-white);
+  --signal-foreground: var(--palette-charcoal);
+  --signal-muted: var(--palette-muted-gray);
+  --signal-border: var(--palette-light-border);
+  --signal-brand-text: var(--palette-primary-red);
+  --signal-action: var(--palette-primary-red);
+  --signal-action-hover: var(--palette-accent-red);
+  --signal-on-action: var(--palette-white);
+  --signal-focus: var(--signal-brand-text);
+  --signal-font-sans:
+    system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --signal-canvas: var(--palette-brand-black);
+    --signal-surface: var(--palette-charcoal);
+    --signal-foreground: var(--palette-light-canvas);
+    --signal-muted: #a1a1aa;
+    --signal-border: #3f3f46;
+    --signal-brand-text: #ff7770;
+  }
+}

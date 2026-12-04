@@ -1,0 +1,34 @@
+@import "tailwindcss";
+@import "../styles/tokens.css";
+
+@theme inline {
+  --color-canvas: var(--signal-canvas);
+  --color-surface: var(--signal-surface);
+  --color-foreground: var(--signal-foreground);
+  --color-muted: var(--signal-muted);
+  --color-border: var(--signal-border);
+  --color-brand-text: var(--signal-brand-text);
+  --color-action: var(--signal-action);
+  --color-action-hover: var(--signal-action-hover);
+  --color-on-action: var(--signal-on-action);
+  --color-focus: var(--signal-focus);
+  --font-sans: var(--signal-font-sans);
+}
+
+@layer base {
+  body {
+    background-color: var(--signal-canvas);
+    color: var(--signal-foreground);
+    font-family: var(--signal-font-sans);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--signal-focus);
+    outline-offset: 3px;
+  }
+
+  ::selection {
+    background-color: var(--signal-action);
+    color: var(--signal-on-action);
+  }
+}

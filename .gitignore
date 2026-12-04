@@ -1,0 +1,24 @@
+# Dependencies and generated output
+node_modules/
+/.next/
+/out/
+/dist/
+/coverage/
+/playwright-report/
+/test-results/
+/next-env.d.ts
+*.tsbuildinfo
+npm-debug.log*
+
+# Credentials, private sources, and local tooling state
+.env*
+!.env.example
+.npmrc
+*.pem
+*.key
+/.local/
+/playwright/.auth/
+.vercel/
+.DS_Store
+CLAUDE.local.md
+.claude/settings.local.json
