@@ -37,3 +37,35 @@ Local runs used macOS arm64, Node.js 22.23.5, and npm 10.9.9. [Reproducible comm
 ### Open work
 
 Obtain the official assessment and prototype. Reconcile the open product and platform questions with the owner before implementing a product workflow. [Tasks](../TASKS.md)
+
+## December 4, 2026 · Codex · Phase 1
+
+### Evidence and scope
+
+- Initial `git status --short --branch` showed a clean `main` with foundation commit `63be9c6`. The commit message contained no AI attribution trailers. The authorized GitHub repository was public and advertised no branches or tags before publication.
+- The previous filesystem pass had missed the original assessment. This session located the original email and two PDFs in the authorized mailbox. Reviewed extracted assignment pages 1–2 and supporting deck pages 1–8. The extraction supports requirements and context. Prototype layouts were unavailable. Confirmed the email's explicit December 12 date, the seven-day wording and the unanswered clarification questions.
+- Checked official search docs and use conditions for Bluesky, Reddit, X, YouTube, LinkedIn, Facebook and Instagram. An outdated Bluesky source path returned 404. The current official repository tree and both search lexicons established the paging and tag semantics. Direct Meta Platform Terms retrieval supplied processing, sharing and deletion conditions after the web reader could not open them. API credentials and live tests were outside Phase 1 scope.
+- Proposed synthetic-first delivery, owner-only Postgres access, explicit retry/idempotency, structured AI and decision history. The owner still decides real data, model and hosted use. [Decisions](../DECISIONS.md) · [Skills](SKILLS.md)
+
+### Changes
+
+- Updated root instructions, requirements, glossary, decisions, task and handoff records.
+- Added domain, API and backlog specifications. Expanded architecture, database, AI processing, provider evidence, UX/page specifications, security, privacy, testing, deployment and delivery guidance.
+- Defined 24 synthetic evaluation cases and operational limits. The new cases specify expected results for Phase 2. No evaluation performance is claimed in this phase.
+
+### Verification
+
+| Command or check              | Observed result                                                                                                                                                                                                                                                             |
+| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm ci --offline --no-audit` | Cache miss for a pinned package.                                                                                                                                                                                                                                            |
+| `npm ci --no-audit --no-fund` | Registry-backed clean install succeeded with 228 packages.                                                                                                                                                                                                                  |
+| `npm run typecheck`           | Next.js route generation and TypeScript passed.                                                                                                                                                                                                                             |
+| `npm run lint`                | Passed at zero warnings.                                                                                                                                                                                                                                                    |
+| `npm run format:check`        | Passed at the foundation baseline and on the Phase 1 documentation.                                                                                                                                                                                                         |
+| `npm test`                    | 20 foundation tests passed in one suite.                                                                                                                                                                                                                                    |
+| `npm run build`               | Webpack production build passed and prerendered the existing root route.                                                                                                                                                                                                    |
+| `npm run test:e2e`            | Two cached-Chromium tests passed on the built loopback app at desktop/light and mobile/dark sizes.                                                                                                                                                                          |
+| Local tool feasibility        | `docker version` confirmed client and engine 29.9.3. Installed Supabase CLI failed signature verification. A verified v2.105.0 executable also exited 137. An isolated checksum-verified v3.5.0 ran `--version` and `db --help`. No database was started.                   |
+| Phase 1 document review       | A temporary Python check validated 147 local links, 15 requirement mappings, 11 dependency-ordered tickets, seven provider reviews and 24 evaluation cases. Extracted TypeScript contracts passed strict `tsc --noEmit`. The changed set consists of project documentation. |
+
+Next ticket is [P2-01](BACKLOG.md#p2-01--sign-in-and-persist-a-synthetic-run) after owner authorization. Track the prototype, permitted provider use, model choice and submission environment as unresolved. [Handoff](../HANDOFF.md)

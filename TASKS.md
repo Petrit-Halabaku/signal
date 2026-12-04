@@ -2,19 +2,26 @@
 
 ## Phase 0
 
-- [x] Inspect the initial project, Git state, local source candidates, and skill inventory.
-- [x] Establish the shared instructions, decisions, glossary, and documentation structure.
-- [x] Establish the reversible app, design tokens, local tooling, and CI workflow.
-- [x] Complete the local verification matrix and record observed results.
-- [x] Review the file set and create the local Git checkpoint.
+- [x] Inspect workspace, source candidates and skill inventory.
+- [x] Establish shared instructions, decisions, glossary and docs.
+- [x] Establish the app, design tokens, verification tooling and CI.
+- [x] Run the verification matrix and create the foundation commit.
 
-## Next work
+## Phase 1
 
-| ID   | Task                                                                                                  | Status                   | Completion evidence                                                                               |
-| ---- | ----------------------------------------------------------------------------------------------------- | ------------------------ | ------------------------------------------------------------------------------------------------- |
-| T-01 | Obtain the original Amanet assessment brief and any supporting files.                                 | Blocked on source access | Authorized reference and revision recorded in [requirements](docs/REQUIREMENTS.md)                |
-| T-02 | Obtain and review the supplied design prototype.                                                      | Blocked on source access | Authorized link or local export, version, and walkthrough notes in [UX design](docs/UX-DESIGN.md) |
-| T-03 | Reconcile assignment scope, evaluation criteria, and the unanswered product questions with the owner. | Waiting on T-01 and T-02 | Confirmed requirement IDs, acceptance criteria, and approved next slice                           |
-| T-04 | Plan the smallest approved, walkthrough-ready product slice.                                          | Waiting on T-03          | A task with acceptance checks and a documented fallback for external dependencies                 |
+| ID   | Task                                                             | Status and evidence                                                                                                                                                                 |
+| ---- | ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| T-01 | Find and verify the original assessment and supporting documents | Done. Original brief, email and presentation reviewed. [Source register](docs/REQUIREMENTS.md)                                                                                      |
+| T-02 | Review the supplied prototype and separate product specification | Waiting on input. Product page plans remain provisional. [UX design](docs/UX-DESIGN.md)                                                                                             |
+| T-03 | Reconcile requirements and unanswered stakeholder questions      | Phase 1 reconciliation done. Pending stakeholder replies and decisions remain in the source register. [Requirements](docs/REQUIREMENTS.md#open-decisions-and-conservative-defaults) |
+| T-04 | Specify the first walkthrough-ready product slice                | Done. [P2-01](docs/BACKLOG.md#p2-01--sign-in-and-persist-a-synthetic-run)                                                                                                           |
+| T-05 | Research providers and document the permitted path               | Done. Seven reviews, conditional live candidates and synthetic default. [Platform research](docs/PLATFORM-RESEARCH.md)                                                              |
+| T-06 | Specify system, data, AI, UX and verification design             | Done. [Documentation index](docs/README.md)                                                                                                                                         |
+| T-07 | Build the dependency-ordered implementation and delivery backlog | Done. [Backlog](docs/BACKLOG.md)                                                                                                                                                    |
+| T-08 | Reverify foundation and Phase 1 document consistency             | Done. [Development log](docs/AI-DEVELOPMENT-LOG.md)                                                                                                                                 |
 
-Internal target is December 9, 2026. Reserve December 10–11 for grace. Track delivery evidence in [delivery](docs/DELIVERY.md).
+## Phase 2
+
+Start **P2-01 · Sign in and persist a synthetic run** when the owner authorizes implementation. The product prototype, live provider approvals, model boundary and deployment decisions remain open. Proceed with the permitted local synthetic slice and track each gate in the [backlog](docs/BACKLOG.md).
+
+Internal completion target is December 9, 2026. Reserve December 10–11 as grace. The email names December 12 for submission. [Delivery](docs/DELIVERY.md)

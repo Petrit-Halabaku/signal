@@ -1,34 +1,40 @@
-# SIGNAL Phase 0 handoff
+# SIGNAL Phase 1 handoff
 
-## State
+## Current state
 
-The SIGNAL directory started empty. Git history, app files, installed project dependencies, and project-local agent instructions were absent. Phase 0 is locally verified and has an initial checkpoint on `main`, titled `Initialize SIGNAL Phase 0 foundation`. The checkpoint contains a Next.js App Router scaffold, shared theme tokens, verification tooling, and this repository-based handoff.
+Phase 0 is locally reverified and remains the runnable app. Phase 1 reconciles the original assessment, specifies the acceptance criteria and architecture, and defines the Phase 2 backlog. The repository contains planning documents and the existing smoke route. Phase 2 implementation is awaiting the owner's next instruction.
 
-The original Amanet assignment and design prototype were missing from the checked local paths. [Source register](docs/REQUIREMENTS.md)
+The original assignment and supporting presentation text were reviewed in the authorized mailbox. Requirements and deadline evidence are recorded in [requirements](docs/REQUIREMENTS.md) and [delivery](docs/DELIVERY.md). The separate product specification and prototype remain outstanding. The owner's clarification questions were sent December 4, 2026. Replies remain open. Keep private sources outside Git.
 
-## Resume in Codex or Claude
+## Work completed
 
-1. Open the authorized SIGNAL checkout and read [AGENTS.md](AGENTS.md). Claude Code loads the same instructions through [CLAUDE.md](CLAUDE.md). If the active profile restricts project instruction imports, open `AGENTS.md` explicitly. [Claude Code project instructions](https://code.claude.com/docs/en/memory#share-one-file-with-other-coding-tools)
-2. Check the branch, head, and working tree. Read [TASKS.md](TASKS.md), [DECISIONS.md](DECISIONS.md), and the latest [AI development log](docs/AI-DEVELOPMENT-LOG.md).
-3. Use the [README](README.md) for setup and [testing](docs/TESTING.md) for the command matrix. The Phase 0 app requires no service credentials.
-4. Use authorized references for private assessment files and keep approved local copies in `.local/inputs/`. The repository is the shared engineering context for authorized Personal and Work sessions.
+- Cross-checked the original workflow, human review, source restrictions, evaluation artifacts and walkthrough. Adopted the owner's conservative eligibility rules for explicit insurance requests and handling vulnerable contexts.
+- Researched seven provider APIs and official terms. Selected synthetic data as the implementation and demonstration default. Bluesky is the first live candidate and X is the conditional second. All live use still requires permission and verification. [Platform evidence](docs/PLATFORM-RESEARCH.md)
+- Proposed a local Next.js monolith with Supabase owner isolation, bounded discovery, a typed model adapter, versioned draft review and safe retention. Added the [domain model](docs/DOMAIN.md), [database design](docs/DATABASE.md), [contracts](docs/API.md), [AI specification](docs/AI-PROCESSING.md) and [review decisions](DECISIONS.md).
+- Specified Discovery, Review, Search History and Settings, with an optional real-data Overview. Added threat controls, source lifecycle, fixtures, operational limits and expected verification. [Documentation index](docs/README.md)
+- Recorded actual skill usage, inputs reviewed, verification and open decisions. [Skills](docs/SKILLS.md) · [Development log](docs/AI-DEVELOPMENT-LOG.md)
 
-## Phase 0 deliverables
+## Foundation verification
 
-| Area                     | Files                                                                                                                |
-| ------------------------ | -------------------------------------------------------------------------------------------------------------------- |
-| Instructions and handoff | `AGENTS.md`, `CLAUDE.md`, `HANDOFF.md`, `TASKS.md`, `DECISIONS.md`, `GLOSSARY.md`                                    |
-| Project documentation    | `README.md`, `docs/README.md`, `docs/SKILLS.md`, `docs/AI-DEVELOPMENT-LOG.md`, and topic documents in `docs/`        |
-| App and styling          | `src/app/`, `src/styles/tokens.css`, `next.config.ts`, `postcss.config.mjs`                                          |
-| Developer tooling        | `package.json`, `package-lock.json`, `.nvmrc`, `tsconfig.json`, `eslint.config.mjs`, and Prettier config and ignores |
-| Tests and safeguards     | `tests/`, `vitest.config.ts`, `playwright.config.ts`, `.github/workflows/ci.yml`, `.env.example`, `.gitignore`       |
+Node 22.23.5 and npm 10.9.9. Clean installation, TypeScript, lint, formatting, 20 Vitest cases and Webpack production build passed. Chromium passed both foundation scenarios on the built server. The browser run covers the smoke page and theme at desktop and mobile widths. Product, provider and model tests are backlog acceptance work. [Verification commands](docs/TESTING.md)
 
-## Verification
+Docker Engine 29.9.3 responded locally. The installed Supabase CLI 2.105.0 failed signature verification and its executable was killed. A checksum-matched official v3.5.0 binary printed its version and command help from a temporary directory. Local DB start, schema verification and seeding belong to P2-01. [Tooling details](docs/DEPLOYMENT.md)
 
-Clean dependency installation, TypeScript, ESLint, Prettier, 20 Vitest contrast checks, the Webpack production build, and two Chromium smoke tests passed. The Chromium run covered the built route at desktop width in light mode and mobile width in dark mode. Hosted CI awaits an authorized repository. [AI development log](docs/AI-DEVELOPMENT-LOG.md)
+## Open gates
 
-## Next authorized work
+| Owner decision                                                         | Current work default                                                                                                  |
+| ---------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| Prototype and separate product specification                           | Provisional page behavior and existing tokens. Review with the owner before final layout sign-off.                    |
+| Commercial collection, permissions, retention and downstream inference | Synthetic data only. No live platform permission or credential test established.                                      |
+| Model runtime, price and processor                                     | Fixture mode. Pin and verify an approved model using only fictional inputs before claiming real inference.            |
+| Identity, hosted access and jurisdiction                               | Local seeded users and owner-only rows. Hosting and real data policies need an explicit decision.                     |
+| Submission cutoff and artifact access                                  | Internal December 9 target and December 10–11 grace. Email names December 12. Confirm precise timing before delivery. |
 
-Obtain the official brief and supporting materials, then obtain the supplied prototype and product specification. Reconcile the requirements and prototype with the owner. Scope, platform permissions, the human review workflow, persistence and identity, AI use, and delivery access are open. Use the source register and proposed decisions to record those outcomes before selecting a product slice.
+## Resume with P2-01
 
-The internal completion deadline is December 9, 2026. The grace period is December 10–11. [Delivery](docs/DELIVERY.md)
+1. Open the authorized checkout and check branch, commit and state. Read [AGENTS.md](AGENTS.md), [TASKS.md](TASKS.md) and the [P2-01 ticket](docs/BACKLOG.md#p2-01--sign-in-and-persist-a-synthetic-run).
+2. When Phase 2 is authorized, validate local CLI and Docker access, initialize a disposable local Supabase environment, apply the first run migration and seed fictional operator accounts.
+3. Deliver one private sign-in-to-search-run path. Verify same-run replay, persistence across restart and two-user isolation. Run typecheck, lint, format, focused integration tests, build and the applicable Chromium checks, then log observed results.
+4. Continue with P2-02. Review incoming stakeholder evidence as it arrives and preserve the source/approval boundaries.
+
+Use the same repo handoff for authorized Codex and Claude sessions. Confirm active profile permissions before opening private inputs. Maintain continuity in the repository and keep account credentials separate.

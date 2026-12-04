@@ -1,6 +1,6 @@
 # SIGNAL
 
-SIGNAL is the Social Listening Outreach Agent project for the Amanet technical assessment. Phase 0 provides a local engineering foundation and a minimal page for the build and browser checks. The original assessment brief and prototype are pending source review.
+SIGNAL is the Social Listening Outreach Agent project for the Amanet technical assessment. The running app is the Phase 0 engineering foundation. Phase 1 reconciles the original assessment brief and specifies the product, provider approvals, architecture and implementation backlog. The product prototype remains outstanding.
 
 ## Run locally
 

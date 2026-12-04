@@ -1,15 +1,19 @@
-# Glossary
+# SIGNAL glossary
 
-These terms orient the team while the Amanet materials are pending. Product terminology from the official sources takes precedence once confirmed.
-
-| Term              | Meaning in this repository                                                                                                               |
-| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| SIGNAL            | Project name for the Social Listening Outreach Agent assessment.                                                                         |
-| Social listening  | The general activity of reviewing discussions from authorized sources for relevant context.                                              |
-| Outreach          | Contacting a person or organization. Automatic outreach is prohibited.                                                                   |
-| Draft             | Proposed wording for human review if a draft feature is approved.                                                                        |
-| Synthetic fixture | Fictional test or demonstration input with clear labeling and no real-person data.                                                       |
-| Source register   | The list of requirement and prototype sources with their availability and verification status.                                           |
-| Phase 0           | The verified engineering foundation, shared documentation, and theme tokens.                                                             |
-| Semantic token    | A named visual role, such as foreground or canvas, that can resolve to a different value in each theme.                                  |
-| ADR               | An architecture decision record with the choice, rationale, status, and implications. Use [DECISIONS.md](DECISIONS.md) for this project. |
+| Term              | Meaning                                                                                                                                           |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| SIGNAL            | The Social Listening Outreach Agent assessment project.                                                                                           |
+| Operator          | The signed-in person who runs discovery and assesses or reviews records they own.                                                                 |
+| Source provider   | A source adapter that returns attributable conversation material. Synthetic and live providers use the same discovery workflow.                   |
+| Search query      | The keywords and hashtags submitted by the operator.                                                                                              |
+| Discovery run     | One bounded attempt to find conversation material for a query at a particular source. A deliberate rerun is a new run.                            |
+| Conversation      | One attributable source post and explicitly acquired context, represented by a stable source identity. A search can rediscover it.                |
+| Assessment        | A versioned finding about topical relevance, context and eligibility.                                                                             |
+| Eligibility       | The application policy that controls whether an operator can request a draft. It is reassessed when input, policy or source availability changes. |
+| Response draft    | A versioned suggestion or edited revision prepared for human review.                                                                              |
+| Review decision   | An explicit approval or rejection of one current draft revision. Approval records wording within SIGNAL.                                          |
+| Audit event       | A minimal operational record of an action or transition.                                                                                          |
+| AI execution      | An attempt to assess or draft through the configured inference boundary.                                                                          |
+| Synthetic fixture | A labeled fictional input with no real-person data.                                                                                               |
+| Social listening  | Finding and reviewing discussions from authorized sources for relevant context.                                                                   |
+| Outreach          | Contacting a person or organization. Automatic outreach is prohibited.                                                                            |

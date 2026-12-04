@@ -1,19 +1,21 @@
 # SIGNAL documentation
 
-| Topic                       | Document                                    | Maintains                                                                                  |
-| --------------------------- | ------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| Product and source evidence | [Requirements](REQUIREMENTS.md)             | Confirmed requirements, source register, assumptions, questions, and external dependencies |
-| Architecture                | [Architecture](ARCHITECTURE.md)             | Current entry points, module boundaries, and future design constraints                     |
-| Database design             | [Database](DATABASE.md)                     | Persistence decision inputs and schema review criteria                                     |
-| AI processing               | [AI processing](AI-PROCESSING.md)           | Candidate model boundary, data limits, and evaluation questions                            |
-| Platform research           | [Platform research](PLATFORM-RESEARCH.md)   | Evidence required before connecting any platform                                           |
-| Privacy                     | [Privacy](PRIVACY.md)                       | Data handling limits and unresolved privacy choices                                        |
-| Security                    | [Security](SECURITY.md)                     | Trust boundaries and protections                                                           |
-| Design                      | [UX design](UX-DESIGN.md)                   | Palette, semantic roles, accessibility, and prototype review                               |
-| Testing                     | [Testing](TESTING.md)                       | Reproducible checks and local verification evidence                                        |
-| Deployment                  | [Deployment](DEPLOYMENT.md)                 | CI, local production start, and hosting status                                             |
-| Delivery                    | [Delivery](DELIVERY.md)                     | Timing, deliverable questions, and live walkthrough preparation                            |
-| Skills                      | [Skills](SKILLS.md)                         | Availability, triggers, and expected outputs by phase                                      |
-| Session evidence            | [AI development log](AI-DEVELOPMENT-LOG.md) | Dated records of changes, decisions, and observed results                                  |
+Start with [Requirements](REQUIREMENTS.md) for evidence and acceptance and [Backlog](BACKLOG.md) for the dependency-ordered implementation. [Handoff](../HANDOFF.md) records the checkpoint and first authorized next slice.
 
-[Decisions](../DECISIONS.md) is the authority for engineering choices. [Tasks](../TASKS.md) and [handoff](../HANDOFF.md) carry current execution status.
+| Topic                       | Document                                                          | Maintains                                                          |
+| --------------------------- | ----------------------------------------------------------------- | ------------------------------------------------------------------ |
+| Product and source evidence | [Requirements](REQUIREMENTS.md)                                   | Verified assignment, proposed MVP, open decisions and acceptance   |
+| Provider feasibility        | [Platform research](PLATFORM-RESEARCH.md)                         | Official search capability, permission, risk, cost and test status |
+| System architecture         | [Architecture](ARCHITECTURE.md)                                   | Current scaffold, proposed modules, adapters and limits            |
+| Domain                      | [Domain model](DOMAIN.md)                                         | Entities, ownership and state transitions                          |
+| Persistence                 | [Database](DATABASE.md)                                           | Proposed schema, constraints, RLS, transactions and expiry         |
+| Interface                   | [Application contracts](API.md)                                   | Typed page reads, mutations, errors, health and replay             |
+| AI                          | [AI processing](AI-PROCESSING.md)                                 | Eligibility policy, prompts, validation and execution budgets      |
+| Privacy and security        | [Privacy](PRIVACY.md) · [Security](SECURITY.md)                   | Data handling and threat model                                     |
+| Product UX                  | [UX design](UX-DESIGN.md)                                         | Tokens, pages, states, responsive behavior and accessibility       |
+| Verification                | [Testing](TESTING.md)                                             | Existing commands, Phase 2 tests and synthetic evaluations         |
+| Runtime and assessment      | [Deployment](DEPLOYMENT.md) · [Delivery](DELIVERY.md)             | Local setup, CI, hosted dependencies and submission plan           |
+| Delivery backlog            | [Backlog](BACKLOG.md)                                             | Vertical slices, dependencies and gates through Phase 2            |
+| Skills and evidence         | [Skills](SKILLS.md) · [AI development log](AI-DEVELOPMENT-LOG.md) | Applied guidance, decisions and observed checks                    |
+
+[Decisions](../DECISIONS.md) tracks architecture choices. [Tasks](../TASKS.md) records completion and blockers.
