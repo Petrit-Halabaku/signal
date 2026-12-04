@@ -18,6 +18,14 @@ This file is the canonical project instruction source for Codex and Claude Code.
 - Use visibly labeled synthetic records in demonstrations. Keep credentials, real personal data, and restricted materials out of Git, test artifacts, logs, and shared agent context. Keep private local inputs under the ignored `.local/` directory.
 - Obtain authorization before paid provisioning or transferring assessment materials between accounts or services. Use the same project files for authorized Claude Personal and Claude Work sessions. Respect the separate access policies of each environment.
 
+## Prompt Engineering Protocol
+
+For a complex development task, a generated prompt must name the target coding agent and concrete objective, provide relevant repository context, and identify the files or modules in scope, dependencies, and explicit constraints and permissions. Include testable acceptance criteria, verification commands, a stopping condition, and handoff requirements.
+
+Reference the canonical specifications and decisions. Preserve approved product requirements, architecture, security controls, and visual design. Keep credentials and restricted inputs out of prompts. Execution remains subject to the owner's authorization.
+
+Use `prompt-master` only when explicitly asked to write, improve, or adapt a prompt for a specific AI tool. Skip recursive invocations and handle routine implementation directly. [Skill guidance](docs/SKILLS.md#prompt-engineering-workflow)
+
 ## Verify and finish
 
 1. For a foundation or release checkpoint, run `npm ci`, `npm run typecheck`, `npm run lint`, `npm run format:check`, `npm test`, `npm run build`, and `npm run test:e2e` with Chromium installed. For narrower changes, run the checks that exercise the changed behavior and state the scope.
