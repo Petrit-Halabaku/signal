@@ -1,0 +1,12 @@
+{
+  "skills": {
+    "prompt-master": {
+      "commit": "49b3a72469b1e7287d66387004ccfcca90e5968a",
+      "computedHash": "885e1b1e5ce7bcdca56f95fedab1b27bc4b114792833d14035015b7f73ba1af2",
+      "skillPath": "SKILL.md",
+      "source": "nidhinjs/prompt-master",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

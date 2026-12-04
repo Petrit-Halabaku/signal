@@ -28,7 +28,7 @@ Phase 0 records session evidence in the [AI development log](AI-DEVELOPMENT-LOG.
 
 ## Phase 1 usage
 
-The checked SIGNAL directory has no project-local skill install. The separate local AI Hero checkout supplied reference workflows. The shared host and plugin roots supplied focused technical guidance. Availability in Claude Personal or Claude Work depends on the active environment and account authorization.
+At the Phase 1 checkpoint, SIGNAL had no project-local skill install. The separate local AI Hero checkout supplied reference workflows. The shared host and plugin roots supplied focused technical guidance. Availability in Claude Personal or Claude Work depends on the active environment and account authorization.
 
 | Guidance read                                                       | Applied output                                                                                                                                                                                  |
 | ------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -43,3 +43,15 @@ The checked SIGNAL directory has no project-local skill install. The separate lo
 | `task-observer`                                                     | Captured changed source evidence, actual outcomes and open decisions in the project development log within the authorized workspace.                                                            |
 
 The user's owner-decision process and source register cover open interview questions. Product `prototype`, frontend design implementation, React component review, live adapter deployment, TDD and agent-building guidance remain available at their relevant implementation tickets. No active `frontend-design` entry was found in the inspected local inventory. [Development log](AI-DEVELOPMENT-LOG.md)
+
+## Project-local installation
+
+`prompt-master` 1.8.2 provides prompt-writing guidance for explicit requests to write or improve a prompt for an AI tool. Codex reads the copy under `.agents/skills/prompt-master/`. Claude Code uses the `.claude/skills/prompt-master` symlink to that same directory. `skills-lock.json` records the GitHub source, commit `49b3a72` and content hash. [Upstream source](https://github.com/nidhinjs/prompt-master/tree/49b3a72469b1e7287d66387004ccfcca90e5968a)
+
+The active Codex session exposes the project skill. Skills CLI 1.10.1 listed both agent targets, and a local Claude Code 2.1.336 startup advertised `/prompt-master`. Claude Code's project instructions import the shared protocol. [CLAUDE.md](../CLAUDE.md)
+
+## Prompt engineering workflow
+
+Follow the shared protocol for complex development prompts. Open the installed skill and its target-specific reference when explicitly asked to prepare or revise a prompt. Use the OpenAI task brief for Codex. [Prompt Engineering Protocol](../AGENTS.md#prompt-engineering-protocol) · [Installed skill](../.agents/skills/prompt-master/SKILL.md) · [OpenAI task brief](../.agents/skills/prompt-master/references/templates.md#template-n--openai-task-brief)
+
+Reference the ticket and canonical specifications in each execution prompt. Link the saved prompt from the task tracker and handoff when it becomes the next action. [P2-01 Codex execution prompt](prompts/phase-2/p2-01-codex.md)

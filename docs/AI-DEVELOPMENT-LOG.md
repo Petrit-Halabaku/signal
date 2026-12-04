@@ -69,3 +69,17 @@ Obtain the official assessment and prototype. Reconcile the open product and pla
 | Phase 1 document review       | A temporary Python check validated 147 local links, 15 requirement mappings, 11 dependency-ordered tickets, seven provider reviews and 24 evaluation cases. Extracted TypeScript contracts passed strict `tsc --noEmit`. The changed set consists of project documentation. |
 
 Next ticket is [P2-01](BACKLOG.md#p2-01--sign-in-and-persist-a-synthetic-run) after owner authorization. Track the prototype, permitted provider use, model choice and submission environment as unresolved. [Handoff](../HANDOFF.md)
+
+## December 4, 2026 · Codex · Project skill installation
+
+- Ran `npx --yes skills@latest add nidhinjs/prompt-master --skill prompt-master -a codex -a claude-code --yes` in SIGNAL. The initial run hit a registry DNS restriction. The retry with approved network and filesystem access installed the skill and wrote `skills-lock.json`.
+- Ran `list -a codex -a claude-code` through the cached Skills CLI 1.10.1. It reported both agents for the project install. Verified the shared `SKILL.md` for version 1.8.2, the Claude Code symlink, the supporting files and the lockfile metadata. [Project-local installation](SKILLS.md#project-local-installation)
+- `npm run format:check` initially flagged four upstream Markdown files and passed after adding a targeted `.prettierignore` entry to preserve the installed bundle's formatting. `git diff --check` passed.
+- The next implementation ticket is [P2-01](BACKLOG.md#p2-01--sign-in-and-persist-a-synthetic-run) after owner authorization.
+
+## December 4, 2026 · Codex · Prompt Engineering Protocol
+
+- `git status --short --branch` and `git log -5 --oneline` showed `main` at `74b1924` (Phase 1), following `63be9c6` (Phase 0), with the skill installation already in the working tree. The prototype and separate product specification remain pending under T-02. [Tasks](../TASKS.md)
+- Updated `AGENTS.md`, `HANDOFF.md`, `TASKS.md` and `docs/SKILLS.md`. Verified the `@AGENTS.md` import in `CLAUDE.md` and that both skill paths resolve to the same `SKILL.md`. The active Codex session exposed `prompt-master` 1.8.2. The cached Skills CLI 1.10.1 command `skills list -a codex -a claude-code` listed both targets. Claude Code 2.1.336 advertised `/prompt-master` in local stream-JSON initialization with a temporary profile and a loopback endpoint. The initialization sent no model prompt.
+- Read the installed Codex guidance and its OpenAI task brief. The saved P2-01 prompt asks the implementation session to add an explicit command for the local integration tests because the current Vitest configuration selects unit tests. The next action after owner authorization is to verify Docker and a working Supabase CLI for the disposable local stack. [P2-01 Codex prompt](prompts/phase-2/p2-01-codex.md) · [Handoff](../HANDOFF.md#resume-with-p2-01)
+- `npm run format:check` and `git diff --check` passed. A local check resolved 70 Markdown links, the shared instruction import and the specifications cited in the prompt. The comparison with `HEAD` found no changes to the product specifications, foundation code or test configuration. The local database runtime and P2-01 acceptance checks belong to implementation.

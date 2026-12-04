@@ -20,8 +20,16 @@
 | T-07 | Build the dependency-ordered implementation and delivery backlog | Done. [Backlog](docs/BACKLOG.md)                                                                                                                                                    |
 | T-08 | Reverify foundation and Phase 1 document consistency             | Done. [Development log](docs/AI-DEVELOPMENT-LOG.md)                                                                                                                                 |
 
+## Project tooling
+
+- [x] Install `prompt-master` for Codex and Claude Code and verify both project skill paths. [Skill inventory](docs/SKILLS.md#project-local-installation)
+- [x] Add the shared Prompt Engineering Protocol and verify the Claude Code import. [Protocol](AGENTS.md#prompt-engineering-protocol) · [CLAUDE.md](CLAUDE.md)
+- [x] Prepare and review the P2-01 Codex prompt with `prompt-master`. [Execution prompt](docs/prompts/phase-2/p2-01-codex.md)
+
 ## Phase 2
 
-Start **P2-01 · Sign in and persist a synthetic run** when the owner authorizes implementation. The product prototype, live provider approvals, model boundary and deployment decisions remain open. Proceed with the permitted local synthetic slice and track each gate in the [backlog](docs/BACKLOG.md).
+- [ ] **P2-01 · Sign in and persist a synthetic run.** After owner authorization, run the Codex prompt. Begin the local checks with `docker version` and `supabase --version`. [Execution prompt](docs/prompts/phase-2/p2-01-codex.md) · [Ticket](docs/BACKLOG.md#p2-01--sign-in-and-persist-a-synthetic-run)
+
+The product prototype, live provider approvals, model boundary and deployment decisions remain open. Track those gates in the [backlog](docs/BACKLOG.md).
 
 Internal completion target is December 9, 2026. Reserve December 10–11 as grace. The email names December 12 for submission. [Delivery](docs/DELIVERY.md)

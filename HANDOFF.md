@@ -2,7 +2,7 @@
 
 ## Current state
 
-Phase 0 is locally reverified and remains the runnable app. Phase 1 reconciles the original assessment, specifies the acceptance criteria and architecture, and defines the Phase 2 backlog. The repository contains planning documents and the existing smoke route. Phase 2 implementation is awaiting the owner's next instruction.
+Phase 0 remains the runnable foundation. The Phase 1 specification and backlog are complete. The shared Prompt Engineering Protocol and the P2-01 Codex prompt are ready. Phase 2 implementation awaits the owner's explicit authorization.
 
 The original assignment and supporting presentation text were reviewed in the authorized mailbox. Requirements and deadline evidence are recorded in [requirements](docs/REQUIREMENTS.md) and [delivery](docs/DELIVERY.md). The separate product specification and prototype remain outstanding. The owner's clarification questions were sent December 4, 2026. Replies remain open. Keep private sources outside Git.
 
@@ -13,8 +13,9 @@ The original assignment and supporting presentation text were reviewed in the au
 - Proposed a local Next.js monolith with Supabase owner isolation, bounded discovery, a typed model adapter, versioned draft review and safe retention. Added the [domain model](docs/DOMAIN.md), [database design](docs/DATABASE.md), [contracts](docs/API.md), [AI specification](docs/AI-PROCESSING.md) and [review decisions](DECISIONS.md).
 - Specified Discovery, Review, Search History and Settings, with an optional real-data Overview. Added threat controls, source lifecycle, fixtures, operational limits and expected verification. [Documentation index](docs/README.md)
 - Recorded actual skill usage, inputs reviewed, verification and open decisions. [Skills](docs/SKILLS.md) · [Development log](docs/AI-DEVELOPMENT-LOG.md)
+- Verified project-local `prompt-master` 1.8.2 in Codex and Claude Code. Claude Code's project instructions import the shared protocol. [Prompt Engineering Protocol](AGENTS.md#prompt-engineering-protocol) · [CLAUDE.md](CLAUDE.md) · [Skill verification](docs/SKILLS.md#project-local-installation)
 
-## Foundation verification
+## Recorded foundation verification
 
 Node 22.23.5 and npm 10.9.9. Clean installation, TypeScript, lint, formatting, 20 Vitest cases and Webpack production build passed. Chromium passed both foundation scenarios on the built server. The browser run covers the smoke page and theme at desktop and mobile widths. Product, provider and model tests are backlog acceptance work. [Verification commands](docs/TESTING.md)
 
@@ -32,9 +33,8 @@ Docker Engine 29.9.3 responded locally. The installed Supabase CLI 2.105.0 faile
 
 ## Resume with P2-01
 
-1. Open the authorized checkout and check branch, commit and state. Read [AGENTS.md](AGENTS.md), [TASKS.md](TASKS.md) and the [P2-01 ticket](docs/BACKLOG.md#p2-01--sign-in-and-persist-a-synthetic-run).
-2. When Phase 2 is authorized, validate local CLI and Docker access, initialize a disposable local Supabase environment, apply the first run migration and seed fictional operator accounts.
-3. Deliver one private sign-in-to-search-run path. Verify same-run replay, persistence across restart and two-user isolation. Run typecheck, lint, format, focused integration tests, build and the applicable Chromium checks, then log observed results.
-4. Continue with P2-02. Review incoming stakeholder evidence as it arrives and preserve the source/approval boundaries.
+After the owner authorizes Phase 2, run the P2-01 prompt in Codex from the SIGNAL checkout. Start the disposable local stack checks with `docker version`, `supabase --version` and `supabase db reset --help`. [P2-01 execution prompt](docs/prompts/phase-2/p2-01-codex.md) · [P2-01 ticket](docs/BACKLOG.md#p2-01--sign-in-and-persist-a-synthetic-run) · [Local setup evidence](docs/DEPLOYMENT.md#proposed-phase-2-local-environment)
+
+Hand back verified synthetic sign-in, persistence across restart, same-key replay and two-user isolation, or the specific local blocker. Stop at P2-01 and record the evidence before resuming the backlog.
 
 Use the same repo handoff for authorized Codex and Claude sessions. Confirm active profile permissions before opening private inputs. Maintain continuity in the repository and keep account credentials separate.

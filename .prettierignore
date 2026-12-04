@@ -9,3 +9,6 @@ test-results/
 .vercel/
 next-env.d.ts
 package-lock.json
+
+# Preserve the upstream formatting of the installed skill.
+/.agents/skills/prompt-master/
