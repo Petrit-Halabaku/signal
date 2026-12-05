@@ -1,6 +1,6 @@
 # Phase 2 implementation backlog
 
-P0 is required for the assessment. P1 is useful if delivery and approvals allow it. P2 is later work. Start with **P2-01** when the owner resumes Phase 2. Each slice should leave a reachable workflow and passing applicable checks. Run the suite in [testing](TESTING.md), record evidence in [tasks](../TASKS.md) and [handoff](../HANDOFF.md), and keep every checkpoint free of private sources, secrets and real records.
+This is SIGNAL's authoritative implementation backlog. P0, P1 and P2 are priorities within it. P0 is required for the assessment. P1 is useful if delivery and approvals allow it. P2 is later work. Use [TASKS.md](../TASKS.md#phase-2) for verified status and [HANDOFF.md](../HANDOFF.md#next-implementation-action) for the next ticket and its dependencies. Apply the [synchronization protocol](../AGENTS.md#roadmap-and-backlog-synchronization-protocol) at each checkpoint.
 
 | Order | Ticket                                               | Priority       | Dependencies                                     |
 | ----- | ---------------------------------------------------- | -------------- | ------------------------------------------------ |

@@ -1,13 +1,19 @@
 # P2-03 · Assess and explain eligibility
 
+Completed-ticket reference. See [TASKS.md](../../../TASKS.md#phase-2) for verified status and [HANDOFF.md](../../../HANDOFF.md#next-implementation-action) for the next ticket.
+
 ```text
+## Preflight
+
+Codex, apply the synchronization protocol in AGENTS.md. Reconcile this P2-03 brief with the current checkout, TASKS.md, HANDOFF.md and the ticket in docs/BACKLOG.md. If P2-03 is complete, report the recorded checkpoint and stop. Report discrepancies and verify the ticket's dependencies and explicit owner authorization before proceeding with P2-03.
+
 ## Goal
 
-Codex, deliver P2-03 in the SIGNAL checkout. A signed-in operator can explicitly assess an owned synthetic conversation and reopen a versioned eligibility decision with reasons and grounded evidence.
+Deliver the P2-03 workflow where a signed-in operator can explicitly assess an owned synthetic conversation and reopen a versioned eligibility decision with reasons and grounded evidence.
 
 ## Context
 
-P2-01 and P2-02 already provide discovery, source versions and owner-scoped persistence. Read AGENTS.md, TASKS.md, HANDOFF.md, P2-03 in docs/BACKLOG.md, D-14 through D-16 in DECISIONS.md, and the relevant sections of docs/AI-PROCESSING.md, docs/API.md, docs/DATABASE.md and docs/TESTING.md.
+Verify P2-02 is complete and provides discovery, source versions and owner-scoped persistence. Read D-14 through D-16 in DECISIONS.md and the relevant sections of docs/AI-PROCESSING.md, docs/API.md, docs/DATABASE.md and docs/TESTING.md.
 
 ## Actions and constraints
 
@@ -19,7 +25,9 @@ Use the committed design tokens, local Supabase and synthetic fixtures. The migr
 
 Explicit fixture questions pass with literal evidence. Ambiguity, education and life events stay view-only. Vulnerability, minors and instructions close eligibility without an adapter call. Cross-owner, stale, expired and fabricated inputs fail safely. Check replay, source changes, migration history, row policies and the Chromium assessment path. Run npm test, npm run test:integration, npm run typecheck, npm run lint, npm run format:check, npm run build, and npm run test:e2e.
 
-Update TASKS.md, HANDOFF.md, relevant decisions and the AI development log with observed outcomes and remaining gates. Create a local checkpoint when verified. Report the next action and stop before P2-04.
+Record verified outcomes, blockers and Git status using the synchronization protocol. Follow the owner's checkpoint instructions, report the next ticket from HANDOFF.md and stop after the P2-03 checkpoint or at a blocker that requires owner action.
 ```
 
 Target agent · Codex. This task brief uses the existing requirements, domain and evaluation sources for acceptance.
+
+This prompt is for an agentic tool with real system access. Review the scope locks, forbidden actions, and stop conditions before pasting. Confirm file paths, directories, and permissions match the actual project.

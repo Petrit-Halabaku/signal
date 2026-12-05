@@ -20,6 +20,8 @@
 
 ## Internal execution proposal
 
+Use these dates to schedule work and allocate time. The [backlog](BACKLOG.md) defines implementation order and dependencies, [TASKS.md](../TASKS.md) records status, and [HANDOFF.md](../HANDOFF.md#next-implementation-action) identifies the next ticket.
+
 | Target         | Working slice                                                                                            |
 | -------------- | -------------------------------------------------------------------------------------------------------- |
 | December 5     | P2-01 and P2-02. Local identity, persistent run, synthetic discovery.                                    |

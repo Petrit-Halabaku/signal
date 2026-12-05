@@ -191,3 +191,10 @@ P2-03 is the next backlog ticket. Start with deterministic eligibility screening
 ### Checkpoint and next action
 
 P2-03 is complete. The next authorized ticket can begin with P2-04 tests for the fixture draft contract and mandatory current eligible assessment. Real inference, live Bluesky, hosted access and the separate prototype and product specification remain open. [Handoff](../HANDOFF.md)
+
+## December 5, 2026 · Codex · Roadmap and Backlog Synchronization Protocol
+
+- Added the synchronization protocol to the shared [agent instructions](../AGENTS.md#roadmap-and-backlog-synchronization-protocol) and aligned `TASKS.md`, `HANDOFF.md`, `docs/BACKLOG.md`, `docs/README.md` and `docs/DELIVERY.md`. The backlog defines tickets, the tracker records completion evidence, the handoff identifies the next ticket, and the delivery schedule allocates time.
+- Used the shared Prompt Master skill to revise the briefs for [P2-01](prompts/phase-2/p2-01-codex.md) and [P2-03](prompts/phase-2/p2-03-codex.md). The backlog introduction still directed agents to P2-01, and the P2-01 brief still assumed Docker, the old reset command and no integration test command. Both briefs now flag their completed status and reconcile the current checkout and authorization in the copyable prompt. Updated the [workflow](SKILLS.md#prompt-engineering-workflow) to carry these checks forward.
+- `npm run format:check` and `git diff --check` passed. A local documentation audit compared all 11 implementation ticket definitions and the dependency table with `git show HEAD:docs/BACKLOG.md`, checked the eight Phase 1 tracker entries and Phase 2 completion states, and verified local Markdown links and anchors. It also resolved the `CLAUDE.md` import to `AGENTS.md`, resolved both Prompt Master paths to the same skill and checked both saved briefs. Verification covered the documentation changes.
+- `git status --short --branch` showed `main` ahead of its local `origin/main` reference by two commits. The implementation checkpoint is `948768e`, following `aa4e74e`. This documentation update is local and unstaged. [Current state, open gates and next action](../HANDOFF.md)
