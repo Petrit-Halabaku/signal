@@ -2,6 +2,8 @@
 
 These are proposed internal contracts. Pages call server queries and browser forms call server actions. Next.js supplies their HTTP transport. The application has one explicit HTTP health handler. Validation and authorization apply at every entry, including direct invocation. [Next.js authentication guidance](https://nextjs.org/docs/app/guides/authentication) · [Domain states](DOMAIN.md)
 
+P2-04 uses `GenerateInput` for fixture generation and opens the stored pending draft at `/review?draft=<uuid>`. Review lists owned pending drafts and shows the current source and eligibility evidence. Missing, stale or unowned draft IDs resolve to the same unavailable detail. Edit, regeneration and decision actions are specified under P2-05. [Backlog](BACKLOG.md#p2-05--edit-and-decide-a-draft)
+
 ## Shared shapes
 
 ```ts

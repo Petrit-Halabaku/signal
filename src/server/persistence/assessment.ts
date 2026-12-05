@@ -10,6 +10,7 @@ import {
   reasonCodes,
   relevance,
   type Assessment,
+  type AssessmentRequest,
 } from "../../domain/assessment";
 import {
   assessmentFailures,
@@ -54,37 +55,44 @@ export function readAssessment(
   };
 }
 
+export async function getAssessmentSubject(
+  reader: Client,
+  ownerId: string,
+  request: AssessmentRequest,
+) {
+  const { data, error } = await reader
+    .from("run_results")
+    .select(
+      `source:conversations!run_results_conversation_fkey!inner(provider_key, external_id, source_url, body, language, source_version, assessments!assessments_conversation_fkey(${assessmentColumns}))`,
+    )
+    .eq("owner_id", ownerId)
+    .eq("run_id", request.runId)
+    .eq("conversation_id", request.conversationId)
+    .eq("source.assessments.policy_version", policyVersion)
+    .maybeSingle();
+  if (error) throw new Error("Could not read assessment source");
+  if (!data) return null;
+  const { source } = data;
+  return {
+    source: {
+      provider: source.provider_key,
+      fixtureId: source.external_id,
+      url: source.source_url,
+      text: source.body,
+      language: source.language,
+      sourceVersion: source.source_version,
+    },
+    current: readAssessment(source.assessments[0]),
+  };
+}
+
 export function assessmentStore(
   reader: Client,
   writer: Client,
 ): AssessmentStore {
   return {
-    async getSubject(ownerId, request) {
-      const { data, error } = await reader
-        .from("run_results")
-        .select(
-          `source:conversations!run_results_conversation_fkey!inner(provider_key, external_id, source_url, body, language, source_version, assessments!assessments_conversation_fkey(${assessmentColumns}))`,
-        )
-        .eq("owner_id", ownerId)
-        .eq("run_id", request.runId)
-        .eq("conversation_id", request.conversationId)
-        .eq("source.assessments.policy_version", policyVersion)
-        .maybeSingle();
-      if (error) throw new Error("Could not read assessment source");
-      if (!data) return null;
-      const { source } = data;
-      return {
-        source: {
-          provider: source.provider_key,
-          fixtureId: source.external_id,
-          url: source.source_url,
-          text: source.body,
-          language: source.language,
-          sourceVersion: source.source_version,
-        },
-        current: readAssessment(source.assessments[0]),
-      };
-    },
+    getSubject: (ownerId, request) =>
+      getAssessmentSubject(reader, ownerId, request),
     async record({ ownerId, request, requestId, inputHash, decision }) {
       const { data, error } = await writer
         .rpc("record_assessment", {

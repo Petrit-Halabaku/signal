@@ -9,6 +9,110 @@ export type Json =
 export type Database = {
   public: {
     Tables: {
+      ai_executions: {
+        Row: {
+          assessment_id: string;
+          attempt: number;
+          conversation_id: string;
+          engine: string;
+          error_code: string | null;
+          finished_at: string | null;
+          id: string;
+          input_hash: string;
+          latency_ms: number | null;
+          lease_expires_at: string;
+          model_id: string;
+          operation: string;
+          operation_key: string;
+          owner_id: string;
+          policy_version: string;
+          prompt_version: string;
+          request_id: string;
+          reserved_microusd: number;
+          result_id: string | null;
+          run_id: string;
+          source_version: number;
+          started_at: string;
+          status: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          assessment_id: string;
+          attempt?: number;
+          conversation_id: string;
+          engine?: string;
+          error_code?: string | null;
+          finished_at?: string | null;
+          id?: string;
+          input_hash: string;
+          latency_ms?: number | null;
+          lease_expires_at: string;
+          model_id?: string;
+          operation?: string;
+          operation_key: string;
+          owner_id: string;
+          policy_version?: string;
+          prompt_version?: string;
+          request_id: string;
+          reserved_microusd?: number;
+          result_id?: string | null;
+          run_id: string;
+          source_version: number;
+          started_at: string;
+          status?: string;
+        };
+        Update: {
+          assessment_id?: string;
+          attempt?: number;
+          conversation_id?: string;
+          engine?: string;
+          error_code?: string | null;
+          finished_at?: string | null;
+          id?: string;
+          input_hash?: string;
+          latency_ms?: number | null;
+          lease_expires_at?: string;
+          model_id?: string;
+          operation?: string;
+          operation_key?: string;
+          owner_id?: string;
+          policy_version?: string;
+          prompt_version?: string;
+          request_id?: string;
+          reserved_microusd?: number;
+          result_id?: string | null;
+          run_id?: string;
+          source_version?: number;
+          started_at?: string;
+          status?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "ai_executions_assessment_fkey";
+            columns: [
+              "owner_id",
+              "assessment_id",
+              "conversation_id",
+              "source_version",
+            ];
+            isOneToOne: false;
+            referencedRelation: "assessments";
+            referencedColumns: [
+              "owner_id",
+              "id",
+              "conversation_id",
+              "source_version",
+            ];
+          },
+          {
+            foreignKeyName: "ai_executions_membership_fkey";
+            columns: ["owner_id", "run_id", "conversation_id"];
+            isOneToOne: false;
+            referencedRelation: "run_results";
+            referencedColumns: ["owner_id", "run_id", "conversation_id"];
+          },
+        ];
+      };
       assessments: {
         Row: {
           conversation_id: string;
@@ -233,6 +337,80 @@ export type Database = {
           },
         ];
       };
+      response_drafts: {
+        Row: {
+          ai_execution_id: string | null;
+          assessment_id: string;
+          body: string | null;
+          conversation_id: string;
+          created_at: string;
+          id: string;
+          origin: string;
+          owner_id: string;
+          revision: number;
+          source_version: number;
+          state: string;
+          state_changed_at: string;
+          validation_version: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          ai_execution_id?: string | null;
+          assessment_id: string;
+          body?: string | null;
+          conversation_id: string;
+          created_at?: string;
+          id?: string;
+          origin?: string;
+          owner_id: string;
+          revision: number;
+          source_version: number;
+          state?: string;
+          state_changed_at?: string;
+          validation_version?: string;
+        };
+        Update: {
+          ai_execution_id?: string | null;
+          assessment_id?: string;
+          body?: string | null;
+          conversation_id?: string;
+          created_at?: string;
+          id?: string;
+          origin?: string;
+          owner_id?: string;
+          revision?: number;
+          source_version?: number;
+          state?: string;
+          state_changed_at?: string;
+          validation_version?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "response_drafts_assessment_fkey";
+            columns: [
+              "owner_id",
+              "assessment_id",
+              "conversation_id",
+              "source_version",
+            ];
+            isOneToOne: false;
+            referencedRelation: "assessments";
+            referencedColumns: [
+              "owner_id",
+              "id",
+              "conversation_id",
+              "source_version",
+            ];
+          },
+          {
+            foreignKeyName: "response_drafts_execution_fkey";
+            columns: ["owner_id", "ai_execution_id"];
+            isOneToOne: true;
+            referencedRelation: "ai_executions";
+            referencedColumns: ["owner_id", "id"];
+          },
+        ];
+      };
       run_results: {
         Row: {
           conversation_id: string;
@@ -281,6 +459,16 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      check_draft_subject: {
+        Args: {
+          p_assessment_id: string;
+          p_conversation_id: string;
+          p_owner_id: string;
+          p_run_id: string;
+          p_source_version: number;
+        };
+        Returns: string;
+      };
       finalize_discovery: {
         Args: {
           p_duplicate_count: number;
@@ -292,6 +480,19 @@ export type Database = {
           p_run_id: string;
         };
         Returns: boolean;
+      };
+      finish_draft_generation: {
+        Args: {
+          p_body?: string;
+          p_error_code?: string;
+          p_execution_id: string;
+          p_owner_id: string;
+        };
+        Returns: {
+          draft_id: string;
+          outcome: string;
+          request_id: string;
+        }[];
       };
       record_assessment: {
         Args: {
@@ -329,6 +530,25 @@ export type Database = {
           outcome: string;
           retry_after_seconds: number;
           run_id: string;
+        }[];
+      };
+      reserve_draft_generation: {
+        Args: {
+          p_assessment_id: string;
+          p_conversation_id: string;
+          p_input_hash: string;
+          p_operation_key: string;
+          p_owner_id: string;
+          p_request_id: string;
+          p_run_id: string;
+          p_source_version: number;
+        };
+        Returns: {
+          draft_id: string;
+          execution_id: string;
+          outcome: string;
+          request_id: string;
+          retry_after_seconds: number;
         }[];
       };
     };

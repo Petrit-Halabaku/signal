@@ -81,6 +81,11 @@ export type AssessmentAdapter = (input: {
   language: "en";
 }) => unknown;
 
+export const evidenceQuote = z
+  .string()
+  .max(320)
+  .refine((quote) => [...quote].length >= 2 && [...quote].length <= 160);
+
 const proposalSchema = z.strictObject({
   relevance,
   intent,
@@ -95,14 +100,7 @@ const proposalSchema = z.strictObject({
       ]),
     )
     .max(5),
-  evidenceQuotes: z
-    .array(
-      z
-        .string()
-        .max(320)
-        .refine((quote) => [...quote].length >= 2 && [...quote].length <= 160),
-    )
-    .max(3),
+  evidenceQuotes: z.array(evidenceQuote).max(3),
 });
 
 const topic = /\blife[ -]insurance\b/i;
@@ -120,6 +118,10 @@ const sarcasm = /(?:^oh sure\b|as if\b|🙃)/;
 const contact =
   /https?:\/\/\S+|www\.\S+|[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}|@[\w.-]+|(?<![\p{L}\p{N}])(?:\p{Nd}[ +()-]?){6,}\p{Nd}(?![\p{L}\p{N}])/giu;
 const mask = "█";
+
+export function maskContactDetails(text: string) {
+  return text.replace(contact, (value) => mask.repeat(value.length));
+}
 
 export function explicitLifeInsuranceQuestion(text: string) {
   const question = text
@@ -215,6 +217,49 @@ function groundEvidence(
   return ranges;
 }
 
+export function verifiedDraftContext(
+  source: AssessmentSource,
+  assessment: Assessment,
+) {
+  const body = source.text;
+  if (
+    !body ||
+    assessment.sourceVersion !== source.sourceVersion ||
+    assessment.policyVersion !== policyVersion ||
+    assessment.eligibility !== "eligible" ||
+    assessment.relevance !== "relevant" ||
+    assessment.intent !== "explicit_question" ||
+    assessment.reasonCodes.length !== 1 ||
+    assessment.reasonCodes[0] !== "explicit_request" ||
+    screen(source)
+  )
+    return null;
+
+  const text = maskContactDetails(body);
+  const quotes = assessment.evidence.map(({ start, end }) =>
+    body.slice(start, end),
+  );
+  if (
+    text !== body ||
+    !z.array(evidenceQuote).min(1).max(3).safeParse(quotes).success ||
+    !quotes.some((quote) => quote === explicitLifeInsuranceQuestion(text))
+  )
+    return null;
+
+  const ranges = groundEvidence(body, text, quotes);
+  if (
+    !ranges ||
+    ranges.some(
+      ({ start, end }, index) =>
+        start !== assessment.evidence[index].start ||
+        end !== assessment.evidence[index].end,
+    )
+  )
+    return null;
+
+  return { text, language: "en" as const, evidenceQuotes: quotes };
+}
+
 export async function evaluateConversation(
   source: AssessmentSource,
   adapter: AssessmentAdapter,
@@ -227,7 +272,7 @@ export async function evaluateConversation(
   if (finding)
     return { ...identity, ...finding, engine: "rules", evidence: [] };
   const body = source.text ?? "";
-  const masked = body.replace(contact, (value) => mask.repeat(value.length));
+  const masked = maskContactDetails(body);
   const evaluated = proposalSchema.safeParse(
     await adapter({ text: masked, language: "en" }),
   );

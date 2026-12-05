@@ -38,6 +38,14 @@ Start the local Supabase stack, apply migrations with `npm run db:migrate`, and 
 
 In the browser, search `life insurance` and open the term-comparison, class-project and vulnerable-context fixtures. Use **Assess conversation** to see the Eligible, View-only and Excluded outcomes. Reload the eligible result to check its saved evidence. [Local setup](DEPLOYMENT.md#local-supabase-for-discovery)
 
+## P2-04 fixture draft checkpoint
+
+Use the same loopback stack and seed, with `20261205_002_fixture_drafts.sql` applied through `npm run db:migrate`. Run `npm test`, `npm run test:integration`, `npm run build` and `npm run test:e2e -- --project=chromium`.
+
+The fixture tests cover E-14 through E-19 and E-21 through E-23 across the workflow, local Data API and browser. They check evidence and output validation, provider failure and replay, owned reads and denied mutations, attempt caps, lease recovery, and source changes and expiry. Review shows the persisted draft, its fixture label and source evidence after reload and a new sign-in.
+
+To reproduce, search `term #lifeinsurance`, open `fixture-term-comparison`, select **Assess conversation**, then **Generate fixture draft**. Review shows one pending revision. Reopen the conversation to use **Open pending draft**. Real-model output and usage require a separate approved run. [Local setup](DEPLOYMENT.md#local-supabase-for-discovery) · [Observed checks](AI-DEVELOPMENT-LOG.md)
+
 ## Phase 2 test plan
 
 The foundation commands above apply to every checkpoint. The remaining checks are Phase 2 acceptance work. Use behavior-focused Vitest tests, local PostgreSQL integration and Chromium production journeys. Drive tests from public workflow functions and real SQL constraints. Do live-provider and model smoke checks only with separate authorization. Label all synthetic samples.

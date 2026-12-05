@@ -11,6 +11,7 @@ import {
 } from "../../../features/discovery/read-options";
 import { requireOperator } from "../../../server/auth/session";
 import { getRun, listMemberships } from "../../../server/persistence/discovery";
+import { getPendingDraft } from "../../../server/persistence/draft";
 import { Unavailable } from "../../_components/feedback";
 import { runLabels, Time } from "../../_components/run-display";
 import { Workspace } from "../../_components/workspace";
@@ -28,11 +29,13 @@ function SourceDetail({
   closeHref,
   assessment,
   runId,
+  pendingDraftId,
 }: {
   item: Conversation;
   closeHref: string;
   assessment: Assessment | null;
   runId: string;
+  pendingDraftId: string | null;
 }) {
   return (
     <section
@@ -72,7 +75,12 @@ function SourceDetail({
       <blockquote className="wrap-anywhere border-l-2 border-muted pl-4 whitespace-pre-wrap">
         {item.text ?? "Source text is unavailable."}
       </blockquote>
-      <AssessmentPanel item={item} assessment={assessment} runId={runId} />
+      <AssessmentPanel
+        item={item}
+        assessment={assessment}
+        runId={runId}
+        pendingDraftId={pendingDraftId}
+      />
     </section>
   );
 }
@@ -130,12 +138,28 @@ export default async function DiscoveryRunPage({
   }
   if (!run) notFound();
   const { items, nextCursor } = pageResults(memberships, options);
-  const selected =
-    options.conversation &&
-    memberships.find(
-      ({ conversation }) => conversation.id === options.conversation,
-    );
+  const selected = options.conversation
+    ? memberships.find(
+        ({ conversation }) => conversation.id === options.conversation,
+      )
+    : undefined;
   if (options.conversation && !selected) notFound();
+
+  let pendingDraftId: string | null = null;
+  if (selected?.assessment?.eligibility === "eligible") {
+    try {
+      const draft = await getPendingDraft(session.client, session.actor.id, {
+        conversationId: selected.conversation.id,
+      });
+      pendingDraftId = draft?.id ?? null;
+    } catch {
+      return (
+        <Workspace current="/discovery">
+          <Unavailable />
+        </Workspace>
+      );
+    }
+  }
 
   const linkTo = (updates: Record<string, string>) => {
     const values = new URLSearchParams({
@@ -212,6 +236,7 @@ export default async function DiscoveryRunPage({
               item={selected.conversation}
               assessment={selected.assessment}
               runId={runId}
+              pendingDraftId={pendingDraftId}
               closeHref={`${linkTo({})}#results-heading`}
             />
           </div>

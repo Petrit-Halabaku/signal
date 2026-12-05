@@ -1,7 +1,9 @@
 import { randomUUID } from "node:crypto";
+import Link from "next/link";
 import type { Assessment, ReasonCode } from "../../../domain/assessment";
 import type { Conversation } from "../../../domain/discovery";
 import { AssessmentForm } from "./assessment-form";
+import { DraftForm } from "./draft-form";
 
 export const eligibilityLabels: Record<Conversation["eligibility"], string> = {
   unassessed: "Unassessed",
@@ -30,10 +32,12 @@ export function AssessmentPanel({
   item,
   assessment,
   runId,
+  pendingDraftId,
 }: {
   item: Conversation;
   assessment: Assessment | null;
   runId: string;
+  pendingDraftId: string | null;
 }) {
   return (
     <section
@@ -75,6 +79,25 @@ export function AssessmentPanel({
               : "Synthetic fixture assessment"}{" "}
             · {assessment.policyVersion} · Source v{assessment.sourceVersion}
           </p>
+          {assessment.eligibility === "eligible" &&
+            item.text &&
+            (pendingDraftId ? (
+              <Link
+                className="signal-link"
+                href={`/review?${new URLSearchParams({ draft: pendingDraftId })}`}
+              >
+                Open pending draft
+              </Link>
+            ) : (
+              <DraftForm
+                key={assessment.id}
+                runId={runId}
+                conversationId={item.id}
+                assessmentId={assessment.id}
+                sourceVersion={assessment.sourceVersion}
+                operationKey={randomUUID()}
+              />
+            ))}
         </>
       ) : (
         <>

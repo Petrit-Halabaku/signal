@@ -4,6 +4,8 @@ Phase 2 proposes a deterministic workflow around two bounded inference operation
 
 P2-03 implements `eligibility-v1` on the local synthetic corpus. Rules handle hard exclusions and obvious view-only cases before calling the fixture adapter. The adapter recognizes the bundled explicit questions and abstains on unfamiliar context. Only validated, literal UTF-16 ranges are stored as evidence, with the current source and policy versions. [Eligibility decision](../DECISIONS.md#eligibility-implementation-decision)
 
+P2-04 implements fixture generation under `draft-v1` and `draft-policy-v1`. It revalidates the current assessment's literal evidence and accepts only the fixed `fixture-draft-v1` reply mapped to a verified question. Review labels the draft as a fixture and shows the synthetic source and its eligibility evidence. [Draft decision](../DECISIONS.md#fixture-draft-implementation-decision)
+
 ## Workflow
 
 1. Normalize provider payloads, discard fields outside the approved allowlist, and deduplicate by provider identity. Copy source text as plain text so attribution is auditable.
@@ -91,4 +93,6 @@ Send the redacted text and verified evidence only. Regeneration uses the same pr
 | Spend         | Default external spend limit is USD 0. With explicit paid approval, propose at most USD 0.05 per run and USD 0.25 per owner/day, plus an owner-approved deployment-wide cap. Reserve an upper-bound micro-USD estimate from pinned prices and token ceilings. When billed usage is unknown, keep the reservation against the budget.                                    |
 | Observability | Record operation, safe error, source/policy version, request/run ID, model ID, prompt version, elapsed time, usage and replacement revision. Usage from fixtures and actual model usage are visibly distinct. Omit prompts, full outputs and original posts from logs.                                                                                                  |
 
-The model ID, tokenizer, hardware, account permissions and any spend are unresolved. Peak latency and cost are evaluation outputs, not Phase 1 results. [Release gates](TESTING.md) · [Privacy](PRIVACY.md)
+The real model ID, tokenizer, hardware, account permissions and any spend are unresolved. Peak latency and cost are evaluation outputs. [Release gates](TESTING.md) · [Privacy](PRIVACY.md)
+
+Fixture generation reserves one attempt per operator at a time, with caps of six per run and 20 per UTC day. The adapter has a six-second deadline and its reservation expires after 12 seconds. The execution row records zero reserved spend, fixture model ID, versions, outcome and elapsed time. A transport replay reuses the key and can recover the existing receipt. A deliberate retry after a recorded failure uses a fresh key and consumes another attempt. [Persistence](DATABASE.md#atomic-operations)

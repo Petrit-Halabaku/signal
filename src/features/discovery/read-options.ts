@@ -6,19 +6,7 @@ import {
   type Page,
 } from "../../domain/discovery";
 import { uuid } from "../../domain/discovery-input";
-
-const limits = {
-  cursor: z
-    .string()
-    .max(512)
-    .regex(/^[a-zA-Z0-9_-]+$/)
-    .optional(),
-  limit: z
-    .string()
-    .regex(/^(?:[1-9]|[1-4][0-9]|50)$/)
-    .default("20")
-    .transform(Number),
-};
+import { decodeCursor, encodeCursor, pageInput } from "../paging";
 
 const resultFilter = z.enum([
   "all",
@@ -32,7 +20,7 @@ const instant = z.iso.datetime({ offset: true });
 const historyStatus = z.enum(runStatuses);
 
 const resultOptions = z.strictObject({
-  ...limits,
+  ...pageInput,
   conversation: uuid.optional(),
   filter: resultFilter.default("all"),
   sort: resultSort.default("returned"),
@@ -48,7 +36,7 @@ const resultCursor = z.strictObject({
 });
 
 const historyOptions = z.strictObject({
-  ...limits,
+  ...pageInput,
   status: historyStatus.optional(),
 });
 const historyCursor = z.strictObject({
@@ -56,23 +44,6 @@ const historyCursor = z.strictObject({
   startedAt: instant,
   status: historyStatus.nullable(),
 });
-
-export function encodeCursor(value: object) {
-  return Buffer.from(JSON.stringify(value)).toString("base64url");
-}
-
-function decodeCursor<T>(value: string | undefined, schema: z.ZodType<T>) {
-  if (!value) return undefined;
-  try {
-    const decoded: unknown = JSON.parse(
-      Buffer.from(value, "base64url").toString("utf8"),
-    );
-    const parsed = schema.safeParse(decoded);
-    return parsed.success ? parsed.data : null;
-  } catch {
-    return null;
-  }
-}
 
 export function parseResultOptions(runId: string, input: unknown) {
   const parsed = resultOptions.safeParse(input);
