@@ -1,6 +1,6 @@
 # PostgreSQL design
 
-Proposed for local implementation in Phase 2. Create small migrations alongside each vertical slice and verify them with the local Supabase CLI. The current repository has no applied schema. The application uses UUIDs for IDs and UTC `timestamptz` values. Retention values are assessment defaults. [Decisions D-12 and D-16](../DECISIONS.md) · [Supabase local development](https://supabase.com/docs/guides/local-development) · [PostgreSQL constraints](https://www.postgresql.org/docs/current/ddl-constraints.html)
+P2-01 and P2-02 implement `discovery_runs`, `audit_events`, `conversations`, `run_results` and the discovery transactions. Later entities and maintenance operations below describe subsequent backlog tickets. The application uses UUIDs for IDs and UTC `timestamptz` values. Retention values are assessment defaults. [Decisions](../DECISIONS.md) · [Deployment](DEPLOYMENT.md#local-supabase-for-discovery) · [PostgreSQL constraints](https://www.postgresql.org/docs/current/ddl-constraints.html)
 
 ## Conventions
 

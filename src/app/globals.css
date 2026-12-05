@@ -15,6 +15,20 @@
   --font-sans: var(--signal-font-sans);
 }
 
+@layer components {
+  .signal-input {
+    @apply min-h-11 w-full rounded-md border border-muted bg-surface px-3 py-2 text-foreground;
+  }
+
+  .signal-button {
+    @apply inline-flex min-h-11 items-center justify-center rounded-md bg-action px-4 py-2 font-semibold text-on-action hover:bg-action-hover disabled:cursor-wait disabled:opacity-75;
+  }
+
+  .signal-link {
+    @apply font-medium underline decoration-muted underline-offset-4 hover:decoration-current;
+  }
+}
+
 @layer base {
   body {
     background-color: var(--signal-canvas);
