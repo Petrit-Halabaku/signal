@@ -10,11 +10,11 @@ import {
   type Page,
   type Run,
 } from "../../domain/discovery";
-import {
-  encodeCursor,
-  type HistoryOptions,
-  type Membership,
+import type {
+  HistoryOptions,
+  Membership,
 } from "../../features/discovery/read-options";
+import { encodeCursor } from "../../features/paging";
 import {
   reservationErrors,
   type DiscoveryStore,

@@ -25,6 +25,10 @@ export type ErrorCode =
   | "RATE_LIMITED"
   | "BUSY"
   | "PROVIDER_DISABLED"
+  | "AI_DISABLED"
+  | "AI_FAILED"
+  | "INELIGIBLE"
+  | "UNSAFE_DRAFT"
   | "CONFLICT"
   | "STALE_SOURCE"
   | "INVALID_OUTPUT"
@@ -91,6 +95,10 @@ export const issueMessages: Record<ErrorCode, string> = {
     "The source took too long to respond. Try the search again.",
   PROVIDER_RATE_LIMITED:
     "The source reached its request limit. Wait and try again.",
+  AI_DISABLED: "Draft generation is unavailable.",
+  AI_FAILED: "The draft could not be generated. Try again from the source.",
+  INELIGIBLE: "A current eligible assessment is required to generate a draft.",
+  UNSAFE_DRAFT: "The proposed reply did not pass the draft policy.",
   CONFLICT:
     "This submission was already used. Open a new search and try again.",
   STALE_SOURCE:

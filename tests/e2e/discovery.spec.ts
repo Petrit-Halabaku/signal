@@ -154,8 +154,9 @@ test("signs in, validates discovery, reopens a labeled source and protects it fr
   expect(browserErrors).toEqual([]);
 });
 
-test("assesses fictional conversations, explains each decision and reopens saved evidence", async ({
+test("assesses fictional conversations and reopens a pending fixture draft with its evidence", async ({
   page,
+  browser,
 }) => {
   test.skip(
     !operators,
@@ -215,11 +216,45 @@ test("assesses fictional conversations, explains each decision and reopens saved
     await page.reload();
     await expect(evidence).toBeVisible();
 
+    const sourceUrl = page.url();
+    await panel.getByRole("button", { name: "Generate fixture draft" }).click();
+    await expect(page).toHaveURL(/\/review\?draft=/);
+    const draftUrl = new URL(page.url());
+    const detail = page.getByRole("region", {
+      name: "Pending draft",
+      exact: true,
+    });
+    await expect(detail.getByText(/Fixture draft · Revision 1/)).toBeVisible();
+    await expect(
+      detail.getByText(/When comparing term and whole life insurance/),
+    ).toBeVisible();
+    await expect(
+      detail.getByText(/Synthetic Data · fixture-term-comparison/),
+    ).toBeVisible();
+    await expect(detail.getByText("Eligibility evidence")).toBeVisible();
+    await page.reload();
+    await expect(
+      detail.getByText(/When comparing term and whole life insurance/),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("list", { name: "Pending drafts" }).getByRole("listitem"),
+    ).toHaveCount(1);
+    await page.goto(sourceUrl);
+    await expect(
+      panel.getByRole("link", { name: "Open pending draft" }),
+    ).toBeVisible();
+    await expect(
+      panel.getByRole("button", { name: "Generate fixture draft" }),
+    ).toHaveCount(0);
+
     await source.getByRole("link", { name: "Close source" }).click();
     await results.getByRole("link", { name: /fixture-class-project/ }).click();
     await panel.getByRole("button", { name: "Assess conversation" }).click();
     await expect(panel.getByText("View-only", { exact: true })).toBeVisible();
     await expect(panel.getByText("Educational context")).toBeVisible();
+    await expect(
+      panel.getByRole("button", { name: "Generate fixture draft" }),
+    ).toHaveCount(0);
 
     await source.getByRole("link", { name: "Close source" }).click();
     await results
@@ -231,6 +266,9 @@ test("assesses fictional conversations, explains each decision and reopens saved
       panel.getByText("Sensitive or vulnerable circumstances"),
     ).toBeVisible();
     await expect(panel.getByText("Source evidence")).toHaveCount(0);
+    await expect(
+      panel.getByRole("button", { name: "Generate fixture draft" }),
+    ).toHaveCount(0);
     await source.getByRole("link", { name: "Close source" }).click();
     await page
       .getByRole("combobox", { name: "Eligibility" })
@@ -240,6 +278,32 @@ test("assesses fictional conversations, explains each decision and reopens saved
     await expect(
       results.getByRole("link", { name: /fixture-vulnerable-context/ }),
     ).toBeVisible();
+
+    const fresh = await browser.newContext();
+    try {
+      const reopened = await fresh.newPage();
+      const path = draftUrl.pathname + draftUrl.search;
+      await reopened.goto(path);
+      await expect(reopened).toHaveURL(/\/sign-in\?next=/);
+      await signIn(reopened, credentials);
+      await expect(reopened).toHaveURL(draftUrl.toString());
+      await expect(
+        reopened.getByRole("heading", { name: "Pending draft", exact: true }),
+      ).toBeVisible();
+      await reopened.getByRole("button", { name: "Sign out" }).click();
+      await expect(reopened).toHaveURL(/\/sign-in$/);
+      await signIn(reopened, "B");
+      await expect(
+        reopened.getByRole("heading", { level: 1, name: "Discovery" }),
+      ).toBeVisible();
+      const denied = await reopened.goto(path);
+      expect(denied?.status()).toBe(404);
+      await expect(
+        reopened.getByText(/When comparing term and whole life insurance/),
+      ).toHaveCount(0);
+    } finally {
+      await fresh.close();
+    }
   } finally {
     const deletion = await admin.auth.admin.deleteUser(data.user.id);
     expect(deletion.error).toBeNull();
