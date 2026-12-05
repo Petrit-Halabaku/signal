@@ -1,40 +1,29 @@
-# SIGNAL Phase 1 handoff
+# SIGNAL Database and Discovery handoff
 
 ## Current state
 
-Phase 0 remains the runnable foundation. The Phase 1 specification and backlog are complete. The shared Prompt Engineering Protocol and the P2-01 Codex prompt are ready. Phase 2 implementation awaits the owner's explicit authorization.
+P2-01 and P2-02 implement the local synthetic discovery workflow. A seeded operator can sign in at `/sign-in`, run a keyword or hashtag search, inspect the source, and reopen the stored run from `/history`. The root smoke page links to Discovery. The product pages use the existing tokens and remain provisional pending the supplied prototype. [Requirements](docs/REQUIREMENTS.md) · [UX design](docs/UX-DESIGN.md)
 
-The original assignment and supporting presentation text were reviewed in the authorized mailbox. Requirements and deadline evidence are recorded in [requirements](docs/REQUIREMENTS.md) and [delivery](docs/DELIVERY.md). The separate product specification and prototype remain outstanding. The owner's clarification questions were sent December 4, 2026. Replies remain open. Keep private sources outside Git.
+The first migration creates runs and audit events. The second adds source snapshots, memberships and transactional finalization. Owner-only RLS covers reads. Service-only invoker functions enforce idempotency, one active run per operator, rate limits, leases and atomic commits. A later partial failure keeps valid earlier results. Every fictional source is labeled. [Database](docs/DATABASE.md) · [Decisions D-18 and D-19](DECISIONS.md#database-and-discovery-implementation-decisions)
 
-## Work completed
+## Run and verify
 
-- Cross-checked the original workflow, human review, source restrictions, evaluation artifacts and walkthrough. Adopted the owner's conservative eligibility rules for explicit insurance requests and handling vulnerable contexts.
-- Researched seven provider APIs and official terms. Selected synthetic data as the implementation and demonstration default. Bluesky is the first live candidate and X is the conditional second. All live use still requires permission and verification. [Platform evidence](docs/PLATFORM-RESEARCH.md)
-- Proposed a local Next.js monolith with Supabase owner isolation, bounded discovery, a typed model adapter, versioned draft review and safe retention. Added the [domain model](docs/DOMAIN.md), [database design](docs/DATABASE.md), [contracts](docs/API.md), [AI specification](docs/AI-PROCESSING.md) and [review decisions](DECISIONS.md).
-- Specified Discovery, Review, Search History and Settings, with an optional real-data Overview. Added threat controls, source lifecycle, fixtures, operational limits and expected verification. [Documentation index](docs/README.md)
-- Recorded actual skill usage, inputs reviewed, verification and open decisions. [Skills](docs/SKILLS.md) · [Development log](docs/AI-DEVELOPMENT-LOG.md)
-- Verified project-local `prompt-master` 1.8.2 in Codex and Claude Code. Claude Code's project instructions import the shared protocol. [Prompt Engineering Protocol](AGENTS.md#prompt-engineering-protocol) · [CLAUDE.md](CLAUDE.md) · [Skill verification](docs/SKILLS.md#project-local-installation)
+Use Node.js 22.23.5 and the pinned Supabase CLI v3.5.0. Start the native stack on loopback, run `npm run db:migrate`, and then run `npm run seed:local`. Migration files use `YYYYMMDD_NNN_description.sql`. Sign in with an operator from the ignored `.local/operators.env` file and search for `term #lifeinsurance`. The fixture search returns three distinct sources and one duplicate. [Local Supabase setup](docs/DEPLOYMENT.md#local-supabase-for-discovery) · [Test commands](docs/TESTING.md#database-and-discovery-checkpoint)
 
-## Recorded foundation verification
-
-Node 22.23.5 and npm 10.9.9. Clean installation, TypeScript, lint, formatting, 20 Vitest cases and Webpack production build passed. Chromium passed both foundation scenarios on the built server. The browser run covers the smoke page and theme at desktop and mobile widths. Product, provider and model tests are backlog acceptance work. [Verification commands](docs/TESTING.md)
-
-Docker Engine 29.9.3 responded locally. The installed Supabase CLI 2.105.0 failed signature verification and its executable was killed. A checksum-matched official v3.5.0 binary printed its version and command help from a temporary directory. Local DB start, schema verification and seeding belong to P2-01. [Tooling details](docs/DEPLOYMENT.md)
+The development log records the verification matrix, browser restart check, review findings and Git checkpoint. [Development log](docs/AI-DEVELOPMENT-LOG.md)
 
 ## Open gates
 
-| Owner decision                                                         | Current work default                                                                                                  |
-| ---------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| Prototype and separate product specification                           | Provisional page behavior and existing tokens. Review with the owner before final layout sign-off.                    |
-| Commercial collection, permissions, retention and downstream inference | Synthetic data only. No live platform permission or credential test established.                                      |
-| Model runtime, price and processor                                     | Fixture mode. Pin and verify an approved model using only fictional inputs before claiming real inference.            |
-| Identity, hosted access and jurisdiction                               | Local seeded users and owner-only rows. Hosting and real data policies need an explicit decision.                     |
-| Submission cutoff and artifact access                                  | Internal December 9 target and December 10–11 grace. Email names December 12. Confirm precise timing before delivery. |
+| Gate                                 | Current state                                                                                                                                                                                                                                     |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Live discovery (L2-01)               | Synthetic discovery is enabled. Bluesky is the first candidate. Written permission, scoped test access, data-handling and deletion approval, and P2-03/P2-07 evidence remain open. [Platform evidence](docs/PLATFORM-RESEARCH.md#activation-gate) |
+| Prototype and separate specification | The original assignment and supporting presentation were reviewed. The separate specification and prototype and the replies to the December 4 clarification questions remain open. [Source register](docs/REQUIREMENTS.md#source-register)        |
+| Model and deployment                 | Model, processing boundary, hosted access, jurisdiction and submission cutoff remain owner decisions. [Conservative defaults](docs/REQUIREMENTS.md#open-decisions-and-conservative-defaults)                                                      |
 
-## Resume with P2-01
+## Next implementation action
 
-After the owner authorizes Phase 2, run the P2-01 prompt in Codex from the SIGNAL checkout. Start the disposable local stack checks with `docker version`, `supabase --version` and `supabase db reset --help`. [P2-01 execution prompt](docs/prompts/phase-2/p2-01-codex.md) · [P2-01 ticket](docs/BACKLOG.md#p2-01--sign-in-and-persist-a-synthetic-run) · [Local setup evidence](docs/DEPLOYMENT.md#proposed-phase-2-local-environment)
+At the next owner-authorized checkpoint, start P2-03 by implementing and testing the deterministic eligibility policy for the current conversation source version against fixtures E-01 through E-14. Then connect the explicit assessment action and its transaction to the existing conversation detail. [P2-03 ticket](docs/BACKLOG.md#p2-03--assess-and-explain-eligibility) · [AI rules](docs/AI-PROCESSING.md) · [Fixtures](docs/TESTING.md#synthetic-evaluation-fixtures)
 
-Hand back verified synthetic sign-in, persistence across restart, same-key replay and two-user isolation, or the specific local blocker. Stop at P2-01 and record the evidence before resuming the backlog.
+Use `tdd` and `codebase-design` for policy fixtures and Supabase guidance for the assessment transaction and owner isolation.
 
-Use the same repo handoff for authorized Codex and Claude sessions. Confirm active profile permissions before opening private inputs. Maintain continuity in the repository and keep account credentials separate.
+Use the same repository handoff for authorized Codex and Claude sessions. Keep credentials and private assessment inputs in their existing private locations.

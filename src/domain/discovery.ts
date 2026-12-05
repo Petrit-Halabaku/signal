@@ -1,0 +1,94 @@
+export const runStatuses = [
+  "running",
+  "succeeded",
+  "partial",
+  "failed",
+  "expired",
+] as const;
+export type RunStatus = (typeof runStatuses)[number];
+
+export const providerErrors = [
+  "PROVIDER_AUTH",
+  "PROVIDER_FAILED",
+  "PROVIDER_TIMEOUT",
+  "PROVIDER_RATE_LIMITED",
+] as const;
+export type ProviderError = (typeof providerErrors)[number];
+
+export type ErrorCode =
+  | ProviderError
+  | "INVALID_INPUT"
+  | "UNAUTHENTICATED"
+  | "NOT_FOUND"
+  | "RATE_LIMITED"
+  | "BUSY"
+  | "PROVIDER_DISABLED"
+  | "CONFLICT"
+  | "RUN_EXPIRED"
+  | "UNAVAILABLE";
+
+export type Issue = {
+  code: ErrorCode;
+  message: string;
+  requestId: string;
+  field?: string;
+  retryAfterSeconds?: number;
+};
+
+export type Result<T> = { ok: true; data: T } | { ok: false; error: Issue };
+
+export const syntheticSource = {
+  provider: "synthetic",
+  synthetic: true,
+  label: "Synthetic Data",
+} as const;
+export type ProviderKey = typeof syntheticSource.provider;
+
+export type Run = {
+  id: string;
+  provider: ProviderKey;
+  query: string;
+  status: RunStatus;
+  startedAt: string;
+  leaseExpiresAt: string;
+  finishedAt: string | null;
+  resultCount: number;
+  duplicateCount: number;
+  invalidCount: number;
+  errorCode: ProviderError | "RUN_EXPIRED" | null;
+  retryOf: string | null;
+};
+
+export type Conversation = {
+  id: string;
+  source: typeof syntheticSource & { fixtureId: string; url: string | null };
+  text: string | null;
+  postedAt: string | null;
+  tags: string[];
+  version: number;
+  seenVersion: number;
+  eligibility: "unassessed";
+  reasonCodes: [];
+};
+
+export type Page<T> = { items: T[]; nextCursor: string | null };
+
+export const issueMessages: Record<ErrorCode, string> = {
+  INVALID_INPUT: "Check the submitted fields and try again.",
+  UNAUTHENTICATED: "Sign in and try again.",
+  NOT_FOUND: "This item is unavailable. Open Search History to find your runs.",
+  RATE_LIMITED: "The search limit has been reached. Wait and try again.",
+  BUSY: "A search is already running. Open Search History to check its status.",
+  PROVIDER_DISABLED: "This source is unavailable. Select Synthetic Data.",
+  PROVIDER_AUTH: "Source access is unavailable. Choose an enabled source.",
+  PROVIDER_FAILED:
+    "The source could not return all results. Try the search again.",
+  PROVIDER_TIMEOUT:
+    "The source took too long to respond. Try the search again.",
+  PROVIDER_RATE_LIMITED:
+    "The source reached its request limit. Wait and try again.",
+  CONFLICT:
+    "This submission was already used. Open a new search and try again.",
+  RUN_EXPIRED: "This search expired before it finished. Run the search again.",
+  UNAVAILABLE: "SIGNAL could not reach local storage. Try again shortly.",
+};

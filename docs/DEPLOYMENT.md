@@ -9,7 +9,7 @@ npm run build
 npm run start -- --hostname 127.0.0.1
 ```
 
-The local build uses the Webpack bundled with Next.js and requires zero service credentials. The environment template lists the optional tooling setting and should gain provider entries only when those integrations are approved.
+The Webpack build and foundation page run without service credentials. Discovery reads loopback Supabase configuration from `.env.local` at runtime. [.env.example](../.env.example)
 
 ## Continuous integration
 
@@ -19,12 +19,29 @@ The local build uses the Webpack bundled with Next.js and requires zero service 
 
 Hosting, preview access, deployment region, secret storage, and external service provisioning are open. Confirm the submission format and authorized provider first. [Requirements Q-07](REQUIREMENTS.md)
 
-## Proposed Phase 2 local environment
+## Local Supabase for Discovery
 
-- Use a disposable local Supabase instance and the existing Node/npm versions. Verify CLI help before using local commands. In P2-01, initialize local config, start approved local Docker services, create migrations through the CLI, reset explicitly against the local DB, and seed fictional accounts. Record working start/reset/seed commands in the handoff.
-- Docker Engine 29.9.3 responded in Phase 1. The installed Supabase CLI v2.105.0 reported a macOS signature issue and was killed. The checksum-matched official v2.105.0 release binary also exited 137. Use a verified official release if that installation fails. An isolated official v3.5.0 checksum check, `supabase --version` and `supabase db --help` succeeded. The temporary binaries were cleaned up. [CLI release](https://github.com/supabase/cli/releases/tag/v3.5.0) · [Local development](https://supabase.com/docs/guides/local-development)
-- Configure local Auth with seeded testing users and bind the app to loopback. Store secrets only in ignored local configuration. Enable synthetic provider and fixture inference without external credentials. A model endpoint, remote Supabase and Vercel deployment each require separate approval before activation.
-- CI starts with the existing checks. Add local database and product browser tests when the first slice supplies the necessary setup. Keep CI free of production keys and real-user records.
+Use the official Supabase CLI v3.5.0 with its managed native runtime. This path was verified on Apple Silicon macOS with PostgreSQL 17. The upstream native runtime also documents supported Linux hosts. Verify the download against the release SHA-256 checksum. The installed 2.105.0 executable on the verification machine exited before running. [CLI release](https://github.com/supabase/cli/releases/tag/v3.5.0) · [Native runtime prerequisites](https://supabase.com/docs/guides/local-development/docker-and-native-runtimes)
+
+From the repository root with Node.js 22 and npm 10.9.9:
+
+```sh
+export SUPABASE_TELEMETRY_DISABLED=1 SUPABASE_NO_UPDATE_NOTIFIER=1
+supabase start --stack signal-loopback --runtime native --eager --preparation on-demand >/dev/null
+npm run db:migrate
+npm run seed:local
+NEXT_TELEMETRY_DISABLED=1 npm run dev -- --hostname 127.0.0.1
+```
+
+The start command binds the API and database to `127.0.0.1` on ports `55321` and `55322`. Standard output is discarded because Supabase can print local keys. If the verified CLI is outside `PATH`, use its full path for direct Supabase invocations and set `SIGNAL_SUPABASE_BIN` for the migration and seed commands.
+
+Name migration files `YYYYMMDD_NNN_description.sql` in `supabase/migrations/`. Start at `001` on each date and increment in application order. `npm run db:migrate` supplies unique numeric versions to Supabase in a temporary directory because the CLI identifies versions using the digits before the first underscore. It retains the version IDs already applied for the two discovery migrations. [Supabase migration reference](https://supabase.com/docs/reference/cli/supabase-migration-list)
+
+`npm run seed:local` records the local API configuration in ignored `.env.local`, generates two fictional operator passwords in ignored `.local/operators.env`, and verifies both sign-ins. A second run reuses the accounts and their passwords. Open `/sign-in`, use operator A and search `term #lifeinsurance`. Use Search History to reopen the run. Operator B has an independent history.
+
+Use `npm run db:migrate -- --list` to check applied versions and `supabase gen types --stack signal-loopback --schema public` to regenerate the TypeScript schema. On a confirmed empty disposable stack, use `supabase db reset --stack signal-loopback --no-seed` before running `npm run db:migrate` and `npm run seed:local` again. Stop the stack with `supabase stop --stack signal-loopback`.
+
+The hosted CI workflow runs the credential-free foundation checks. The [local verification matrix](TESTING.md#database-and-discovery-checkpoint) exercises Supabase and the signed-in Chromium journey. Model endpoints, live discovery and hosted infrastructure each require their outstanding approvals.
 
 ## Hosted preview decision
 

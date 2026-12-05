@@ -2,23 +2,35 @@
 
 Use the Node.js version in `.nvmrc`. Install from the lockfile and use the repository scripts from the root.
 
-| Check         | Command                                   | Coverage                                                                                               |
-| ------------- | ----------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| Dependencies  | `npm ci`                                  | Clean install from the lockfile                                                                        |
-| TypeScript    | `npm run typecheck`                       | Generates Next.js route types and checks the app and test code                                         |
-| Lint          | `npm run lint`                            | ESLint checks, including Next.js and TypeScript rules                                                  |
-| Format        | `npm run format:check`                    | Prettier checks source and documentation                                                               |
-| Unit          | `npm test`                                | Text and focus contrast against resolved light and dark tokens                                         |
-| Production    | `npm run build`                           | Compiles and prerenders the root route                                                                 |
-| Browser setup | `npm exec -- playwright install chromium` | Installs the Chromium build Playwright expects                                                         |
-| End to end    | `npm run test:e2e`                        | Starts the production server and checks HTTP status, semantics, theme, and viewport layout in Chromium |
-| Git           | `git status --short --branch`             | Reports the branch and remaining workspace changes                                                     |
+| Check         | Command                                   | Coverage                                                                                     |
+| ------------- | ----------------------------------------- | -------------------------------------------------------------------------------------------- |
+| Dependencies  | `npm ci`                                  | Clean install from the lockfile                                                              |
+| TypeScript    | `npm run typecheck`                       | Generates Next.js route types and checks the app and test code                               |
+| Lint          | `npm run lint`                            | ESLint checks, including Next.js and TypeScript rules                                        |
+| Format        | `npm run format:check`                    | Prettier checks source and documentation                                                     |
+| Unit          | `npm test`                                | Theme contrast, discovery input, fixture matching, deduplication and bounded provider errors |
+| Production    | `npm run build`                           | Compiles and prerenders the root route                                                       |
+| Browser setup | `npm exec -- playwright install chromium` | Installs the Chromium build Playwright expects                                               |
+| End to end    | `npm run test:e2e`                        | Chromium foundation checks and, with local operator fixtures, signed-in Discovery            |
+| Git           | `git status --short --branch`             | Reports the branch and remaining workspace changes                                           |
 
 Set `NEXT_TELEMETRY_DISABLED=1` in the shell for tooling runs. Build before running Playwright. The test server uses port 3100 on loopback and requires the port to be free.
 
 ## Scope
 
-The baseline covers the foundation route and theme settings. Future workflow tests depend on approved requirements. Keep them deterministic with labeled synthetic examples. Record commands, outcomes, failures, and environmental limitations in the [AI development log](AI-DEVELOPMENT-LOG.md).
+The baseline covers the foundation route and theme settings. Keep workflow tests deterministic with labeled synthetic examples. Record commands, outcomes, failures, and environmental limitations in the [AI development log](AI-DEVELOPMENT-LOG.md).
+
+## Database and Discovery checkpoint
+
+Start and seed the [loopback Supabase stack](DEPLOYMENT.md#local-supabase-for-discovery), then run:
+
+```sh
+npm run test:integration
+npm run build
+npm run test:e2e -- --project=chromium
+```
+
+The integration suite uses the local Data API and temporary fictional Auth users. It exercises replay, browser-independent read and mutation permissions, concurrent starts, partial and failed outcomes, source versioning, transactional rollback, late completion, and rate limits. Vitest’s default `npm test` runs independently of Supabase. Chromium runs the foundation tests independently and enables the Discovery journey when `.local/operators.env` is present. The Discovery test disables tracing to keep passwords and session traffic out of browser artifacts.
 
 ## Phase 2 test plan
 

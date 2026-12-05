@@ -25,10 +25,15 @@
 - [x] Install `prompt-master` for Codex and Claude Code and verify both project skill paths. [Skill inventory](docs/SKILLS.md#project-local-installation)
 - [x] Add the shared Prompt Engineering Protocol and verify the Claude Code import. [Protocol](AGENTS.md#prompt-engineering-protocol) · [CLAUDE.md](CLAUDE.md)
 - [x] Prepare and review the P2-01 Codex prompt with `prompt-master`. [Execution prompt](docs/prompts/phase-2/p2-01-codex.md)
+- [x] Adopt date-and-sequence migration filenames and verify both fresh installation and compatibility with the existing local stack. [Migration workflow](docs/DEPLOYMENT.md#local-supabase-for-discovery)
 
 ## Phase 2
 
-- [ ] **P2-01 · Sign in and persist a synthetic run.** After owner authorization, run the Codex prompt. Begin the local checks with `docker version` and `supabase --version`. [Execution prompt](docs/prompts/phase-2/p2-01-codex.md) · [Ticket](docs/BACKLOG.md#p2-01--sign-in-and-persist-a-synthetic-run)
+- [x] **P2-01 · Sign in and persist a synthetic run.** Applied the run migration locally, seeded two fictional operators, and verified replay, isolation, and reopening after a production app restart. [Ticket](docs/BACKLOG.md#p2-01--sign-in-and-persist-a-synthetic-run) · [Development log](docs/AI-DEVELOPMENT-LOG.md)
+- [x] **P2-02 · Discover and reopen attributable results.** Verified keyword and hashtag matching, deduplication, source detail and Search History, partial and failed runs, and a linked retry from an expired run. [Ticket](docs/BACKLOG.md#p2-02--discover-and-reopen-attributable-results) · [Testing](docs/TESTING.md#database-and-discovery-checkpoint)
+- [ ] **L2-01 · Verify and enable one live source.** Blocked on P2-03/P2-07 and written use-case permission, scoped access, and data-handling approval. [Platform activation gate](docs/PLATFORM-RESEARCH.md#activation-gate)
+
+The next implementation action, when authorized, is P2-03 deterministic eligibility screening for the current source version, starting with fixtures E-01 through E-14. [P2-03 ticket](docs/BACKLOG.md#p2-03--assess-and-explain-eligibility)
 
 The product prototype, live provider approvals, model boundary and deployment decisions remain open. Track those gates in the [backlog](docs/BACKLOG.md).
 
