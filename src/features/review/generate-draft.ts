@@ -1,4 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
+import type { ZodSafeParseResult } from "zod";
 import {
   policyVersion,
   verifiedDraftContext,
@@ -15,11 +16,15 @@ import {
   draftPromptVersion,
   draftRequest,
   fixtureDraftModel,
+  regenerateRequest,
+  reviewContext,
   validateFixtureDraft,
   type Draft,
   type DraftAdapter,
   type DraftContext,
+  type DraftReference,
   type DraftRequest,
+  type ReviewTarget,
   type ValidatedDraft,
 } from "../../domain/draft";
 
@@ -53,12 +58,20 @@ export type DraftStore = {
     request: DraftRequest;
     requestId: string;
     inputHash: string;
+    parent?: DraftReference;
   }): Promise<{ executionId: string } | DraftReceipt>;
   finish(input: {
     ownerId: string;
     executionId: string;
     output: ValidatedDraft;
   }): Promise<DraftReceipt>;
+};
+
+type DraftDependencies = { store: DraftStore; adapter: DraftAdapter | null };
+type PreparedDraft = {
+  request: DraftRequest;
+  context: DraftContext;
+  parent?: DraftReference;
 };
 
 const draftMessages: Partial<Record<ErrorCode, string>> = {
@@ -96,10 +109,14 @@ async function proposeDraft(
   }
 }
 
-export async function generateDraft(
+async function requestFixtureDraft<Input>(
   actor: { id: string } | null,
-  input: unknown,
-  { store, adapter }: { store: DraftStore; adapter: DraftAdapter | null },
+  parsed: ZodSafeParseResult<Input>,
+  prepare: (
+    ownerId: string,
+    input: Input,
+  ) => Promise<PreparedDraft | DraftRejection>,
+  { store, adapter }: DraftDependencies,
 ): Promise<Result<Draft>> {
   const requestId = randomUUID();
   const fail = (code: ErrorCode, details?: DraftRejection): Result<Draft> => ({
@@ -117,25 +134,13 @@ export async function generateDraft(
       : { ok: true, data: receipt.draft };
 
   if (!actor) return fail("UNAUTHENTICATED");
-  const parsed = draftRequest.safeParse(input);
   if (!parsed.success) return fail("INVALID_INPUT");
   if (!adapter) return fail("AI_DISABLED");
 
-  const request = parsed.data;
   try {
-    const subject = await store.getSubject(actor.id, request);
-    if (!subject) return fail("NOT_FOUND");
-    if (
-      subject.source.sourceVersion !== request.sourceVersion ||
-      !subject.source.text
-    )
-      return fail("STALE_SOURCE");
-
-    const { current } = subject;
-    if (current?.eligibility !== "eligible") return fail("INELIGIBLE");
-    if (current.id !== request.assessmentId) return fail("STALE_SOURCE");
-    const context = verifiedDraftContext(subject.source, current);
-    if (!context) return fail("INVALID_OUTPUT");
+    const prepared = await prepare(actor.id, parsed.data);
+    if ("code" in prepared) return result(prepared);
+    const { request, context, parent } = prepared;
 
     const inputHash = createHash("sha256")
       .update(
@@ -148,6 +153,7 @@ export async function generateDraft(
           fixtureDraftModel,
           draftPromptVersion,
           draftPolicyVersion,
+          ...(parent ? [parent.draftId, parent.expectedRevision] : []),
         ]),
       )
       .digest("hex");
@@ -156,6 +162,7 @@ export async function generateDraft(
       request,
       requestId,
       inputHash,
+      ...(parent && { parent }),
     });
     if (!("executionId" in reservation)) return result(reservation);
 
@@ -177,4 +184,66 @@ export async function generateDraft(
     );
     return fail("UNAVAILABLE");
   }
+}
+
+export function generateDraft(
+  actor: { id: string } | null,
+  input: unknown,
+  deps: DraftDependencies,
+) {
+  return requestFixtureDraft(
+    actor,
+    draftRequest.safeParse(input),
+    async (ownerId, request) => {
+      const subject = await deps.store.getSubject(ownerId, request);
+      if (!subject) return { code: "NOT_FOUND" };
+      if (
+        subject.source.sourceVersion !== request.sourceVersion ||
+        !subject.source.text
+      )
+        return { code: "STALE_SOURCE" };
+      const { current } = subject;
+      if (current?.eligibility !== "eligible") return { code: "INELIGIBLE" };
+      if (current.id !== request.assessmentId) return { code: "STALE_SOURCE" };
+      const context = verifiedDraftContext(subject.source, current);
+      return context ? { request, context } : { code: "INVALID_OUTPUT" };
+    },
+    deps,
+  );
+}
+
+export function regenerateDraft(
+  actor: { id: string } | null,
+  input: unknown,
+  deps: DraftDependencies & {
+    store: {
+      getTarget(ownerId: string, draftId: string): Promise<ReviewTarget | null>;
+    };
+  },
+) {
+  return requestFixtureDraft(
+    actor,
+    regenerateRequest.safeParse(input),
+    async (ownerId, request) => {
+      const target = await deps.store.getTarget(ownerId, request.draftId);
+      if (!target) return { code: "NOT_FOUND" };
+      const checked = reviewContext(target, request);
+      if ("code" in checked) return checked;
+      return {
+        request: {
+          runId: request.runId,
+          operationKey: request.operationKey,
+          conversationId: target.draft.conversationId,
+          sourceVersion: target.draft.sourceVersion,
+          assessmentId: target.draft.assessmentId,
+        },
+        context: checked.context,
+        parent: {
+          draftId: request.draftId,
+          expectedRevision: request.expectedRevision,
+        },
+      };
+    },
+    deps,
+  );
 }

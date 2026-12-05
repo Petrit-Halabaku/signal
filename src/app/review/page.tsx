@@ -1,12 +1,23 @@
+import { randomUUID } from "node:crypto";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { parseReviewOptions } from "../../features/review/read-options";
+import {
+  parseReviewOptions,
+  reviewStates,
+} from "../../features/review/read-options";
 import { requireOperator } from "../../server/auth/session";
-import { getReview, listDrafts } from "../../server/persistence/draft";
+import {
+  getReview,
+  getReviewRun,
+  getSourceDraft,
+  listDrafts,
+} from "../../server/persistence/draft";
 import { Unavailable } from "../_components/feedback";
 import { Time } from "../_components/run-display";
 import { Workspace } from "../_components/workspace";
+import { DraftControls } from "./draft-controls";
+import { originLabels, reasonLabels, stateLabels } from "./labels";
 
 export const metadata: Metadata = {
   title: "Review | SIGNAL",
@@ -17,7 +28,14 @@ function DraftDetail({
   draft,
   assessment,
   source,
-}: NonNullable<Awaited<ReturnType<typeof getReview>>>) {
+  decision,
+  runId,
+  latest,
+}: NonNullable<Awaited<ReturnType<typeof getReview>>> & {
+  runId: string | null;
+  latest: Awaited<ReturnType<typeof getSourceDraft>>;
+}) {
+  const sourceText = source?.text;
   return (
     <section
       aria-labelledby="draft-heading"
@@ -25,37 +43,72 @@ function DraftDetail({
     >
       <header className="space-y-1">
         <h2 id="draft-heading" className="text-lg font-semibold">
-          Pending draft
+          {stateLabels[draft.state]} draft
         </h2>
         <p className="text-sm text-muted">
-          Fixture draft · Revision {draft.revision} ·{" "}
+          {originLabels[draft.origin]} · Revision {draft.revision} ·{" "}
           <Time value={draft.updatedAt} />
         </p>
       </header>
-      <p className="wrap-anywhere whitespace-pre-wrap">{draft.text}</p>
-      <section
-        aria-labelledby="review-source-heading"
-        className="space-y-3 border-t border-border pt-4"
-      >
-        <h3 id="review-source-heading" className="font-semibold">
-          Conversation source
-        </h3>
-        <p className="wrap-anywhere text-sm text-muted">
-          Synthetic Data · {source.fixtureId} · Source v{draft.sourceVersion}
+      {draft.text ? (
+        <p className="wrap-anywhere whitespace-pre-wrap">{draft.text}</p>
+      ) : (
+        <p className="text-sm text-muted">
+          Draft wording is unavailable because the source changed or was
+          withheld.
         </p>
-        <blockquote className="wrap-anywhere border-l-2 border-muted pl-4 whitespace-pre-wrap">
-          {source.text}
-        </blockquote>
-        <h4 className="text-sm font-medium">Eligibility evidence</h4>
-        {assessment.evidence.map(({ start, end }) => (
-          <blockquote
-            key={start}
-            className="wrap-anywhere border-l-2 border-muted pl-3 text-sm"
-          >
-            {source.text.slice(start, end)}
+      )}
+      {decision && (
+        <p role="status" className="text-sm font-medium">
+          {stateLabels[decision.outcome]} on <Time value={decision.decidedAt} />
+          {decision.reason && ` · ${reasonLabels[decision.reason]}`}
+        </p>
+      )}
+      {draft.parentId && (
+        <Link
+          className="signal-link text-sm"
+          href={`/review?${new URLSearchParams({ draft: draft.parentId, state: "superseded" })}`}
+        >
+          Open previous revision
+        </Link>
+      )}
+      {source && sourceText && assessment && (
+        <section
+          aria-labelledby="review-source-heading"
+          className="space-y-3 border-t border-border pt-4"
+        >
+          <h3 id="review-source-heading" className="font-semibold">
+            Conversation source
+          </h3>
+          <p className="wrap-anywhere text-sm text-muted">
+            Synthetic Data · {source.fixtureId} · Source v{draft.sourceVersion}
+          </p>
+          <blockquote className="wrap-anywhere border-l-2 border-muted pl-4 whitespace-pre-wrap">
+            {sourceText}
           </blockquote>
-        ))}
-      </section>
+          <h4 className="text-sm font-medium">Eligibility evidence</h4>
+          {assessment.evidence.map(({ start, end }) => (
+            <blockquote
+              key={start}
+              className="wrap-anywhere border-l-2 border-muted pl-3 text-sm"
+            >
+              {sourceText.slice(start, end)}
+            </blockquote>
+          ))}
+        </section>
+      )}
+      <DraftControls
+        key={draft.conversationId}
+        draft={draft}
+        runId={runId}
+        latest={latest}
+        operationKeys={{
+          edit: randomUUID(),
+          regenerate: randomUUID(),
+          approve: randomUUID(),
+          reject: randomUUID(),
+        }}
+      />
     </section>
   );
 }
@@ -91,11 +144,23 @@ export default async function ReviewPage({
   const { client, actor } = session;
   let drafts: Awaited<ReturnType<typeof listDrafts>>;
   let detail: Awaited<ReturnType<typeof getReview>>;
+  let runId: string | null = null;
+  let latest: Awaited<ReturnType<typeof getSourceDraft>> = null;
   try {
     [drafts, detail] = await Promise.all([
       listDrafts(client, actor.id, options),
       options.draft ? getReview(client, actor.id, options.draft) : null,
     ]);
+    if (detail?.draft.state === "pending") {
+      runId = await getReviewRun(client, actor.id, detail.draft.conversationId);
+    } else if (detail?.draft.state === "superseded" && detail.source) {
+      latest = await getSourceDraft(
+        client,
+        actor.id,
+        detail.draft.conversationId,
+        detail.draft.sourceVersion,
+      );
+    }
   } catch {
     return (
       <Workspace current="/review">
@@ -108,33 +173,48 @@ export default async function ReviewPage({
 
   const limit: Record<string, string> =
     options.limit === 20 ? {} : { limit: String(options.limit) };
+  const listLabel = `${stateLabels[options.state]} drafts`;
   return (
     <Workspace current="/review">
       {heading}
+      <nav aria-label="Draft states" className="flex flex-wrap gap-x-5 gap-y-2">
+        {reviewStates.map((state) => (
+          <Link
+            key={state}
+            className="signal-link"
+            href={`/review?${new URLSearchParams({ state })}`}
+            aria-current={options.state === state ? "page" : undefined}
+          >
+            {stateLabels[state]}
+          </Link>
+        ))}
+      </nav>
       <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)]">
         {detail && (
           <div className="xl:col-start-2 xl:row-start-1">
-            <DraftDetail {...detail} />
+            <DraftDetail {...detail} runId={runId} latest={latest} />
           </div>
         )}
         <section aria-labelledby="inbox-heading" className="space-y-4">
           <h2 id="inbox-heading" className="text-lg font-semibold">
-            Pending drafts
+            {listLabel}
           </h2>
           {drafts.items.length === 0 ? (
             <p className="text-muted">
               {options.cursor
-                ? "There are no older pending drafts."
-                : "Generate a fixture draft from an eligible conversation to see it here."}{" "}
-              <Link
-                className="signal-link"
-                href={options.cursor ? "/review" : "/discovery"}
-              >
-                {options.cursor ? "Back to Review" : "Open Discovery"}
-              </Link>
+                ? "There are no older drafts in this view."
+                : `No ${options.state} drafts.`}
+              {options.state === "pending" && !options.cursor && (
+                <>
+                  {" "}
+                  <Link className="signal-link" href="/discovery">
+                    Open Discovery
+                  </Link>
+                </>
+              )}
             </p>
           ) : (
-            <ul className="grid gap-3" aria-label="Pending drafts">
+            <ul className="grid gap-3" aria-label={listLabel}>
               {drafts.items.map((draft) => (
                 <li
                   key={draft.id}
@@ -143,15 +223,17 @@ export default async function ReviewPage({
                   <Link
                     className="signal-link line-clamp-2 wrap-anywhere"
                     prefetch={false}
-                    href={`/review?${new URLSearchParams({ draft: draft.id, ...(options.cursor && { cursor: options.cursor }), ...limit })}`}
+                    href={`/review?${new URLSearchParams({ draft: draft.id, state: options.state, ...(options.cursor && { cursor: options.cursor }), ...limit })}`}
                     aria-current={
                       options.draft === draft.id ? "true" : undefined
                     }
                   >
-                    {draft.text}
+                    {draft.text ??
+                      `Revision ${draft.revision} · Wording unavailable`}
                   </Link>
                   <p className="text-sm text-muted">
-                    Fixture draft · <Time value={draft.updatedAt} />
+                    {originLabels[draft.origin]} ·{" "}
+                    <Time value={draft.updatedAt} />
                   </p>
                 </li>
               ))}
@@ -160,7 +242,7 @@ export default async function ReviewPage({
           {drafts.nextCursor && (
             <Link
               className="signal-link"
-              href={`/review?${new URLSearchParams({ cursor: drafts.nextCursor, ...limit })}`}
+              href={`/review?${new URLSearchParams({ cursor: drafts.nextCursor, state: options.state, ...limit })}`}
             >
               Older drafts
             </Link>

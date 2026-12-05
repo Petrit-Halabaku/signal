@@ -3,7 +3,9 @@ import {
   assessmentRequest,
   evidenceQuote,
   maskContactDetails,
-  type verifiedDraftContext,
+  verifiedDraftContext,
+  type Assessment,
+  type AssessmentSource,
 } from "./assessment";
 import { controls, foldText, uuid } from "./discovery-input";
 
@@ -14,17 +16,78 @@ export const fixtureDraftModel = "fixture-draft-v1";
 export const draftRequest = assessmentRequest.extend({ assessmentId: uuid });
 export type DraftRequest = z.output<typeof draftRequest>;
 
+const draftVersion = z.strictObject({
+  draftId: uuid,
+  expectedRevision: z.number().int().positive().max(2_147_483_647),
+  operationKey: uuid,
+});
+
+export const regenerateRequest = draftVersion.extend({ runId: uuid });
+export const reviewReasons = [
+  "inaccurate",
+  "unsafe",
+  "irrelevant",
+  "other",
+] as const;
+export const reviewOutcomes = ["approved", "rejected"] as const;
+export const draftStates = [
+  "pending",
+  "superseded",
+  "withdrawn",
+  ...reviewOutcomes,
+] as const;
+export const draftOrigins = [
+  "generated",
+  "regenerated",
+  "operator_edit",
+] as const;
+
+export const reviewRequest = z.discriminatedUnion("action", [
+  draftVersion.extend({
+    action: z.literal("edit"),
+    text: z.string().max(2_400),
+  }),
+  draftVersion.extend({
+    action: z.literal("approve"),
+    reviewAttested: z.literal(true),
+  }),
+  draftVersion.extend({
+    action: z.literal("reject"),
+    reason: z.enum(reviewReasons),
+  }),
+]);
+
+export type ReviewRequest = z.output<typeof reviewRequest>;
+export type DraftReference = Pick<
+  ReviewRequest,
+  "draftId" | "expectedRevision"
+>;
+export type ReviewDecision = {
+  id: string;
+  draftId: string;
+  outcome: (typeof reviewOutcomes)[number];
+  reason: (typeof reviewReasons)[number] | null;
+  decidedAt: string;
+};
+
 export type Draft = {
   id: string;
   conversationId: string;
   assessmentId: string;
   sourceVersion: number;
   revision: number;
-  state: "pending";
-  text: string;
-  origin: "generated";
+  state: (typeof draftStates)[number];
+  text: string | null;
+  origin: (typeof draftOrigins)[number];
+  parentId: string | null;
   validationVersion: typeof draftPolicyVersion;
   updatedAt: string;
+};
+
+export type ReviewTarget = {
+  draft: Draft;
+  source: AssessmentSource | null;
+  assessment: Assessment | null;
 };
 
 export type DraftContext = NonNullable<ReturnType<typeof verifiedDraftContext>>;
@@ -59,7 +122,22 @@ const draftOutput = z.discriminatedUnion("status", [
 ]);
 
 const prohibited =
-  /[<>\p{Sc}]|\b(?:guarantee\w*|pre[- ]?approved|eligible for coverage|buy now|sign up|act now|contact (?:me|us)|message (?:me|us)|call (?:me|us)|reach out|dm (?:me|us))\b/iu;
+  /[<>\p{Sc}]|\b(?:guarantee\w*|pre[- ]?approved|eligible for coverage|you (?:will )?qualify|buy now|sign up|act now|you should buy|contact (?:me|us)|message (?:me|us)|call (?:me|us)|reach out|dm (?:me|us))\b/iu;
+const links = /\b(?:https?|ftp|mailto|tel):|\b(?:[a-z0-9-]+\.)+[a-z]{2,}\b/i;
+const details =
+  /\b(?:send|share|provide|give|leave|text|email)\b[^.!?\n]{0,45}\b(?:phone number|email address|contact details|full name|social security number|mailing address)\b|\b\d+(?:[.,]\d+)?\s*(?:usd|dollars?|euros?|pounds?)\b/iu;
+
+export function allowsDraftText(text: string) {
+  return (
+    draftText.safeParse(text).success &&
+    !controls.test(text.replaceAll("\n", "")) &&
+    text.split("\n").length <= 3 &&
+    maskContactDetails(text) === text &&
+    !links.test(text) &&
+    !prohibited.test(foldText(text)) &&
+    !details.test(text)
+  );
+}
 
 const fixtureReplies = new Map([
   [
@@ -78,6 +156,43 @@ const fixtureReplies = new Map([
 
 export const fixtureDraftReply = (quote: string) => fixtureReplies.get(quote);
 
+function matchesFixtureReply(text: string, evidenceQuotes: string[]) {
+  return evidenceQuotes.some((quote) => fixtureDraftReply(quote) === text);
+}
+
+export function canApproveWording(draft: Draft, context: DraftContext) {
+  return (
+    draft.text !== null &&
+    allowsDraftText(draft.text) &&
+    (draft.origin === "operator_edit" ||
+      matchesFixtureReply(draft.text, context.evidenceQuotes))
+  );
+}
+
+export function reviewContext(
+  target: ReviewTarget,
+  request: DraftReference,
+):
+  | { context: DraftContext }
+  | { code: "CONFLICT" | "STALE_SOURCE" | "INELIGIBLE" } {
+  const { draft, source, assessment } = target;
+  if (
+    draft.id !== request.draftId ||
+    draft.revision !== request.expectedRevision
+  )
+    return { code: "CONFLICT" };
+  if (
+    !draft.text ||
+    !source?.text ||
+    source.sourceVersion !== draft.sourceVersion
+  )
+    return { code: "STALE_SOURCE" };
+  if (!assessment || assessment.id !== draft.assessmentId)
+    return { code: "INELIGIBLE" };
+  const context = verifiedDraftContext(source, assessment);
+  return context ? { context } : { code: "INELIGIBLE" };
+}
+
 export type ValidatedDraft =
   { text: string } | { code: "INVALID_OUTPUT" | "UNSAFE_DRAFT" | "AI_FAILED" };
 
@@ -95,13 +210,7 @@ export function validateFixtureDraft(
   )
     return { code: "INVALID_OUTPUT" };
 
-  if (
-    controls.test(text.replaceAll("\n", "")) ||
-    text.split("\n").length > 3 ||
-    maskContactDetails(text) !== text ||
-    prohibited.test(foldText(text)) ||
-    !evidenceQuotes.some((quote) => fixtureDraftReply(quote) === text)
-  )
+  if (!allowsDraftText(text) || !matchesFixtureReply(text, evidenceQuotes))
     return { code: "UNSAFE_DRAFT" };
 
   return { text };

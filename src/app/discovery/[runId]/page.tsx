@@ -11,7 +11,7 @@ import {
 } from "../../../features/discovery/read-options";
 import { requireOperator } from "../../../server/auth/session";
 import { getRun, listMemberships } from "../../../server/persistence/discovery";
-import { getPendingDraft } from "../../../server/persistence/draft";
+import { getSourceDraft } from "../../../server/persistence/draft";
 import { Unavailable } from "../../_components/feedback";
 import { runLabels, Time } from "../../_components/run-display";
 import { Workspace } from "../../_components/workspace";
@@ -29,13 +29,13 @@ function SourceDetail({
   closeHref,
   assessment,
   runId,
-  pendingDraftId,
+  linkedDraft,
 }: {
   item: Conversation;
   closeHref: string;
   assessment: Assessment | null;
   runId: string;
-  pendingDraftId: string | null;
+  linkedDraft: Awaited<ReturnType<typeof getSourceDraft>>;
 }) {
   return (
     <section
@@ -79,7 +79,7 @@ function SourceDetail({
         item={item}
         assessment={assessment}
         runId={runId}
-        pendingDraftId={pendingDraftId}
+        linkedDraft={linkedDraft}
       />
     </section>
   );
@@ -145,13 +145,15 @@ export default async function DiscoveryRunPage({
     : undefined;
   if (options.conversation && !selected) notFound();
 
-  let pendingDraftId: string | null = null;
+  let linkedDraft: Awaited<ReturnType<typeof getSourceDraft>> = null;
   if (selected?.assessment?.eligibility === "eligible") {
     try {
-      const draft = await getPendingDraft(session.client, session.actor.id, {
-        conversationId: selected.conversation.id,
-      });
-      pendingDraftId = draft?.id ?? null;
+      linkedDraft = await getSourceDraft(
+        session.client,
+        session.actor.id,
+        selected.conversation.id,
+        selected.conversation.version,
+      );
     } catch {
       return (
         <Workspace current="/discovery">
@@ -236,7 +238,7 @@ export default async function DiscoveryRunPage({
               item={selected.conversation}
               assessment={selected.assessment}
               runId={runId}
-              pendingDraftId={pendingDraftId}
+              linkedDraft={linkedDraft}
               closeHref={`${linkTo({})}#results-heading`}
             />
           </div>

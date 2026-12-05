@@ -2,16 +2,24 @@ import { z } from "zod";
 import { uuid } from "../../domain/discovery-input";
 import { decodeCursor, pageInput } from "../paging";
 
+export const reviewStates = [
+  "pending",
+  "approved",
+  "rejected",
+  "superseded",
+] as const;
+export const reviewState = z.enum(reviewStates);
+
 const reviewOptions = z.strictObject({
   ...pageInput,
   draft: uuid.optional(),
-  state: z.literal("pending").default("pending"),
+  state: reviewState.default("pending"),
 });
 
 const reviewCursor = z.strictObject({
   id: uuid,
   updatedAt: z.iso.datetime({ offset: true }),
-  state: z.literal("pending"),
+  state: reviewState,
 });
 
 export function parseReviewOptions(input: unknown) {
@@ -19,7 +27,8 @@ export function parseReviewOptions(input: unknown) {
   if (!parsed.success) return null;
   const { cursor, ...options } = parsed.data;
   const after = decodeCursor(cursor, reviewCursor);
-  return after === null ? null : { ...options, cursor, after };
+  if (after === null || (after && after.state !== options.state)) return null;
+  return { ...options, cursor, after };
 }
 
 export type ReviewOptions = NonNullable<ReturnType<typeof parseReviewOptions>>;

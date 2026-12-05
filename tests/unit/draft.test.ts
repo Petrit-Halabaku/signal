@@ -58,6 +58,7 @@ function setup() {
         state: "pending",
         text: output.text,
         origin: "generated",
+        parentId: null,
         validationVersion: "draft-policy-v1",
         updatedAt: "2026-12-05T15:00:00Z",
       };

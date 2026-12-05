@@ -22,33 +22,18 @@ import {
   serviceClient,
 } from "../../server/persistence/discovery";
 import { syntheticProvider } from "../../server/providers/synthetic";
+import { formInput, versionField } from "../_actions/form-input";
 
 function issue(code: ErrorCode): Issue {
   return { code, message: issueMessages[code], requestId: randomUUID() };
-}
-
-function formInput(formData: FormData) {
-  if (!(formData instanceof FormData)) return null;
-  const fields = [...formData.entries()].filter(
-    ([key]) => !key.startsWith("$ACTION_"),
-  );
-  return new Set(fields.map(([key]) => key)).size === fields.length
-    ? Object.fromEntries(fields)
-    : null;
 }
 
 function sourceInput(
   formData: FormData,
 ): Record<string, FormDataEntryValue | number> | null {
   const input = formInput(formData);
-  if (
-    !input ||
-    typeof input.sourceVersion !== "string" ||
-    !/^[1-9]\d{0,9}$/.test(input.sourceVersion)
-  ) {
-    return null;
-  }
-  return { ...input, sourceVersion: Number(input.sourceVersion) };
+  const sourceVersion = versionField(input?.sourceVersion);
+  return input && sourceVersion !== null ? { ...input, sourceVersion } : null;
 }
 
 export async function submitDiscovery(

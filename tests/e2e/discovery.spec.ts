@@ -39,6 +39,37 @@ async function signIn(
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
 }
 
+async function temporaryOperator() {
+  const config = parseEnv(readFileSync(".env.local", "utf8"));
+  if (
+    config.SUPABASE_URL !== "http://127.0.0.1:55321" ||
+    !config.SUPABASE_SECRET_KEY
+  )
+    throw new Error(
+      "Run browser workflow tests on the local SIGNAL Supabase stack.",
+    );
+  const admin = createClient(config.SUPABASE_URL, config.SUPABASE_SECRET_KEY, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+  const credentials = {
+    email: `browser-${randomUUID()}@signal.example.com`,
+    password: randomBytes(24).toString("base64url"),
+  };
+  const { data, error } = await admin.auth.admin.createUser({
+    ...credentials,
+    email_confirm: true,
+  });
+  if (error)
+    throw new Error("Could not create the temporary browser operator.");
+  return {
+    credentials,
+    async cleanup() {
+      const deletion = await admin.auth.admin.deleteUser(data.user.id);
+      expect(deletion.error).toBeNull();
+    },
+  };
+}
+
 test("signs in, validates discovery, reopens a labeled source and protects it from another operator", async ({
   page,
   browser,
@@ -163,28 +194,7 @@ test("assesses fictional conversations and reopens a pending fixture draft with 
     "Seed the disposable loopback Supabase stack with npm run seed:local.",
   );
 
-  const config = parseEnv(readFileSync(".env.local", "utf8"));
-  if (
-    config.SUPABASE_URL !== "http://127.0.0.1:55321" ||
-    !config.SUPABASE_SECRET_KEY
-  ) {
-    throw new Error(
-      "Run browser assessment tests on the local SIGNAL Supabase stack.",
-    );
-  }
-  const admin = createClient(config.SUPABASE_URL, config.SUPABASE_SECRET_KEY, {
-    auth: { persistSession: false, autoRefreshToken: false },
-  });
-  const credentials = {
-    email: `browser-${randomUUID()}@signal.example.com`,
-    password: randomBytes(24).toString("base64url"),
-  };
-  const { data, error } = await admin.auth.admin.createUser({
-    ...credentials,
-    email_confirm: true,
-  });
-  if (error)
-    throw new Error("Could not create the temporary browser operator.");
+  const { credentials, cleanup } = await temporaryOperator();
 
   try {
     await page.goto("/sign-in");
@@ -226,16 +236,16 @@ test("assesses fictional conversations and reopens a pending fixture draft with 
     });
     await expect(detail.getByText(/Fixture draft · Revision 1/)).toBeVisible();
     await expect(
-      detail.getByText(/When comparing term and whole life insurance/),
-    ).toBeVisible();
+      detail.getByRole("textbox", { name: "Edit draft wording" }),
+    ).toHaveValue(/When comparing term and whole life insurance/);
     await expect(
       detail.getByText(/Synthetic Data · fixture-term-comparison/),
     ).toBeVisible();
     await expect(detail.getByText("Eligibility evidence")).toBeVisible();
     await page.reload();
     await expect(
-      detail.getByText(/When comparing term and whole life insurance/),
-    ).toBeVisible();
+      detail.getByRole("textbox", { name: "Edit draft wording" }),
+    ).toHaveValue(/When comparing term and whole life insurance/);
     await expect(
       page.getByRole("list", { name: "Pending drafts" }).getByRole("listitem"),
     ).toHaveCount(1);
@@ -305,7 +315,143 @@ test("assesses fictional conversations and reopens a pending fixture draft with 
       await fresh.close();
     }
   } finally {
-    const deletion = await admin.auth.admin.deleteUser(data.user.id);
-    expect(deletion.error).toBeNull();
+    await cleanup();
+  }
+});
+
+test("preserves a conflicting edit, approves exact saved wording and rejects a regenerated draft", async ({
+  page,
+}) => {
+  test.skip(
+    !operators,
+    "Seed the disposable loopback Supabase stack with npm run seed:local.",
+  );
+  const { credentials, cleanup } = await temporaryOperator();
+  try {
+    await page.goto("/sign-in");
+    await signIn(page, credentials);
+    await page
+      .getByRole("textbox", { name: "Keywords or hashtags" })
+      .fill("term #lifeinsurance");
+    await page.getByRole("button", { name: "Run search" }).click();
+    await expect(
+      page.getByRole("heading", { name: "term #lifeinsurance" }),
+    ).toBeVisible();
+    const searchUrl = page.url();
+
+    const results = page.getByRole("list", { name: "Conversations" });
+    await results
+      .getByRole("link", { name: /fixture-term-comparison/ })
+      .click();
+    await page.getByRole("button", { name: "Assess conversation" }).click();
+    await page.getByRole("button", { name: "Generate fixture draft" }).click();
+    await expect(
+      page.getByRole("heading", { name: "Pending draft", exact: true }),
+    ).toBeVisible();
+    const editor = page.getByRole("textbox", { name: "Edit draft wording" });
+    const edit =
+      "When comparing term and whole life insurance, is the length of coverage the detail you want to understand first?";
+    const newer =
+      "To compare the two, you can ask which features differ and how long each policy is designed to last.";
+    await editor.fill(edit);
+    await expect(
+      page.getByRole("button", { name: "Approve saved revision" }),
+    ).toBeDisabled();
+
+    const second = await page.context().newPage();
+    try {
+      await second.goto(page.url());
+      await second
+        .getByRole("textbox", { name: "Edit draft wording" })
+        .fill(newer);
+      await second.getByRole("button", { name: "Save edit" }).click();
+      await expect(
+        second
+          .getByRole("region", { name: "Pending draft", exact: true })
+          .getByText(/Revision 2/),
+      ).toBeVisible();
+    } finally {
+      await second.close();
+    }
+
+    await page.getByRole("button", { name: "Save edit" }).click();
+    await expect(
+      page
+        .getByRole("region", { name: "Pending draft", exact: true })
+        .getByRole("alert"),
+    ).toContainText("The saved revision changed");
+    await expect(editor).toHaveValue(edit);
+    await page.getByRole("button", { name: "Refresh review" }).click();
+    await expect(
+      page.getByRole("heading", { name: "Superseded draft", exact: true }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("textbox", { name: "Unsaved draft wording" }),
+    ).toHaveValue(edit);
+    await page.getByRole("link", { name: "Open current revision" }).click();
+    await expect(editor).toHaveValue(edit);
+    await page.getByRole("button", { name: "Save edit" }).click();
+    await expect(
+      page
+        .getByRole("region", { name: "Pending draft", exact: true })
+        .getByText(/Revision 3/),
+    ).toBeVisible();
+
+    const confirmation = page.getByRole("checkbox", {
+      name: /I reviewed this saved revision/,
+    });
+    await expect(confirmation).not.toBeChecked();
+    await page.getByRole("button", { name: "Approve saved revision" }).click();
+    await expect(confirmation).toBeFocused();
+    await confirmation.check();
+    await page.getByRole("button", { name: "Approve saved revision" }).click();
+    const approved = page.getByRole("region", {
+      name: "Approved draft",
+      exact: true,
+    });
+    await expect(approved.getByText(edit, { exact: true })).toBeVisible();
+    await expect(
+      approved.getByRole("button", { name: "Save edit" }),
+    ).toHaveCount(0);
+    await approved
+      .getByRole("link", { name: "Open previous revision" })
+      .click();
+    await expect(
+      page
+        .getByRole("region", { name: "Superseded draft", exact: true })
+        .getByText(newer, { exact: true }),
+    ).toBeVisible();
+
+    await page.goto(searchUrl);
+    await results
+      .getByRole("link", { name: /fixture-term-definition/ })
+      .click();
+    await page.getByRole("button", { name: "Assess conversation" }).click();
+    await page.getByRole("button", { name: "Generate fixture draft" }).click();
+    await page
+      .getByRole("button", { name: "Regenerate fixture draft" })
+      .click();
+    await expect(
+      page
+        .getByRole("region", { name: "Pending draft", exact: true })
+        .getByText(/Regenerated fixture draft · Revision 2/),
+    ).toBeVisible();
+    await page
+      .getByRole("combobox", { name: "Rejection reason" })
+      .selectOption("irrelevant");
+    await page.getByRole("button", { name: "Reject saved revision" }).click();
+    const rejected = page.getByRole("region", {
+      name: "Rejected draft",
+      exact: true,
+    });
+    await expect(rejected.getByRole("status")).toContainText("Irrelevant");
+    await page.reload();
+    await expect(rejected.getByRole("status")).toContainText("Irrelevant");
+    await page.getByRole("link", { name: "Approved", exact: true }).click();
+    await expect(
+      page.getByRole("list", { name: "Approved drafts" }).getByRole("listitem"),
+    ).toHaveCount(1);
+  } finally {
+    await cleanup();
   }
 });

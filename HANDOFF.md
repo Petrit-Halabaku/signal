@@ -1,4 +1,4 @@
-# SIGNAL Discovery, Eligibility and Draft handoff
+# SIGNAL Discovery, Eligibility and Review handoff
 
 ## Current state
 
@@ -10,13 +10,15 @@ P2-03 adds `eligibility-v1` and an explicit assessment action on the selected co
 
 P2-04 adds fixture draft generation and the owner-only Review inbox. A current eligible assessment can produce one validated pending revision with execution provenance. Replay reopens the existing draft. Source changes withdraw and scrub pending text, and Review hides expired sources. [Draft decision](DECISIONS.md#fixture-draft-implementation-decision) · [Testing](docs/TESTING.md#p2-04-fixture-draft-checkpoint)
 
+P2-05 adds validated edits, fixture regeneration and review decisions for the exact current saved revision. Review keeps earlier revisions and recorded outcomes visible to their owner within retention. A competing action can win only once, and a stale tab keeps its unsaved wording when the operator refreshes the revision. [Review decision](DECISIONS.md#draft-review-implementation-decision) · [Testing](docs/TESTING.md#p2-05-draft-review-checkpoint)
+
 ## Run and verify
 
 Use Node.js 22.23.5 and the pinned Supabase CLI v3.5.0. Start the native stack on loopback, run `npm run db:migrate`, and then run `npm run seed:local`. Migration files use `YYYYMMDD_NNN_description.sql`. Sign in with an operator from the ignored `.local/operators.env` file and search for `term #lifeinsurance`. The fixture search returns three distinct sources and one duplicate. [Local Supabase setup](docs/DEPLOYMENT.md#local-supabase-for-discovery) · [Test commands](docs/TESTING.md#database-and-discovery-checkpoint)
 
 The development log records the verification matrix, browser restart check, review findings and Git checkpoint. [Development log](docs/AI-DEVELOPMENT-LOG.md)
 
-Search `life insurance` and assess the term-comparison, class-project and vulnerable-context fixtures. On the eligible term-comparison fixture, select **Generate fixture draft**. Review opens the pending draft with the synthetic source and its evidence. Reload or sign back in to the same draft to verify persistence. [Verification](docs/TESTING.md#p2-04-fixture-draft-checkpoint)
+Search `life insurance` and assess the term-comparison, class-project and vulnerable-context fixtures. On the eligible term-comparison fixture, select **Generate fixture draft**. In Review, save an edit, consult the source and evidence, check the confirmation, and approve the exact saved revision. Open a second eligible fixture to test regeneration and rejection with a listed reason. Reload to verify the recorded outcome. [Verification](docs/TESTING.md#p2-05-draft-review-checkpoint)
 
 ## Open gates
 
@@ -28,4 +30,4 @@ Search `life insurance` and assess the term-comparison, class-project and vulner
 
 ## Next implementation action
 
-No implementation ticket is active. The next ticket is **P2-05 · Edit and decide a draft**, pending owner authorization to start. Its P2-04 dependency is verified in fixture mode. Begin with tests for saving a validated replacement revision and recording one decision for the exact current revision, including stale edits and competing decisions. [P2-05 ticket](docs/BACKLOG.md#p2-05--edit-and-decide-a-draft) · [Verified ticket status](TASKS.md#phase-2)
+No implementation ticket is active. The next ticket is **P2-06 · Inspect history, provider status and health**, pending owner authorization to start. Its P2-05 dependency is verified in fixture mode. Begin with owner-scoped audit history and tests for stable keyset pagination, then cover provider and AI mode status and the minimal readiness endpoint. [P2-06 ticket](docs/BACKLOG.md#p2-06--inspect-history-provider-status-and-health) · [Verified ticket status](TASKS.md#phase-2)

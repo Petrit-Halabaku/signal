@@ -6,6 +6,8 @@ P2-03 implements `eligibility-v1` on the local synthetic corpus. Rules handle ha
 
 P2-04 implements fixture generation under `draft-v1` and `draft-policy-v1`. It revalidates the current assessment's literal evidence and accepts only the fixed `fixture-draft-v1` reply mapped to a verified question. Review labels the draft as a fixture and shows the synthetic source and its eligibility evidence. [Draft decision](../DECISIONS.md#fixture-draft-implementation-decision)
 
+P2-05 applies `draft-policy-v1` to normalized operator edits and revalidates the saved wording on approval. Fixture regeneration uses the same prompt and evidence gate, then checks that its parent is still the pending revision before saving. The operator confirms that the saved wording is grounded and appropriate, including judgments outside the deterministic text checks. [Review decision](../DECISIONS.md#draft-review-implementation-decision)
+
 ## Workflow
 
 1. Normalize provider payloads, discard fields outside the approved allowlist, and deduplicate by provider identity. Copy source text as plain text so attribution is auditable.

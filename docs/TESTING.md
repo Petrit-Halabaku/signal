@@ -46,6 +46,12 @@ The fixture tests cover E-14 through E-19 and E-21 through E-23 across the workf
 
 To reproduce, search `term #lifeinsurance`, open `fixture-term-comparison`, select **Assess conversation**, then **Generate fixture draft**. Review shows one pending revision. Reopen the conversation to use **Open pending draft**. Real-model output and usage require a separate approved run. [Local setup](DEPLOYMENT.md#local-supabase-for-discovery) · [Observed checks](AI-DEVELOPMENT-LOG.md)
 
+## P2-05 draft review checkpoint
+
+Apply `20261205_003_review_decisions.sql` through `npm run db:migrate`. Run `npm test`, `npm run test:integration`, `npm run build` and `npm run test:e2e -- --project=chromium`. The review checks cover E-15, E-16, E-19 and E-20, revision replacement, failed and late regeneration, stale edits, replay, source version and expiry, row policies, and the atomic decision and audit receipt.
+
+In Review, save edited wording as a new revision, compare it with the source, check the review confirmation and approve. Open the previous revision to verify its saved wording. On another eligible fixture, regenerate and reject with a listed reason. Exercise the same pending revision in two tabs and verify the stale tab can refresh with its unsaved text. [Local setup](DEPLOYMENT.md#local-supabase-for-discovery) · [Observed checks](AI-DEVELOPMENT-LOG.md)
+
 ## Phase 2 test plan
 
 The foundation commands above apply to every checkpoint. The remaining checks are Phase 2 acceptance work. Use behavior-focused Vitest tests, local PostgreSQL integration and Chromium production journeys. Drive tests from public workflow functions and real SQL constraints. Do live-provider and model smoke checks only with separate authorization. Label all synthetic samples.

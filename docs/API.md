@@ -2,7 +2,7 @@
 
 These are proposed internal contracts. Pages call server queries and browser forms call server actions. Next.js supplies their HTTP transport. The application has one explicit HTTP health handler. Validation and authorization apply at every entry, including direct invocation. [Next.js authentication guidance](https://nextjs.org/docs/app/guides/authentication) · [Domain states](DOMAIN.md)
 
-P2-04 uses `GenerateInput` for fixture generation and opens the stored pending draft at `/review?draft=<uuid>`. Review lists owned pending drafts and shows the current source and eligibility evidence. Missing, stale or unowned draft IDs resolve to the same unavailable detail. Edit, regeneration and decision actions are specified under P2-05. [Backlog](BACKLOG.md#p2-05--edit-and-decide-a-draft)
+P2-04 uses `GenerateInput` for fixture generation and opens the stored draft in Review. P2-05 adds edits, fixture regeneration and an explicit approval or rejection of the saved revision. Review opens one owned revision and shows its predecessor, recorded decision and any retained source evidence. Expired or unowned drafts resolve to the same unavailable detail. Scrubbed review records keep their retained metadata. [Backlog](BACKLOG.md#p2-05--edit-and-decide-a-draft)
 
 ## Shared shapes
 
@@ -117,13 +117,14 @@ type Draft = {
   state: DraftState;
   text: string | null;
   origin: "generated" | "regenerated" | "operator_edit";
+  parentId: UUID | null;
   updatedAt: IsoInstant;
 };
 type Decision = {
   id: UUID;
   draftId: UUID;
   outcome: "approved" | "rejected";
-  reason?: "inaccurate" | "unsafe" | "irrelevant" | "other";
+  reason: "inaccurate" | "unsafe" | "irrelevant" | "other" | null;
   decidedAt: IsoInstant;
 };
 type AuditEvent = {

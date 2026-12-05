@@ -1,11 +1,16 @@
 import { randomUUID } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { DraftRequest } from "../../src/domain/draft";
+import type { Result } from "../../src/domain/discovery";
+import type { Draft, DraftRequest } from "../../src/domain/draft";
 import type { SearchProvider } from "../../src/domain/provider";
 import { assessConversation } from "../../src/features/assessment/assess-conversation";
 import { startDiscovery } from "../../src/features/discovery/start-discovery";
-import { generateDraft } from "../../src/features/review/generate-draft";
+import {
+  generateDraft,
+  regenerateDraft,
+} from "../../src/features/review/generate-draft";
 import { parseReviewOptions } from "../../src/features/review/read-options";
+import { reviewDraft } from "../../src/features/review/review-draft";
 import { assessFixture } from "../../src/server/ai/fixture-assessment";
 import { draftFixture } from "../../src/server/ai/fixture-draft";
 import { assessmentStore } from "../../src/server/persistence/assessment";
@@ -17,6 +22,7 @@ import {
   draftStore,
   getReview,
   listDrafts,
+  reviewStore,
 } from "../../src/server/persistence/draft";
 import { syntheticProvider } from "../../src/server/providers/synthetic";
 import { localOperators, type Operator } from "./local-operators";
@@ -402,6 +408,8 @@ describe("P2-04 fixture drafts through local Supabase", () => {
       adapter: draftFixture,
     });
     if (!result.ok) throw new Error(result.error.code);
+    if (result.data.text === null)
+      throw new Error("Missing stored fixture wording");
     await expect(
       store.finish({
         ownerId: operator.id,
@@ -461,4 +469,432 @@ describe("P2-04 fixture drafts through local Supabase", () => {
       Array.from({ length: 20 }, () => ({ reserved_microusd: 0 })),
     );
   }, 15_000);
+});
+
+function dataOf<T>(result: Result<T>): T {
+  if (!result.ok) throw new Error(result.error.code);
+  return result.data;
+}
+
+function versionOf(draft: Draft) {
+  return {
+    draftId: draft.id,
+    expectedRevision: draft.revision,
+    operationKey: randomUUID(),
+  };
+}
+
+const safeEdit =
+  "When comparing term and whole life insurance, what would you like to know about how long each policy is designed to last?";
+
+describe("P2-05 revisions and decisions through local Supabase", () => {
+  let owner: Operator;
+  let input: DraftRequest;
+  let original: Draft;
+  let mutations: ReturnType<typeof reviewStore>;
+  let generation: ReturnType<typeof draftStore>;
+
+  beforeEach(async () => {
+    owner = await users.createOperator();
+    input = await eligible(owner, await search(owner));
+    mutations = reviewStore(owner.client, writer);
+    generation = draftStore(owner.client, writer);
+    original = dataOf(
+      await generateDraft(owner, input, {
+        store: generation,
+        adapter: draftFixture,
+      }),
+    );
+  });
+  afterEach(users.cleanup);
+
+  it("supersedes wording atomically and replays the saved revision while rejecting stale edits", async () => {
+    const request = { ...versionOf(original), action: "edit", text: safeEdit };
+    await expect(
+      reviewDraft(
+        owner,
+        {
+          ...request,
+          text: "You are guaranteed coverage for $20. Apply right away.",
+        },
+        mutations,
+      ),
+    ).resolves.toMatchObject({ ok: false, error: { code: "UNSAFE_DRAFT" } });
+    const result = await reviewDraft(owner, request, mutations);
+    expect(result).toMatchObject({
+      ok: true,
+      data: {
+        revision: 2,
+        state: "pending",
+        origin: "operator_edit",
+        parentId: original.id,
+        assessmentId: original.assessmentId,
+        text: safeEdit,
+      },
+    });
+    await expect(reviewDraft(owner, request, mutations)).resolves.toEqual(
+      result,
+    );
+    for (const stale of [
+      { ...request, operationKey: randomUUID() },
+      { ...request, text: safeEdit + " What else would help?" },
+    ]) {
+      await expect(reviewDraft(owner, stale, mutations)).resolves.toMatchObject(
+        { ok: false, error: { code: "CONFLICT" } },
+      );
+    }
+    await expect(
+      getReview(owner.client, owner.id, original.id),
+    ).resolves.toMatchObject({
+      draft: { state: "superseded", text: original.text, revision: 1 },
+    });
+    const pending = await owner.client
+      .from("response_drafts")
+      .select("revision")
+      .eq("state", "pending");
+    expect(pending.data).toEqual([{ revision: 2 }]);
+    const audit = await owner.client
+      .from("audit_events")
+      .select("entity_kind, from_state, to_state")
+      .eq("action", "draft.edited");
+    expect(audit.data).toEqual([
+      {
+        entity_kind: "response_draft",
+        from_state: "pending",
+        to_state: "pending",
+      },
+    ]);
+  });
+
+  it("keeps the pending wording on failed regeneration and stores one successful replacement on retry", async () => {
+    const request = { ...versionOf(original), runId: input.runId };
+    const unsafe = vi.fn(() => ({
+      status: "draft",
+      text: "Approval is guaranteed at $20 a month. Call us today.",
+      evidenceQuotes: [
+        "What questions should I ask when comparing term and whole life insurance?",
+      ],
+      abstainReason: null,
+    }));
+    const failed = await regenerateDraft(owner, request, {
+      store: generation,
+      adapter: unsafe,
+    });
+    expect(failed).toMatchObject({
+      ok: false,
+      error: { code: "UNSAFE_DRAFT" },
+    });
+    await expect(
+      regenerateDraft(owner, request, { store: generation, adapter: unsafe }),
+    ).resolves.toEqual(failed);
+    expect(unsafe).toHaveBeenCalledTimes(1);
+    await expect(
+      getReview(owner.client, owner.id, original.id),
+    ).resolves.toMatchObject({ draft: original });
+    await expect(
+      regenerateDraft(
+        owner,
+        { ...request, runId: randomUUID(), operationKey: randomUUID() },
+        {
+          store: generation,
+          adapter: unsafe,
+        },
+      ),
+    ).resolves.toMatchObject({ ok: false, error: { code: "NOT_FOUND" } });
+    expect(unsafe).toHaveBeenCalledTimes(1);
+
+    const retry = { ...request, operationKey: randomUUID() };
+    const fixture = vi.fn(draftFixture);
+    const next = await regenerateDraft(owner, retry, {
+      store: generation,
+      adapter: fixture,
+    });
+    expect(next).toMatchObject({
+      ok: true,
+      data: {
+        revision: 2,
+        origin: "regenerated",
+        state: "pending",
+        parentId: original.id,
+      },
+    });
+    await expect(
+      regenerateDraft(owner, retry, { store: generation, adapter: fixture }),
+    ).resolves.toEqual(next);
+    expect(fixture).toHaveBeenCalledTimes(1);
+    const attempts = await writer
+      .from("ai_executions")
+      .select("status, parent_id, expected_revision, reserved_microusd")
+      .eq("owner_id", owner.id)
+      .eq("operation", "regenerate")
+      .order("started_at");
+    expect(attempts.data).toEqual(
+      ["failed", "succeeded"].map((status) => ({
+        status,
+        parent_id: original.id,
+        expected_revision: original.revision,
+        reserved_microusd: 0,
+      })),
+    );
+  });
+
+  it("keeps a newer edit when a reserved regeneration finishes late", async () => {
+    let entered!: () => void;
+    let release!: () => void;
+    const called = new Promise<void>((resolve) => {
+      entered = resolve;
+    });
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const adapter = vi.fn(async (...args: Parameters<typeof draftFixture>) => {
+      entered();
+      await gate;
+      return draftFixture(...args);
+    });
+    const worker = regenerateDraft(
+      owner,
+      { ...versionOf(original), runId: input.runId },
+      { store: generation, adapter },
+    );
+    try {
+      await Promise.race([
+        called,
+        worker.then(() => {
+          throw new Error("Regeneration ended before fixture call");
+        }),
+      ]);
+      await expect(
+        reviewDraft(
+          owner,
+          { ...versionOf(original), action: "edit", text: safeEdit },
+          mutations,
+        ),
+      ).resolves.toMatchObject({
+        ok: true,
+        data: { state: "pending", revision: 2 },
+      });
+    } finally {
+      release();
+    }
+    await expect(worker).resolves.toMatchObject({
+      ok: false,
+      error: { code: "CONFLICT" },
+    });
+    const pending = await owner.client
+      .from("response_drafts")
+      .select("revision, body")
+      .eq("state", "pending");
+    expect(pending.data).toEqual([{ revision: 2, body: safeEdit }]);
+  });
+
+  it("commits one competing approval or rejection and replays the winner (E-20)", async () => {
+    const approval = {
+      ...versionOf(original),
+      action: "approve",
+      reviewAttested: true,
+    };
+    const rejection = {
+      ...versionOf(original),
+      action: "reject",
+      reason: "unsafe",
+    };
+    const [approve, reject] = await Promise.all([
+      reviewDraft(owner, approval, mutations),
+      reviewDraft(owner, rejection, mutations),
+    ]);
+    const [winner, loser, request] = approve.ok
+      ? [approve, reject, approval]
+      : [reject, approve, rejection];
+    expect(loser).toMatchObject({ ok: false, error: { code: "CONFLICT" } });
+    const decision = dataOf(winner);
+    if (!("outcome" in decision)) throw new Error("Expected review decision");
+    expect(decision.draftId).toBe(original.id);
+    await expect(reviewDraft(owner, request, mutations)).resolves.toEqual(
+      winner,
+    );
+    await expect(
+      getReview(owner.client, owner.id, original.id),
+    ).resolves.toMatchObject({
+      decision,
+      draft: { state: decision.outcome, text: original.text },
+    });
+    const audit = await owner.client
+      .from("audit_events")
+      .select("entity_id, from_state, to_state, reason_code")
+      .eq("action", "draft.decided");
+    expect(audit.data).toEqual([
+      {
+        entity_id: decision.id,
+        from_state: "pending",
+        to_state: decision.outcome,
+        reason_code: decision.reason,
+      },
+    ]);
+    const decisions = await writer
+      .from("review_decisions")
+      .select("draft_id, outcome, review_attested")
+      .eq("owner_id", owner.id);
+    expect(decisions.data).toEqual([
+      {
+        draft_id: original.id,
+        outcome: decision.outcome,
+        review_attested: decision.outcome === "approved",
+      },
+    ]);
+    await expect(
+      generateDraft(
+        owner,
+        { ...input, operationKey: randomUUID() },
+        { store: generation, adapter: draftFixture },
+      ),
+    ).resolves.toMatchObject({ ok: false, error: { code: "CONFLICT" } });
+  });
+
+  it("isolates review records and seals approved wording when the source changes", async () => {
+    const other = await users.createOperator();
+    const approved = {
+      ...versionOf(original),
+      action: "approve",
+      reviewAttested: true,
+    };
+    await expect(
+      reviewDraft(other, approved, reviewStore(other.client, writer)),
+    ).resolves.toMatchObject({ ok: false, error: { code: "NOT_FOUND" } });
+    expect(
+      (
+        await owner.client.rpc("record_draft_review", {
+          p_owner_id: owner.id,
+          p_draft_id: original.id,
+          p_expected_revision: original.revision,
+          p_operation_key: randomUUID(),
+          p_request_id: randomUUID(),
+          p_input_hash: "5".repeat(64),
+          p_action: "approve",
+          p_review_attested: true,
+        })
+      ).error,
+    ).not.toBeNull();
+
+    const result = await reviewDraft(owner, approved, mutations);
+    const decision = dataOf(result);
+    if (!("outcome" in decision)) throw new Error("Expected approved decision");
+    expect(
+      (
+        await other.client
+          .from("review_decisions")
+          .select("id")
+          .eq("id", decision.id)
+      ).data,
+    ).toEqual([]);
+    expect(
+      (await users.anonymous().from("review_decisions").select("id")).error,
+    ).not.toBeNull();
+    expect(
+      (
+        await owner.client
+          .from("review_decisions")
+          .update({ outcome: "rejected" })
+          .eq("id", decision.id)
+      ).error,
+    ).not.toBeNull();
+
+    await search(owner, changedSource);
+    await expect(
+      getReview(owner.client, owner.id, original.id),
+    ).resolves.toMatchObject({
+      draft: { state: "approved", text: null },
+      source: null,
+      assessment: null,
+      decision,
+    });
+    await expect(reviewDraft(owner, approved, mutations)).resolves.toEqual(
+      result,
+    );
+    await expect(
+      reviewDraft(
+        owner,
+        { ...versionOf(original), action: "reject", reason: "other" },
+        mutations,
+      ),
+    ).resolves.toMatchObject({ ok: false, error: { code: "STALE_SOURCE" } });
+  });
+
+  it("rejects approval when the pending revision, source eligibility, or expiry changes", async () => {
+    const approval = {
+      ...versionOf(original),
+      action: "approve",
+      reviewAttested: true,
+    };
+    await expect(
+      reviewDraft(owner, { ...approval, expectedRevision: 999 }, mutations),
+    ).resolves.toMatchObject({ ok: false, error: { code: "CONFLICT" } });
+
+    const excludedProvider: SearchProvider = {
+      ...changedSource,
+      async searchPage(query, signal) {
+        const page = await changedSource.searchPage(query, signal);
+        return {
+          records: page.records.map((record) => ({
+            ...record,
+            text: "I’m grieving a recent bereavement and have a life insurance question.",
+          })),
+        };
+      },
+    };
+    const excludedRun = await search(owner, excludedProvider);
+    const excluded = dataOf(
+      await assessConversation(
+        owner,
+        {
+          conversationId: input.conversationId,
+          runId: excludedRun,
+          sourceVersion: 2,
+          operationKey: randomUUID(),
+        },
+        {
+          store: assessmentStore(owner.client, writer),
+          adapter: assessFixture,
+        },
+      ),
+    );
+    expect(excluded.eligibility).toBe("excluded");
+    await expect(
+      reviewDraft(owner, approval, mutations),
+    ).resolves.toMatchObject({ ok: false });
+
+    const anotherInput = await eligible(
+      owner,
+      input.runId,
+      "fixture-term-definition",
+    );
+    const another = dataOf(
+      await generateDraft(owner, anotherInput, {
+        store: generation,
+        adapter: draftFixture,
+      }),
+    );
+    const yesterday = new Date(Date.now() - 86_400_000).toISOString();
+    const lastMonth = new Date(Date.now() - 31 * 86_400_000).toISOString();
+    const expired = await writer
+      .from("conversations")
+      .update({
+        first_seen_at: lastMonth,
+        last_seen_at: lastMonth,
+        expires_at: yesterday,
+      })
+      .eq("owner_id", owner.id)
+      .eq("id", another.conversationId);
+    expect(expired.error).toBeNull();
+    await expect(
+      reviewDraft(
+        owner,
+        { ...versionOf(another), action: "approve", reviewAttested: true },
+        mutations,
+      ),
+    ).resolves.toMatchObject({ ok: false });
+    expect(
+      (await owner.client.from("review_decisions").select("id")).data,
+    ).toEqual([]);
+  });
 });
