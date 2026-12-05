@@ -9,6 +9,60 @@ export type Json =
 export type Database = {
   public: {
     Tables: {
+      assessments: {
+        Row: {
+          conversation_id: string;
+          created_at: string;
+          eligibility: string;
+          engine: string;
+          evidence: NonNullable<Json>;
+          id: string;
+          intent: string;
+          owner_id: string;
+          policy_version: string;
+          reason_codes: string[];
+          relevance: string;
+          source_version: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          conversation_id: string;
+          created_at?: string;
+          eligibility: string;
+          engine: string;
+          evidence?: NonNullable<Json>;
+          id?: string;
+          intent: string;
+          owner_id: string;
+          policy_version: string;
+          reason_codes: string[];
+          relevance: string;
+          source_version: number;
+        };
+        Update: {
+          conversation_id?: string;
+          created_at?: string;
+          eligibility?: string;
+          engine?: string;
+          evidence?: NonNullable<Json>;
+          id?: string;
+          intent?: string;
+          owner_id?: string;
+          policy_version?: string;
+          reason_codes?: string[];
+          relevance?: string;
+          source_version?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "assessments_conversation_fkey";
+            columns: ["owner_id", "conversation_id"];
+            isOneToOne: false;
+            referencedRelation: "conversations";
+            referencedColumns: ["owner_id", "id"];
+          },
+        ];
+      };
       audit_events: {
         Row: {
           action: string;
@@ -238,6 +292,28 @@ export type Database = {
           p_run_id: string;
         };
         Returns: boolean;
+      };
+      record_assessment: {
+        Args: {
+          p_conversation_id: string;
+          p_eligibility: string;
+          p_engine: string;
+          p_evidence: Json;
+          p_input_hash: string;
+          p_intent: string;
+          p_operation_key: string;
+          p_owner_id: string;
+          p_policy_version: string;
+          p_reason_codes: string[];
+          p_relevance: string;
+          p_request_id: string;
+          p_run_id: string;
+          p_source_version: number;
+        };
+        Returns: {
+          assessment_id: string;
+          outcome: string;
+        }[];
       };
       reserve_discovery: {
         Args: {

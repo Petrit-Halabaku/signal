@@ -103,7 +103,7 @@ type Assessment = {
     | "ambiguous"
     | "unrelated";
   eligibility: Exclude<Eligibility, "unassessed">;
-  reasons: ReasonCode[];
+  reasonCodes: ReasonCode[];
   evidence: Array<{ start: number; end: number }>;
 };
 type Draft = {

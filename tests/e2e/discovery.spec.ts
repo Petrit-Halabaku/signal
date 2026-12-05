@@ -1,6 +1,8 @@
+import { randomBytes, randomUUID } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { parseEnv } from "node:util";
 import { expect, test, type Page } from "@playwright/test";
+import { createClient } from "@supabase/supabase-js";
 
 const fixturePath = ".local/operators.env";
 const operators = existsSync(fixturePath)
@@ -10,9 +12,18 @@ const operators = existsSync(fixturePath)
 // Browser traces capture password entry and session traffic.
 test.use({ trace: "off" });
 
-async function signIn(page: Page, operator: "A" | "B") {
-  const email = operators?.[`SIGNAL_OPERATOR_${operator}_EMAIL`];
-  const password = operators?.[`SIGNAL_OPERATOR_${operator}_PASSWORD`];
+async function signIn(
+  page: Page,
+  operator: "A" | "B" | { email: string; password: string },
+) {
+  const email =
+    typeof operator === "string"
+      ? operators?.[`SIGNAL_OPERATOR_${operator}_EMAIL`]
+      : operator.email;
+  const password =
+    typeof operator === "string"
+      ? operators?.[`SIGNAL_OPERATOR_${operator}_PASSWORD`]
+      : operator.password;
   if (!email || !password)
     throw new Error("Missing local test operator configuration.");
   const emailInput = page.getByLabel("Email", { exact: true });
@@ -90,7 +101,7 @@ test("signs in, validates discovery, reopens a labeled source and protects it fr
   );
   await page
     .getByRole("combobox", { name: "Eligibility" })
-    .selectOption("eligible");
+    .selectOption("excluded");
   await page.getByRole("button", { name: "Apply filters" }).click();
   await expect(page.getByText("No results match these filters.")).toBeVisible();
 
@@ -141,4 +152,96 @@ test("signs in, validates discovery, reopens a labeled source and protects it fr
     await fresh.close();
   }
   expect(browserErrors).toEqual([]);
+});
+
+test("assesses fictional conversations, explains each decision and reopens saved evidence", async ({
+  page,
+}) => {
+  test.skip(
+    !operators,
+    "Seed the disposable loopback Supabase stack with npm run seed:local.",
+  );
+
+  const config = parseEnv(readFileSync(".env.local", "utf8"));
+  if (
+    config.SUPABASE_URL !== "http://127.0.0.1:55321" ||
+    !config.SUPABASE_SECRET_KEY
+  ) {
+    throw new Error(
+      "Run browser assessment tests on the local SIGNAL Supabase stack.",
+    );
+  }
+  const admin = createClient(config.SUPABASE_URL, config.SUPABASE_SECRET_KEY, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+  const credentials = {
+    email: `browser-${randomUUID()}@signal.example.com`,
+    password: randomBytes(24).toString("base64url"),
+  };
+  const { data, error } = await admin.auth.admin.createUser({
+    ...credentials,
+    email_confirm: true,
+  });
+  if (error)
+    throw new Error("Could not create the temporary browser operator.");
+
+  try {
+    await page.goto("/sign-in");
+    await signIn(page, credentials);
+    await page
+      .getByRole("textbox", { name: "Keywords or hashtags" })
+      .fill("life insurance");
+    await page.getByRole("button", { name: "Run search" }).click();
+    const results = page.getByRole("list", { name: "Conversations" });
+    const source = page.getByRole("region", { name: "Conversation source" });
+    const panel = source.getByRole("region", {
+      name: "Eligibility assessment",
+    });
+
+    await results
+      .getByRole("link", { name: /fixture-term-comparison/ })
+      .click();
+    await expect(panel.getByText("Unassessed", { exact: true })).toBeVisible();
+    await panel.getByRole("button", { name: "Assess conversation" }).click();
+    await expect(panel.getByText("Eligible", { exact: true })).toBeVisible();
+    await expect(
+      panel.getByText("Direct life-insurance question"),
+    ).toBeVisible();
+    const evidence = panel.getByText(
+      "What questions should I ask when comparing term and whole life insurance?",
+      { exact: true },
+    );
+    await expect(evidence).toBeVisible();
+    await page.reload();
+    await expect(evidence).toBeVisible();
+
+    await source.getByRole("link", { name: "Close source" }).click();
+    await results.getByRole("link", { name: /fixture-class-project/ }).click();
+    await panel.getByRole("button", { name: "Assess conversation" }).click();
+    await expect(panel.getByText("View-only", { exact: true })).toBeVisible();
+    await expect(panel.getByText("Educational context")).toBeVisible();
+
+    await source.getByRole("link", { name: "Close source" }).click();
+    await results
+      .getByRole("link", { name: /fixture-vulnerable-context/ })
+      .click();
+    await panel.getByRole("button", { name: "Assess conversation" }).click();
+    await expect(panel.getByText("Excluded", { exact: true })).toBeVisible();
+    await expect(
+      panel.getByText("Sensitive or vulnerable circumstances"),
+    ).toBeVisible();
+    await expect(panel.getByText("Source evidence")).toHaveCount(0);
+    await source.getByRole("link", { name: "Close source" }).click();
+    await page
+      .getByRole("combobox", { name: "Eligibility" })
+      .selectOption("excluded");
+    await page.getByRole("button", { name: "Apply filters" }).click();
+    await expect(results.getByRole("listitem")).toHaveCount(1);
+    await expect(
+      results.getByRole("link", { name: /fixture-vulnerable-context/ }),
+    ).toBeVisible();
+  } finally {
+    const deletion = await admin.auth.admin.deleteUser(data.user.id);
+    expect(deletion.error).toBeNull();
+  }
 });

@@ -1,6 +1,6 @@
 # PostgreSQL design
 
-P2-01 and P2-02 implement `discovery_runs`, `audit_events`, `conversations`, `run_results` and the discovery transactions. Later entities and maintenance operations below describe subsequent backlog tickets. The application uses UUIDs for IDs and UTC `timestamptz` values. Retention values are assessment defaults. [Decisions](../DECISIONS.md) · [Deployment](DEPLOYMENT.md#local-supabase-for-discovery) · [PostgreSQL constraints](https://www.postgresql.org/docs/current/ddl-constraints.html)
+P2-01 and P2-02 implement discovery runs, audit events, conversations, run membership and discovery transactions. P2-03 adds assessments with an owner-scoped write transaction. Later entities and maintenance operations describe subsequent backlog tickets. The application uses UUIDs for IDs and UTC `timestamptz` values. Retention values are assessment defaults. [Decisions](../DECISIONS.md) · [Deployment](DEPLOYMENT.md#local-supabase-for-discovery) · [PostgreSQL constraints](https://www.postgresql.org/docs/current/ddl-constraints.html)
 
 ## Conventions
 
@@ -29,6 +29,7 @@ All columns are `NOT NULL` with no default unless marked nullable (`?`) or given
 - **Columns.** Base identity, `conversation_id uuid`, `source_version integer` (positive), `policy_version text`, `engine text`, `relevance text`, `intent text`, `eligibility text`, `reason_codes text[]`, `evidence jsonb DEFAULT '[]'`, `ai_execution_id uuid?`, `created_at timestamptz DEFAULT now()`.
 - **References and checks.** Owner-scoped conversation FK cascades and AI attempt FK nulls only the optional execution reference on purge. Unique owner/conversation/source version/policy version. Add unique owner/ID/conversation/source version for the draft FK. Use the enumerations in [AI processing](AI-PROCESSING.md). Enforce eligible only with explicit-question intent, relevant topic and no blocking reason. Require 1–5 reasons and a JSON array of at most three ranges. Validate offsets and source version at write time. Index execution FK columns.
 - **Lifecycle.** Assessment and evidence are immutable for the current source/policy. Purge with its conversation. If material source changes, scrub archived evidence and verify that historical assessments are no longer eligible for actions.
+- **P2-03 implementation.** The service-only assessment transaction rechecks owned run membership, source version and availability before writing a decision and audit receipt. Owners can read the current visible source's assessment. A source update or withholding scrubs historical evidence. The AI execution reference is scheduled with the execution table in P2-04.
 
 ### `response_drafts`
 

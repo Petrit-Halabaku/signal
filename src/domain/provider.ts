@@ -36,6 +36,10 @@ const sourceInput = z.strictObject({
   tags: z.array(z.string().max(160)).max(20),
 });
 
+export function isSyntheticFixtureId(value: string) {
+  return /^fixture-[a-z0-9_-]{1,504}$/.test(value);
+}
+
 export function normalizeSyntheticRecord(record: unknown): SourceRecord | null {
   const parsed = sourceInput.safeParse(record);
   if (!parsed.success) return null;
@@ -51,7 +55,7 @@ export function normalizeSyntheticRecord(record: unknown): SourceRecord | null {
   const tags = raw.tags.map(normalizeTag);
 
   if (
-    !/^fixture-[a-z0-9_-]{1,504}$/.test(externalId) ||
+    !isSyntheticFixtureId(externalId) ||
     !text ||
     [...text].length > 4000 ||
     controls.test(text.replaceAll("\n", "")) ||
