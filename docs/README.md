@@ -1,6 +1,6 @@
 # SIGNAL documentation
 
-Start with [Requirements](REQUIREMENTS.md) for evidence and acceptance and [Backlog](BACKLOG.md) for the dependency-ordered implementation. [Handoff](../HANDOFF.md) records the checkpoint and first authorized next slice.
+Start with [Requirements](REQUIREMENTS.md) for source evidence and [Backlog](BACKLOG.md) for the authoritative ticket definitions. [Handoff](../HANDOFF.md) records the current checkpoint and exact next implementation action.
 
 | Topic                       | Document                                                          | Maintains                                                          |
 | --------------------------- | ----------------------------------------------------------------- | ------------------------------------------------------------------ |

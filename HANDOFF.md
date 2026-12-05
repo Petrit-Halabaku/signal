@@ -26,8 +26,8 @@ Search `life insurance` for the current eligibility demo. Open the term-comparis
 
 ## Next implementation action
 
-At the next owner-authorized checkpoint, start P2-04 by writing the fixture draft output contract and tests that accept a current `eligibility-v1` eligible assessment and refuse stale, view-only or excluded assessments. Then implement the local fixture adapter and pending-draft transaction. Real-model activation remains subject to approval. [P2-04 ticket](docs/BACKLOG.md#p2-04--generate-a-validated-contextual-draft) · [AI rules](docs/AI-PROCESSING.md) · [Fixtures](docs/TESTING.md#synthetic-evaluation-fixtures)
+No implementation ticket is active. The next ticket is **P2-04 · Generate a validated contextual draft**, pending owner authorization to start. P2-03 is complete and supplies the current eligibility assessment. Real inference also requires approval of the runtime, model, and processing boundary. [Ticket](docs/BACKLOG.md#p2-04--generate-a-validated-contextual-draft) · [Verified ticket status](TASKS.md#phase-2)
+
+Start with the fixture draft output contract and tests that accept a current `eligibility-v1` eligible assessment and refuse stale, view-only or excluded assessments. Then implement the local fixture adapter and pending-draft transaction. [AI rules](docs/AI-PROCESSING.md) · [Fixtures](docs/TESTING.md#synthetic-evaluation-fixtures)
 
 Use `tdd` and `codebase-design` for the draft contract and Supabase guidance for the draft transaction and owner isolation.
-
-Use the same repository handoff for authorized Codex and Claude sessions. Keep credentials and private assessment inputs in their existing private locations.

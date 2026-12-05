@@ -1,9 +1,15 @@
 # P2-01 · Sign in and persist a synthetic run
 
+Completed-ticket reference. See [TASKS.md](../../../TASKS.md#phase-2) for verified status and [HANDOFF.md](../../../HANDOFF.md#next-implementation-action) for the next ticket.
+
 ```text
+## Preflight
+
+Codex, apply the synchronization protocol in AGENTS.md. Reconcile this P2-01 brief with the current checkout, TASKS.md, HANDOFF.md and the ticket in docs/BACKLOG.md. If P2-01 is complete, report the recorded checkpoint and stop. Report discrepancies and verify the ticket's dependencies and explicit owner authorization before proceeding with P2-01.
+
 ## Goal
 
-You are Codex in the SIGNAL repository. Implement only P2-01 after the owner explicitly authorizes Phase 2. Deliver one private local workflow where a seeded operator signs in, submits a bounded synthetic search and can reopen the persisted run. Stop if authorization is missing.
+Deliver the P2-01 local workflow where a seeded operator signs in, submits a bounded synthetic search and can reopen the persisted run.
 
 ## Constraints
 
@@ -11,9 +17,9 @@ Use a confirmed disposable local Supabase stack, a loopback app and visibly labe
 
 ## Context and scope
 
-Phase 0 is the runnable Next.js App Router foundation. Phase 1 supplies the specification and backlog. Read AGENTS.md, HANDOFF.md, TASKS.md and P2-01 in docs/BACKLOG.md. Use R-08 and M-01 in docs/REQUIREMENTS.md, decisions D-10/D-12/D-13 in DECISIONS.md, and the discovery and ownership guidance in docs/DATABASE.md, docs/API.md, docs/ARCHITECTURE.md and docs/UX-DESIGN.md.
+Phase 0 is the runnable Next.js App Router foundation. Phase 1 supplies the specification and backlog. Use R-08 and M-01 in docs/REQUIREMENTS.md, decisions D-10/D-12/D-13 and local runtime follow-up D-18 in DECISIONS.md, and the discovery and ownership guidance in docs/DATABASE.md, docs/API.md, docs/ARCHITECTURE.md and docs/UX-DESIGN.md.
 
-Use Node.js 22, npm, Docker and a working Supabase CLI. Work in supabase/ for local config, the run migration and seed, src/server/auth/ and src/server/persistence/ for session and data access, and src/app/sign-in/ and src/app/discovery/ for the routes and action. Keep supporting session wiring, validation and fixture code narrow. Add checks under tests/integration/ and tests/e2e/. Limit new dependencies to those required for the local path and explain any lockfile changes. Seek owner approval before changing architecture, product scope or external access.
+Work in supabase/ for local config and the run migration, scripts/ for the local seed, src/server/auth/ and src/server/persistence/ for session and data access, and src/app/sign-in/ and src/app/discovery/ for the routes and action. Keep supporting session wiring, validation and fixture code narrow. Add checks under tests/integration/ and tests/e2e/. Limit new dependencies to those required for the local path and explain any lockfile changes. Seek owner approval before changing architecture, product scope or external access.
 
 ## Acceptance
 
@@ -24,11 +30,11 @@ Use Node.js 22, npm, Docker and a working Supabase CLI. Work in supabase/ for lo
 
 ## Verification and handoff
 
-Begin with `docker version`, `supabase --version` and `supabase db reset --help`. If the installed CLI fails, follow the isolated version check in docs/DEPLOYMENT.md. The recorded v3.5.0 check covered version and help. After confirming a disposable local target, run `supabase init` if needed, `supabase start` and `supabase db reset --local`.
+Follow the current local Supabase setup in docs/DEPLOYMENT.md. Use the pinned native CLI, a dedicated disposable loopback stack for reset verification, `npm run db:migrate` and `npm run seed:local`. Use `YYYYMMDD_NNN_description.sql` for migration filenames.
 
-Follow docs/TESTING.md. Run `npm ci`, `npm run typecheck`, `npm run lint`, `npm run format:check` and `npm test`. The current Vitest config selects unit tests, so add and run an explicit invocation for the local RLS and action tests. Run `npm run build`, then `npm run test:e2e -- --project=chromium` for sign-in and reload. Verify reopening the same run in Chromium after restarting the app. Install Chromium with `npm exec -- playwright install chromium` if needed. Review `git diff --check`, the diff and Git status.
+Follow docs/TESTING.md. Run `npm ci`, `npm run typecheck`, `npm run lint`, `npm run format:check`, `npm test` and `npm run test:integration`. Run `npm run build`, then `npm run test:e2e -- --project=chromium` for sign-in and reload. Verify reopening the same run in Chromium after restarting the app. Install Chromium with `npm exec -- playwright install chromium` if needed. Review `git diff --check`, the diff and Git status.
 
-Stop after verifying P2-01 or identifying a blocker you cannot resolve within this scope. Update TASKS.md, HANDOFF.md and docs/AI-DEVELOPMENT-LOG.md with changed files, exact setup and verification commands, observed outcomes, unrun checks and the next authorized action. Leave P2-02 for a separate instruction.
+Record verified outcomes, blockers and Git status using the synchronization protocol. Report the next ticket from HANDOFF.md and stop after the P2-01 checkpoint or at a blocker that requires owner action.
 ```
 
 **Target agent** · Codex. The brief carries forward the local-only boundary, observable checks and stop condition for one backlog ticket.
