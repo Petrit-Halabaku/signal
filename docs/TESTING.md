@@ -32,6 +32,12 @@ npm run test:e2e -- --project=chromium
 
 The integration suite uses the local Data API and temporary fictional Auth users. It exercises replay, browser-independent read and mutation permissions, concurrent starts, partial and failed outcomes, source versioning, transactional rollback, late completion, and rate limits. Vitest’s default `npm test` runs independently of Supabase. Chromium runs the foundation tests independently and enables the Discovery journey when `.local/operators.env` is present. The Discovery test disables tracing to keep passwords and session traffic out of browser artifacts.
 
+## P2-03 eligibility checkpoint
+
+Start the local Supabase stack, apply migrations with `npm run db:migrate`, and seed with `npm run seed:local`. Run `npm test`, `npm run test:integration`, `npm run build` and `npm run test:e2e -- --project=chromium`. The assessment unit suite covers E-01 through E-14, including the provider deduplication and missing-provenance cases. It also covers minors, unsupported language, unfamiliar context and UTF-16 offsets. Integration tests exercise owner and membership visibility, forged and stale versions, expiry, fabricated evidence, concurrent source changes, replay and atomic audit receipts.
+
+In the browser, search `life insurance` and open the term-comparison, class-project and vulnerable-context fixtures. Use **Assess conversation** to see the Eligible, View-only and Excluded outcomes. Reload the eligible result to check its saved evidence. [Local setup](DEPLOYMENT.md#local-supabase-for-discovery)
+
 ## Phase 2 test plan
 
 The foundation commands above apply to every checkpoint. The remaining checks are Phase 2 acceptance work. Use behavior-focused Vitest tests, local PostgreSQL integration and Chromium production journeys. Drive tests from public workflow functions and real SQL constraints. Do live-provider and model smoke checks only with separate authorization. Label all synthetic samples.

@@ -2,6 +2,7 @@ import "server-only";
 import { createHash } from "node:crypto";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
+import { policyVersion } from "../../domain/assessment";
 import {
   providerErrors,
   runStatuses,
@@ -19,6 +20,7 @@ import {
   type DiscoveryStore,
 } from "../../features/discovery/start-discovery";
 import { localSupabaseConfig, supabaseFetch } from "../auth/config";
+import { assessmentColumns, readAssessment } from "./assessment";
 import type { Database, Tables } from "./database.types";
 
 const runColumns =
@@ -120,18 +122,21 @@ export async function listMemberships(
   const { data, error } = await client
     .from("run_results")
     .select(
-      "position, seen_version, source:conversations!run_results_conversation_fkey!inner(id, provider_key, external_id, source_url, body, posted_at, tags, source_version)",
+      `position, seen_version, source:conversations!run_results_conversation_fkey!inner(id, provider_key, external_id, source_url, body, posted_at, tags, source_version, assessments!assessments_conversation_fkey(${assessmentColumns}))`,
     )
     .eq("owner_id", ownerId)
     .eq("run_id", runId)
+    .eq("source.assessments.policy_version", policyVersion)
     .order("position");
   if (error) throw new Error("Could not read discovery results");
 
   return data.map(({ position, seen_version, source }) => {
     if (source.provider_key !== syntheticSource.provider)
       throw new Error("Unexpected source provider");
+    const assessment = readAssessment(source.assessments[0]);
     return {
       position,
+      assessment,
       conversation: {
         id: source.id,
         source: {
@@ -144,8 +149,8 @@ export async function listMemberships(
         tags: source.tags,
         version: source.source_version,
         seenVersion: seen_version,
-        eligibility: "unassessed",
-        reasonCodes: [],
+        eligibility: assessment?.eligibility ?? "unassessed",
+        reasonCodes: assessment?.reasonCodes ?? [],
       },
     };
   });

@@ -1,5 +1,4 @@
-import { randomBytes, randomUUID } from "node:crypto";
-import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { randomUUID } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   ProviderFailure,
@@ -12,34 +11,23 @@ import {
   parseResultOptions,
 } from "../../src/features/discovery/read-options";
 import { startDiscovery } from "../../src/features/discovery/start-discovery";
-import { localSupabaseConfig } from "../../src/server/auth/config";
 import {
   discoveryStore,
   listMemberships,
   listRuns,
-  serviceClient,
 } from "../../src/server/persistence/discovery";
-import type { Database } from "../../src/server/persistence/database.types";
 import { syntheticProvider } from "../../src/server/providers/synthetic";
+import { localOperators, type Operator } from "./local-operators";
 
 vi.mock("server-only", () => ({}));
 
-const config = localSupabaseConfig();
-const elevated = serviceClient();
-if (!config || !elevated)
-  throw new Error("Run the local Supabase seed before integration tests.");
-const writer = elevated;
-const clientConfig = config;
-const authOptions = {
-  auth: { persistSession: false, autoRefreshToken: false },
-};
+const { writer, anonymous, createOperator, cleanup } = localOperators();
 const providers = { synthetic: syntheticProvider };
 const createInput = (query = "term #lifeinsurance") => ({
   provider: "synthetic",
   operationKey: randomUUID(),
   query,
 });
-type Operator = { id: string; client: SupabaseClient<Database> };
 
 const rework: SourceRecord = {
   externalId: "fixture-term-comparison",
@@ -51,35 +39,7 @@ const rework: SourceRecord = {
 };
 
 describe("local Supabase discovery workflow", () => {
-  const createdUsers: string[] = [];
   let operator: Operator;
-
-  async function createOperator(): Promise<Operator> {
-    const credentials = {
-      email: `test-${randomUUID()}@signal.example.com`,
-      password: randomBytes(24).toString("base64url"),
-    };
-    const created = await writer.auth.admin.createUser({
-      ...credentials,
-      email_confirm: true,
-    });
-    if (created.error)
-      throw new Error(
-        `Fixture creation failed (${created.error.code ?? created.error.status}).`,
-      );
-    createdUsers.push(created.data.user.id);
-    const client = createClient<Database>(
-      clientConfig.url,
-      clientConfig.key,
-      authOptions,
-    );
-    const signedIn = await client.auth.signInWithPassword(credentials);
-    if (signedIn.error)
-      throw new Error(
-        `Fixture sign-in failed (${signedIn.error.code ?? signedIn.error.status}).`,
-      );
-    return { id: signedIn.data.user.id, client };
-  }
 
   const storeFor = (owner: Operator) => discoveryStore(owner.client, writer);
 
@@ -87,12 +47,7 @@ describe("local Supabase discovery workflow", () => {
     operator = await createOperator();
   });
 
-  afterEach(async () => {
-    for (const id of createdUsers.splice(0)) {
-      const deletion = await writer.auth.admin.deleteUser(id);
-      expect(deletion.error).toBeNull();
-    }
-  });
+  afterEach(cleanup);
 
   it("persists one owned receipt, denies anonymous and cross-owner access, and rejects forged or disabled requests", async () => {
     const store = storeFor(operator);
@@ -184,11 +139,7 @@ describe("local Supabase discovery workflow", () => {
           .eq("entity_id", runId)
       ).data,
     ).toEqual([]);
-    const anon = createClient<Database>(
-      clientConfig.url,
-      clientConfig.key,
-      authOptions,
-    );
+    const anon = anonymous();
     expect(
       (await anon.from("discovery_runs").select("id").eq("id", runId)).error,
     ).not.toBeNull();

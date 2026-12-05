@@ -1,0 +1,105 @@
+import { createHash, randomUUID } from "node:crypto";
+import {
+  assessmentRequest,
+  evaluateConversation,
+  policyVersion,
+  type Assessment,
+  type AssessmentAdapter,
+  type AssessmentDecision,
+  type AssessmentRequest,
+  type AssessmentSource,
+} from "../../domain/assessment";
+import {
+  issueMessages,
+  type ErrorCode,
+  type Result,
+} from "../../domain/discovery";
+
+export const assessmentFailures = [
+  "INVALID_INPUT",
+  "NOT_FOUND",
+  "STALE_SOURCE",
+  "CONFLICT",
+  "INVALID_OUTPUT",
+] as const;
+
+type Subject = { source: AssessmentSource; current: Assessment | null };
+type AssessmentWrite = {
+  ownerId: string;
+  request: AssessmentRequest;
+  requestId: string;
+  inputHash: string;
+  decision: AssessmentDecision;
+};
+
+export type AssessmentStore = {
+  getSubject(
+    ownerId: string,
+    request: AssessmentRequest,
+  ): Promise<Subject | null>;
+  record(
+    input: AssessmentWrite,
+  ): Promise<
+    { assessment: Assessment } | { code: (typeof assessmentFailures)[number] }
+  >;
+};
+
+export async function assessConversation(
+  actor: { id: string } | null,
+  input: unknown,
+  { store, adapter }: { store: AssessmentStore; adapter: AssessmentAdapter },
+): Promise<Result<Assessment>> {
+  const requestId = randomUUID();
+  const fail = (code: ErrorCode): Result<Assessment> => ({
+    ok: false,
+    error: { code, requestId, message: issueMessages[code] },
+  });
+  if (!actor) return fail("UNAUTHENTICATED");
+
+  const parsed = assessmentRequest.safeParse(input);
+  if (!parsed.success) return fail("INVALID_INPUT");
+  const request = parsed.data;
+
+  try {
+    const subject = await store.getSubject(actor.id, request);
+    if (!subject) return fail("NOT_FOUND");
+    if (
+      subject.source.sourceVersion !== request.sourceVersion ||
+      subject.source.text === null
+    )
+      return fail("STALE_SOURCE");
+
+    const decision =
+      subject.current ?? (await evaluateConversation(subject.source, adapter));
+    if (!decision) return fail("INVALID_OUTPUT");
+    const inputHash = createHash("sha256")
+      .update(
+        JSON.stringify([
+          request.runId,
+          request.conversationId,
+          request.sourceVersion,
+          policyVersion,
+        ]),
+      )
+      .digest("hex");
+    const receipt = await store.record({
+      ownerId: actor.id,
+      request,
+      requestId,
+      inputHash,
+      decision,
+    });
+    return "code" in receipt
+      ? fail(receipt.code)
+      : { ok: true, data: receipt.assessment };
+  } catch {
+    console.warn(
+      JSON.stringify({
+        action: "assessment.unavailable",
+        requestId,
+        code: "UNAVAILABLE",
+      }),
+    );
+    return fail("UNAVAILABLE");
+  }
+}

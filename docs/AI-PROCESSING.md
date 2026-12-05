@@ -2,6 +2,8 @@
 
 Phase 2 proposes a deterministic workflow around two bounded inference operations. Local fixtures use a schema-equivalent adapter. The same workflow can activate one approved model for synthetic inference testing. Production models, third-party transfer and real-person inputs require separate approval. [Decision D-14](../DECISIONS.md) · [Structured outputs](https://ai-sdk.dev/docs/ai-sdk-core/generating-structured-data)
 
+P2-03 implements `eligibility-v1` on the local synthetic corpus. Rules handle hard exclusions and obvious view-only cases before calling the fixture adapter. The adapter recognizes the bundled explicit questions and abstains on unfamiliar context. Only validated, literal UTF-16 ranges are stored as evidence, with the current source and policy versions. [Eligibility decision](../DECISIONS.md#eligibility-implementation-decision)
+
 ## Workflow
 
 1. Normalize provider payloads, discard fields outside the approved allowlist, and deduplicate by provider identity. Copy source text as plain text so attribution is auditable.

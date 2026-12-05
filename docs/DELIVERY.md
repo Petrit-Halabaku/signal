@@ -1,14 +1,14 @@
 # Assessment delivery
 
-| Milestone            | Timing or status                                                                                                                                           |
-| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Phase 0              | Engineering foundation verified locally                                                                                                                    |
-| Phase 1              | Requirements reconciled with the original assignment, technical design and implementation backlog specified                                                |
-| Clarification window | First 48 hours after receipt. Owner sent questions December 4, 2026. Answers remain open.                                                                  |
-| Internal completion  | December 9, 2026                                                                                                                                           |
-| Grace                | December 10–11, 2026                                                                                                                                       |
-| External hand-in     | Reply to the original assessment email by December 12, 2026 per the email. The same email describes seven days from December 4. Confirm exact cutoff time. |
-| Live walkthrough     | 30 minutes after submission, including a small live change                                                                                                 |
+| Milestone            | Timing or status                                                                                                                                                                                  |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Phase 0              | Engineering foundation verified locally                                                                                                                                                           |
+| Phase 1              | Requirements reconciled with the original assignment, technical design and implementation backlog specified                                                                                       |
+| Clarification window | First 48 hours after receipt. Owner sent questions December 4, 2026. Answers remain open.                                                                                                         |
+| Internal completion  | December 9, 2026                                                                                                                                                                                  |
+| Grace                | December 10–11, 2026                                                                                                                                                                              |
+| External hand-in     | Reply to the original assessment email by December 12, 2026. Rechecked the source email on December 5. It also says seven days from December 4. The cutoff time and time zone remain unspecified. |
+| Live walkthrough     | 30 minutes after submission, including a small live change                                                                                                                                        |
 
 ## Submission package
 

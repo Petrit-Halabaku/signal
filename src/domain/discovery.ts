@@ -1,3 +1,5 @@
+import type { Eligibility, ReasonCode } from "./assessment";
+
 export const runStatuses = [
   "running",
   "succeeded",
@@ -24,6 +26,8 @@ export type ErrorCode =
   | "BUSY"
   | "PROVIDER_DISABLED"
   | "CONFLICT"
+  | "STALE_SOURCE"
+  | "INVALID_OUTPUT"
   | "RUN_EXPIRED"
   | "UNAVAILABLE";
 
@@ -67,8 +71,8 @@ export type Conversation = {
   tags: string[];
   version: number;
   seenVersion: number;
-  eligibility: "unassessed";
-  reasonCodes: [];
+  eligibility: "unassessed" | Eligibility;
+  reasonCodes: ReasonCode[];
 };
 
 export type Page<T> = { items: T[]; nextCursor: string | null };
@@ -89,6 +93,9 @@ export const issueMessages: Record<ErrorCode, string> = {
     "The source reached its request limit. Wait and try again.",
   CONFLICT:
     "This submission was already used. Open a new search and try again.",
+  STALE_SOURCE:
+    "The source changed or expired. Refresh the conversation before assessing it.",
+  INVALID_OUTPUT: "The assessment could not verify its evidence. Try again.",
   RUN_EXPIRED: "This search expired before it finished. Run the search again.",
   UNAVAILABLE: "SIGNAL could not reach local storage. Try again shortly.",
 };

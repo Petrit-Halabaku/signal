@@ -149,3 +149,45 @@ P2-03 is the next backlog ticket. Start with deterministic eligibility screening
 - Verified with a temporary migration list that raw Supabase assigns both requested filenames version `20261204`. Added `npm run db:migrate` to stage unique CLI-only versions and retain both previously applied migration IDs. Updated the repository instructions, deployment setup, task tracking and handoff. [Decision D-20](../DECISIONS.md#database-and-discovery-implementation-decisions)
 - `npm run db:migrate` applied both files in order on a separate, fresh native stack on loopback. `npm run db:migrate -- --list` showed both versions applied. Stopped the verification stack after the check.
 - On the original fixture stack, the list matched and `npm run db:migrate` reported zero new migrations. `npm run test:integration` passed all seven tests against the original stack.
+
+## December 5, 2026 · Codex · P2-03 eligibility
+
+### Scope and evidence
+
+- Verified P2-01 and P2-02 in the task tracker and preserved the previously verified discovery changes in local commit `aa4e74e`. Used the P2-03 ticket and the current AI, evidence and authorization specifications to prepare the Codex execution brief. [P2-03 brief](prompts/phase-2/p2-03-codex.md)
+- Read the original assessment email again. It names December 12, 2026 for hand-in and also describes seven days from December 4. The message gives a calendar date with no cutoff time or time zone. The project keeps December 9 as its internal target and December 10–11 as grace. [Delivery record](DELIVERY.md)
+- Implemented `eligibility-v1`, the synthetic fixture adapter, the owner-visible assessment transaction and the conversation detail panel. Explicit fixture questions store literal UTF-16 ranges. Ambiguity, education, unrelated text and life events stay view-only. Vulnerability, minor contexts and unsafe instructions are excluded before the adapter runs. Unfamiliar questions stay view-only in the fixture mode. [Decision D-21](../DECISIONS.md#eligibility-implementation-decision)
+- Added owner and run membership checks, current source and policy binding, replay receipts, atomic audit writes and a trigger that scrubs obsolete evidence. The browser reenables assessment when a newer source version becomes current. Added fictional examples for the browser demo.
+- Codex wrote the E-01–E-14 tests before the policy modules existed. The first run failed on the missing module and the implemented suite passed. The first type check widened the risk-reason array to strings. Corrected the mapping to return the closed reason literals, then verified the real Data API and Chromium action.
+
+### Skills applied
+
+- Project-local `prompt-master` for the reusable Codex execution brief.
+- AI Hero `implement`, `tdd`, `domain-modeling`, and `codebase-design` for the domain vocabulary, test-first policy, small adapter interfaces and implementation review.
+- Supabase and Supabase Postgres best practices for the additive migration, explicit grants, RLS, scoped keys and overlap with discovery transactions.
+- Next.js App Router and production verification guidance for the existing detail route, explicit server action and Chromium checks. Used `task-observer` to capture the test-first and tooling evidence in the shared project log.
+
+### Verification
+
+| Command or check                                                             | Observed result                                                                                                                                                                                        |
+| ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `npm run db:migrate` and `npm run db:migrate -- --list`                      | P2-03 applied to the existing SIGNAL loopback database. All three migrations applied in order on a separate fresh native stack, which was stopped after verification.                                  |
+| `supabase gen types --stack signal-loopback --schema public`                 | Regenerated the typed schema from the migrated database.                                                                                                                                               |
+| `supabase db advisors --stack signal-loopback --fail-on warn`                | Passed with zero warning-or-higher issues.                                                                                                                                                             |
+| `npm test`                                                                   | 54 passed, including 19 assessment and evidence cases.                                                                                                                                                 |
+| `npm run test:integration`                                                   | 11 passed. The four assessment integration tests cover replay and audit, cross-owner and membership denial, forged or expired sources, evidence scrubbing, fabricated evidence and concurrent changes. |
+| `npm run typecheck`, `npm run lint`, `npm run format:check`, `npm run build` | Passed.                                                                                                                                                                                                |
+| `npm run test:e2e -- --project=chromium`                                     | Four passed. The assessment journey verified all three outcomes, grounded evidence after reload and the exclusion filter.                                                                              |
+| `git diff --check` and staged-file scan                                      | Passed. Checked the change set for secrets, personal records, generated output and unrelated changes.                                                                                                  |
+
+### Changed files
+
+- Policy and workflow. `src/domain/assessment.ts`, `src/domain/discovery.ts`, `src/domain/provider.ts`, `src/features/assessment/assess-conversation.ts`, `src/features/discovery/read-options.ts`, `src/server/ai/fixture-assessment.ts`, `src/server/providers/synthetic.ts`.
+- Database and persistence. `supabase/migrations/20261205_001_assessment_eligibility.sql`, `src/server/persistence/assessment.ts`, `src/server/persistence/database.types.ts`, `src/server/persistence/discovery.ts`.
+- Operator UI. `src/app/discovery/actions.ts`, `src/app/discovery/[runId]/page.tsx`, `src/app/discovery/[runId]/assessment-form.tsx`, `src/app/discovery/[runId]/assessment-panel.tsx`.
+- Tests. `tests/unit/assessment.test.ts`, `tests/integration/assessment.test.ts`, `tests/integration/local-operators.ts`, `tests/integration/discovery.test.ts`, `tests/e2e/discovery.spec.ts`.
+- Project memory. `TASKS.md`, `HANDOFF.md`, `DECISIONS.md`, `docs/AI-DEVELOPMENT-LOG.md`, `docs/AI-PROCESSING.md`, `docs/API.md`, `docs/DATABASE.md`, `docs/DELIVERY.md`, `docs/TESTING.md`, `docs/prompts/phase-2/p2-03-codex.md`.
+
+### Checkpoint and next action
+
+P2-03 is complete. The next authorized ticket can begin with P2-04 tests for the fixture draft contract and mandatory current eligible assessment. Real inference, live Bluesky, hosted access and the separate prototype and product specification remain open. [Handoff](../HANDOFF.md)

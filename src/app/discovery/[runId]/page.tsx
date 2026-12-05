@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { issueMessages, type Conversation } from "../../../domain/discovery";
+import type { Assessment } from "../../../domain/assessment";
 import { uuid } from "../../../domain/discovery-input";
 import {
   pageResults,
@@ -14,6 +15,7 @@ import { Unavailable } from "../../_components/feedback";
 import { runLabels, Time } from "../../_components/run-display";
 import { Workspace } from "../../_components/workspace";
 import { SearchForm } from "../search-form";
+import { AssessmentPanel, eligibilityLabels } from "./assessment-panel";
 import { RefreshWhileRunning } from "./progress";
 
 export const metadata: Metadata = {
@@ -24,9 +26,13 @@ export const metadata: Metadata = {
 function SourceDetail({
   item,
   closeHref,
+  assessment,
+  runId,
 }: {
   item: Conversation;
   closeHref: string;
+  assessment: Assessment | null;
+  runId: string;
 }) {
   return (
     <section
@@ -66,6 +72,7 @@ function SourceDetail({
       <blockquote className="wrap-anywhere border-l-2 border-muted pl-4 whitespace-pre-wrap">
         {item.text ?? "Source text is unavailable."}
       </blockquote>
+      <AssessmentPanel item={item} assessment={assessment} runId={runId} />
     </section>
   );
 }
@@ -127,7 +134,7 @@ export default async function DiscoveryRunPage({
     options.conversation &&
     memberships.find(
       ({ conversation }) => conversation.id === options.conversation,
-    )?.conversation;
+    );
   if (options.conversation && !selected) notFound();
 
   const linkTo = (updates: Record<string, string>) => {
@@ -202,7 +209,9 @@ export default async function DiscoveryRunPage({
         {selected && (
           <div className="xl:col-start-2 xl:row-start-1">
             <SourceDetail
-              item={selected}
+              item={selected.conversation}
+              assessment={selected.assessment}
+              runId={runId}
               closeHref={`${linkTo({})}#results-heading`}
             />
           </div>
@@ -273,7 +282,8 @@ export default async function DiscoveryRunPage({
                   className="grid min-w-0 gap-2 rounded-lg border border-border bg-surface p-4"
                 >
                   <p className="text-xs font-medium text-muted">
-                    {item.source.label}
+                    <span>{item.source.label}</span> ·{" "}
+                    {eligibilityLabels[item.eligibility]}
                   </p>
                   <p className="wrap-anywhere line-clamp-3">
                     {item.text ?? "Source text is unavailable."}
@@ -282,7 +292,9 @@ export default async function DiscoveryRunPage({
                     href={`${linkTo({ conversation: item.id })}#source-heading`}
                     prefetch={false}
                     aria-current={
-                      selected && selected.id === item.id ? "true" : undefined
+                      selected && selected.conversation.id === item.id
+                        ? "true"
+                        : undefined
                     }
                     className="signal-link w-fit text-sm"
                   >

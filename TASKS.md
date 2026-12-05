@@ -31,9 +31,10 @@
 
 - [x] **P2-01 · Sign in and persist a synthetic run.** Applied the run migration locally, seeded two fictional operators, and verified replay, isolation, and reopening after a production app restart. [Ticket](docs/BACKLOG.md#p2-01--sign-in-and-persist-a-synthetic-run) · [Development log](docs/AI-DEVELOPMENT-LOG.md)
 - [x] **P2-02 · Discover and reopen attributable results.** Verified keyword and hashtag matching, deduplication, source detail and Search History, partial and failed runs, and a linked retry from an expired run. [Ticket](docs/BACKLOG.md#p2-02--discover-and-reopen-attributable-results) · [Testing](docs/TESTING.md#database-and-discovery-checkpoint)
-- [ ] **L2-01 · Verify and enable one live source.** Blocked on P2-03/P2-07 and written use-case permission, scoped access, and data-handling approval. [Platform activation gate](docs/PLATFORM-RESEARCH.md#activation-gate)
+- [x] **P2-03 · Assess and explain eligibility.** Verified `eligibility-v1` against E-01–E-14. The conversation panel shows the owned current outcome, reasons and literal evidence. Tests cover replay, forged access, source changes and expiry. [Tests](docs/TESTING.md#p2-03-eligibility-checkpoint) · [Execution brief](docs/prompts/phase-2/p2-03-codex.md)
+- [ ] **L2-01 · Verify and enable one live source.** Blocked on P2-07 and written use-case permission, scoped access, and data-handling approval. [Platform activation gate](docs/PLATFORM-RESEARCH.md#activation-gate)
 
-The next implementation action, when authorized, is P2-03 deterministic eligibility screening for the current source version, starting with fixtures E-01 through E-14. [P2-03 ticket](docs/BACKLOG.md#p2-03--assess-and-explain-eligibility)
+The next implementation action, when authorized, is P2-04 fixture draft generation. Start with the validated draft contract and tests that require a current eligible assessment before generation. [P2-04 ticket](docs/BACKLOG.md#p2-04--generate-a-validated-contextual-draft)
 
 The product prototype, live provider approvals, model boundary and deployment decisions remain open. Track those gates in the [backlog](docs/BACKLOG.md).
 

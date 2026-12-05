@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { Assessment } from "../../domain/assessment";
 import {
   runStatuses,
   type Conversation,
@@ -104,7 +105,11 @@ export type ResultOptions = NonNullable<ReturnType<typeof parseResultOptions>>;
 export type HistoryOptions = NonNullable<
   ReturnType<typeof parseHistoryOptions>
 >;
-export type Membership = { position: number; conversation: Conversation };
+export type Membership = {
+  position: number;
+  conversation: Conversation;
+  assessment: Assessment | null;
+};
 
 export function pageResults(
   memberships: Membership[],
