@@ -37,12 +37,14 @@ All columns are `NOT NULL` with no default unless marked nullable (`?`) or given
 - **References and checks.** Scoped composite assessment FK on owner/assessment/conversation/source version cascades. Parent and execution FKs are scoped and can null only their own optional ID on deletion. Unique owner/conversation/revision is indexed, as are owned assessment, parent and execution FKs. Partial unique owner/conversation for pending rows. Partial unique owner/conversation/source version for approved or rejected rows. Index `(owner_id, state, state_changed_at DESC, id DESC)` for inbox. States follow the [domain model](DOMAIN.md#response-draft). Revision/source version are positive, pending requires body and current validation, and origins are `generated`, `regenerated` or `operator_edit`. Require a parent for edits and regeneration, and verify parent conversation in the transaction.
 - **Lifecycle.** A new revision preserves the previous state with a supersession transition. Scrub or purge with the source under the retention policy. Historical decision rows may retain reason metadata for reviewed, scrubbed versions until their source is purged.
 - **P2-04 implementation.** First generation stores one pending revision and its execution reference. The owner can read it only while the source and assessment remain current. A source version change, withholding or update to an expired retention window withdraws the revision and clears its body in the source transaction. The read policy hides an expired source as soon as its retention window closes. Revision edits, decisions and physical expiry cleanup have their own backlog tickets.
+- **P2-05 implementation.** An edit or successful regeneration creates a child revision and supersedes its parent in the same transaction. A current version can receive one terminal decision. Source version changes and withholding clear all retired bodies, including decided and superseded revisions. Owned metadata can remain visible until the source expires.
 
 ### `review_decisions`
 
 - **Columns.** Base identity, `draft_id uuid`, `outcome text`, `reason_code text?`, `created_at timestamptz DEFAULT now()`.
 - **References and checks.** Owner-scoped draft FK cascades. Unique owner/draft; outcome `approved` or `rejected`. Approved has no reason code. Rejected uses a closed reason such as `inaccurate`, `unsafe`, `irrelevant` or `other`. Writes occur only in the review transaction.
 - **Lifecycle.** Immutable with one terminal decision per revision. Owner can read it with authorized historical drafts. Purge with its draft.
+- **P2-05 implementation.** Approval requires a true `review_attested` value. Rejection requires an enumerated reason. Only the service can insert decisions, and the draft update, decision insert and audit receipt share one transaction. The read policy follows the owned draft's retention.
 
 ### `audit_events`
 
@@ -56,6 +58,7 @@ All columns are `NOT NULL` with no default unless marked nullable (`?`) or given
 - **References and checks.** Owner/run/conversation FK to membership cascades. Unique owner/operation/key/attempt and a partial unique index on owner for reserved rows. Index `(owner_id, started_at)`, `(owner_id, run_id, conversation_id)` and `(owner_id, run_id, started_at)` for budgets and FK. Operation `assess`, `generate` or `regenerate`; status `reserved`, `succeeded`, `failed` or `expired`. Attempt is 1 or 2. Usage values are nonnegative. Success requires result and finish time, failure requires safe code and finish time. A result UUID identifies an assessment or draft. Do not log request/response content.
 - **Lifecycle.** Server-only raw rows. Lightweight owner-facing status can come from the action or audit DTO. Purge with membership. Unconfirmed billed usage retains the reservation for budget accounting.
 - **P2-04 implementation.** The execution row also binds the assessment ID and request ID. The service reserves one fixture attempt at zero spend per operation key. Reservation and finalization recheck owned membership and source/assessment versions. Only the authenticated owner can read the pending draft through the Data API. Raw execution reads and mutation RPCs are service-only.
+- **P2-05 implementation.** Regeneration uses the same attempt caps and lease as generation. Its execution binds the parent draft and expected revision. Finalization rechecks that the parent is still pending before supersession, so failed or late work cannot replace a newer revision.
 
 ## Ownership and access
 

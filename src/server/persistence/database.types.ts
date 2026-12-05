@@ -16,6 +16,7 @@ export type Database = {
           conversation_id: string;
           engine: string;
           error_code: string | null;
+          expected_revision: number | null;
           finished_at: string | null;
           id: string;
           input_hash: string;
@@ -25,6 +26,7 @@ export type Database = {
           operation: string;
           operation_key: string;
           owner_id: string;
+          parent_id: string | null;
           policy_version: string;
           prompt_version: string;
           request_id: string;
@@ -42,6 +44,7 @@ export type Database = {
           conversation_id: string;
           engine?: string;
           error_code?: string | null;
+          expected_revision?: number | null;
           finished_at?: string | null;
           id?: string;
           input_hash: string;
@@ -51,6 +54,7 @@ export type Database = {
           operation?: string;
           operation_key: string;
           owner_id: string;
+          parent_id?: string | null;
           policy_version?: string;
           prompt_version?: string;
           request_id: string;
@@ -67,6 +71,7 @@ export type Database = {
           conversation_id?: string;
           engine?: string;
           error_code?: string | null;
+          expected_revision?: number | null;
           finished_at?: string | null;
           id?: string;
           input_hash?: string;
@@ -76,6 +81,7 @@ export type Database = {
           operation?: string;
           operation_key?: string;
           owner_id?: string;
+          parent_id?: string | null;
           policy_version?: string;
           prompt_version?: string;
           request_id?: string;
@@ -110,6 +116,13 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: "run_results";
             referencedColumns: ["owner_id", "run_id", "conversation_id"];
+          },
+          {
+            foreignKeyName: "ai_executions_parent_fkey";
+            columns: ["owner_id", "parent_id"];
+            isOneToOne: false;
+            referencedRelation: "response_drafts";
+            referencedColumns: ["owner_id", "id"];
           },
         ];
       };
@@ -347,6 +360,7 @@ export type Database = {
           id: string;
           origin: string;
           owner_id: string;
+          parent_id: string | null;
           revision: number;
           source_version: number;
           state: string;
@@ -363,6 +377,7 @@ export type Database = {
           id?: string;
           origin?: string;
           owner_id: string;
+          parent_id?: string | null;
           revision: number;
           source_version: number;
           state?: string;
@@ -378,6 +393,7 @@ export type Database = {
           id?: string;
           origin?: string;
           owner_id?: string;
+          parent_id?: string | null;
           revision?: number;
           source_version?: number;
           state?: string;
@@ -407,6 +423,52 @@ export type Database = {
             columns: ["owner_id", "ai_execution_id"];
             isOneToOne: true;
             referencedRelation: "ai_executions";
+            referencedColumns: ["owner_id", "id"];
+          },
+          {
+            foreignKeyName: "response_drafts_parent_fkey";
+            columns: ["owner_id", "parent_id"];
+            isOneToOne: false;
+            referencedRelation: "response_drafts";
+            referencedColumns: ["owner_id", "id"];
+          },
+        ];
+      };
+      review_decisions: {
+        Row: {
+          created_at: string;
+          draft_id: string;
+          id: string;
+          outcome: string;
+          owner_id: string;
+          reason_code: string | null;
+          review_attested: boolean;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          draft_id: string;
+          id?: string;
+          outcome: string;
+          owner_id: string;
+          reason_code?: string | null;
+          review_attested: boolean;
+        };
+        Update: {
+          created_at?: string;
+          draft_id?: string;
+          id?: string;
+          outcome?: string;
+          owner_id?: string;
+          reason_code?: string | null;
+          review_attested?: boolean;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "review_decisions_draft_fkey";
+            columns: ["owner_id", "draft_id"];
+            isOneToOne: true;
+            referencedRelation: "response_drafts";
             referencedColumns: ["owner_id", "id"];
           },
         ];
@@ -459,6 +521,17 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      can_write_generated_draft: {
+        Args: {
+          p_assessment_id: string;
+          p_conversation_id: string;
+          p_expected_revision: number;
+          p_owner_id: string;
+          p_parent_id: string;
+          p_source_version: number;
+        };
+        Returns: boolean;
+      };
       check_draft_subject: {
         Args: {
           p_assessment_id: string;
@@ -516,6 +589,26 @@ export type Database = {
           outcome: string;
         }[];
       };
+      record_draft_review: {
+        Args: {
+          p_action: string;
+          p_body?: string;
+          p_draft_id: string;
+          p_expected_revision: number;
+          p_input_hash: string;
+          p_operation_key: string;
+          p_owner_id: string;
+          p_reason_code?: string;
+          p_request_id: string;
+          p_review_attested?: boolean;
+        };
+        Returns: {
+          decision_id: string;
+          draft_id: string;
+          outcome: string;
+          request_id: string;
+        }[];
+      };
       reserve_discovery: {
         Args: {
           p_input_hash: string;
@@ -536,9 +629,11 @@ export type Database = {
         Args: {
           p_assessment_id: string;
           p_conversation_id: string;
+          p_expected_revision?: number;
           p_input_hash: string;
           p_operation_key: string;
           p_owner_id: string;
+          p_parent_id?: string;
           p_request_id: string;
           p_run_id: string;
           p_source_version: number;

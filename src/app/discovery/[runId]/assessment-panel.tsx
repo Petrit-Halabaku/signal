@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import Link from "next/link";
 import type { Assessment, ReasonCode } from "../../../domain/assessment";
 import type { Conversation } from "../../../domain/discovery";
+import type { getSourceDraft } from "../../../server/persistence/draft";
 import { AssessmentForm } from "./assessment-form";
 import { DraftForm } from "./draft-form";
 
@@ -32,12 +33,12 @@ export function AssessmentPanel({
   item,
   assessment,
   runId,
-  pendingDraftId,
+  linkedDraft,
 }: {
   item: Conversation;
   assessment: Assessment | null;
   runId: string;
-  pendingDraftId: string | null;
+  linkedDraft: Awaited<ReturnType<typeof getSourceDraft>>;
 }) {
   return (
     <section
@@ -81,12 +82,14 @@ export function AssessmentPanel({
           </p>
           {assessment.eligibility === "eligible" &&
             item.text &&
-            (pendingDraftId ? (
+            (linkedDraft ? (
               <Link
                 className="signal-link"
-                href={`/review?${new URLSearchParams({ draft: pendingDraftId })}`}
+                href={`/review?${new URLSearchParams({ draft: linkedDraft.id, state: linkedDraft.state })}`}
               >
-                Open pending draft
+                {linkedDraft.state === "pending"
+                  ? "Open pending draft"
+                  : "Open recorded review"}
               </Link>
             ) : (
               <DraftForm
