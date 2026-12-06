@@ -34,4 +34,4 @@ Search `life insurance` and assess the term-comparison, class-project and vulner
 
 ## Next implementation action
 
-P2-07 is complete in fixture mode. No implementation ticket is active. **P2-08 · Rehearse and package submission** is next, pending separate owner authorization and owner review of delivery access. Start with that access review and the fixture-only artifact scope. Collect provider or real-model evidence only under separate approval. [P2-08 ticket](docs/BACKLOG.md#p2-08--rehearse-and-package-submission)
+**P2-08 · Rehearse and package submission** has verified local preparation. The one-page PDF, 4:45 MP4 and timed rehearsal evidence are in ignored `.local/delivery/`. The next action is owner review of the package and delivery access, including the public repository, reviewer permissions, authorized artifact formats and the December 12 cutoff. P2-08 remains open at that gate. Conditional L2-01 is next in backlog order, with written permission, scoped access and processing gates still outstanding. [Delivery checklist](docs/DELIVERY.md#owner-delivery-access-review) · [Acceptance evidence](docs/AI-DEVELOPMENT-LOG.md#p2-08-submission-preparation)
