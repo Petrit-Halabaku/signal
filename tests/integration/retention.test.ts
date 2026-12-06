@@ -11,6 +11,7 @@ import {
 import { reviewDraft } from "../../src/features/review/review-draft";
 import { assessFixture } from "../../src/server/ai/fixture-assessment";
 import { draftFixture } from "../../src/server/ai/fixture-draft";
+import { fixtureIdentityAdapter } from "../fixtures/mock-draft-adapter";
 import { assessmentStore } from "../../src/server/persistence/assessment";
 import { listAudit } from "../../src/server/persistence/audit";
 import {
@@ -415,7 +416,7 @@ describe("P2-07 retention accounting and recovery", () => {
     const { input } = await seedDraft(operator);
     const owner = operator.id;
     executeLocalSql(
-      "insert into public.ai_executions (owner_id, run_id, conversation_id, assessment_id, source_version, operation_key, request_id, input_hash, started_at, lease_expires_at, finished_at, latency_ms, status, error_code) select e.owner_id,e.run_id,e.conversation_id,e.assessment_id,e.source_version,gen_random_uuid(),gen_random_uuid(),e.input_hash,e.started_at,e.lease_expires_at,e.finished_at,0,'failed','AI_FAILED' from public.ai_executions e cross join generate_series(1,19) where owner_id = '" +
+      "insert into public.ai_executions (owner_id, run_id, conversation_id, assessment_id, source_version, operation_key, request_id, input_hash, engine, model_id, prompt_version, started_at, lease_expires_at, finished_at, latency_ms, status, error_code) select e.owner_id,e.run_id,e.conversation_id,e.assessment_id,e.source_version,gen_random_uuid(),gen_random_uuid(),e.input_hash,e.engine,e.model_id,e.prompt_version,e.started_at,e.lease_expires_at,e.finished_at,0,'failed','AI_FAILED' from public.ai_executions e cross join generate_series(1,19) where owner_id = '" +
         owner +
         "'",
     );
@@ -442,7 +443,7 @@ describe("P2-07 retention accounting and recovery", () => {
       },
     );
     if (!assessment.ok) throw new Error(assessment.error.code);
-    const adapter = vi.fn(draftFixture);
+    const adapter = fixtureIdentityAdapter(draftFixture.propose);
     await expect(
       generateDraft(
         operator,
@@ -457,7 +458,7 @@ describe("P2-07 retention accounting and recovery", () => {
         },
       ),
     ).resolves.toMatchObject({ ok: false, error: { code: "RATE_LIMITED" } });
-    expect(adapter).not.toHaveBeenCalled();
+    expect(adapter.propose).not.toHaveBeenCalled();
 
     executeLocalSql(
       "update public.ai_executions set started_at = now() - interval '31 days' where owner_id = '" +
@@ -513,11 +514,13 @@ describe("P2-07 retention accounting and recovery", () => {
       },
       {
         ...options,
-        adapter: async (...args) => {
-          enter();
-          await gate;
-          return draftFixture(...args);
-        },
+        adapter: fixtureIdentityAdapter(
+          async (...args: Parameters<typeof draftFixture.propose>) => {
+            enter();
+            await gate;
+            return draftFixture.propose(...args);
+          },
+        ),
       },
     );
     let concurrentBatch: { runs: number; executions_detached: number };

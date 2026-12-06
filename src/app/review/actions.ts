@@ -11,7 +11,7 @@ import {
 import { uuid } from "../../domain/discovery-input";
 import { regenerateDraft } from "../../features/review/generate-draft";
 import { reviewDraft } from "../../features/review/review-draft";
-import { draftFixture } from "../../server/ai/fixture-draft";
+import { configuredDraftAdapter } from "../../server/ai/draft-engine";
 import { getOperator } from "../../server/auth/session";
 import { serviceClient } from "../../server/persistence/discovery";
 import { draftStore, reviewStore } from "../../server/persistence/draft";
@@ -46,7 +46,10 @@ export async function submitReview(
       ? await regenerateDraft(
           actor,
           { ...fields, expectedRevision },
-          { store: draftStore(client, writer), adapter: draftFixture },
+          {
+            store: draftStore(client, writer),
+            adapter: configuredDraftAdapter(),
+          },
         )
       : await reviewDraft(
           actor,

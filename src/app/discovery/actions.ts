@@ -12,8 +12,8 @@ import { uuid } from "../../domain/discovery-input";
 import { startDiscovery } from "../../features/discovery/start-discovery";
 import { assessConversation } from "../../features/assessment/assess-conversation";
 import { generateDraft } from "../../features/review/generate-draft";
+import { configuredDraftAdapter } from "../../server/ai/draft-engine";
 import { assessFixture } from "../../server/ai/fixture-assessment";
-import { draftFixture } from "../../server/ai/fixture-draft";
 import { getOperator } from "../../server/auth/session";
 import { assessmentStore } from "../../server/persistence/assessment";
 import { draftStore } from "../../server/persistence/draft";
@@ -104,7 +104,7 @@ export async function submitDraft(
 
   const result = await generateDraft(session.actor, input, {
     store: draftStore(session.client, writer),
-    adapter: draftFixture,
+    adapter: configuredDraftAdapter(),
   });
   if (!result.ok) {
     const deliberateRetry = [

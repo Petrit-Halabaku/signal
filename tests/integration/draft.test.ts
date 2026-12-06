@@ -13,6 +13,10 @@ import { parseReviewOptions } from "../../src/features/review/read-options";
 import { reviewDraft } from "../../src/features/review/review-draft";
 import { assessFixture } from "../../src/server/ai/fixture-assessment";
 import { draftFixture } from "../../src/server/ai/fixture-draft";
+import {
+  fixtureIdentityAdapter,
+  mockModelAdapter,
+} from "../fixtures/mock-draft-adapter";
 import { assessmentStore } from "../../src/server/persistence/assessment";
 import {
   discoveryStore,
@@ -25,7 +29,10 @@ import {
   reviewStore,
 } from "../../src/server/persistence/draft";
 import { syntheticProvider } from "../../src/server/providers/synthetic";
-import { executeLocalSql } from "../../scripts/local-stack.mjs";
+import {
+  executeLocalSql,
+  queryLocalStack,
+} from "../../scripts/local-stack.mjs";
 import { localOperators, type Operator } from "./local-operators";
 
 vi.mock("server-only", () => ({}));
@@ -112,7 +119,7 @@ describe("P2-04 fixture drafts through local Supabase", () => {
 
   it("persists a reviewable draft and provenance exactly once, with owner-only access", async () => {
     const other = await users.createOperator();
-    const adapter = vi.fn(draftFixture);
+    const adapter = fixtureIdentityAdapter(draftFixture.propose);
     const result = await generateDraft(operator, input, { store, adapter });
     expect(result).toMatchObject({
       ok: true,
@@ -123,7 +130,7 @@ describe("P2-04 fixture drafts through local Supabase", () => {
     await expect(
       generateDraft(operator, input, { store, adapter }),
     ).resolves.toEqual(result);
-    expect(adapter).toHaveBeenCalledTimes(1);
+    expect(adapter.propose).toHaveBeenCalledTimes(1);
 
     await expect(
       getReview(operator.client, operator.id, id),
@@ -178,6 +185,8 @@ describe("P2-04 fixture drafts through local Supabase", () => {
           .eq("id", id)
       ).error,
     ).not.toBeNull();
+    // The full current signature, so the refusal is the missing grant and
+    // not an unknown function.
     expect(
       (
         await operator.client.rpc("reserve_draft_generation", {
@@ -189,16 +198,19 @@ describe("P2-04 fixture drafts through local Supabase", () => {
           p_operation_key: randomUUID(),
           p_request_id: randomUUID(),
           p_input_hash: "a".repeat(64),
+          p_engine: "fixture",
+          p_model_id: "fixture-draft-v1",
+          p_prompt_version: "draft-v1",
         })
-      ).error,
-    ).not.toBeNull();
+      ).error?.code,
+    ).toBe("42501");
     await expect(
       generateDraft(other, input, {
         store: draftStore(other.client, writer),
         adapter,
       }),
     ).resolves.toMatchObject({ ok: false, error: { code: "NOT_FOUND" } });
-    expect(adapter).toHaveBeenCalledTimes(1);
+    expect(adapter.propose).toHaveBeenCalledTimes(1);
 
     const definition = await eligible(
       operator,
@@ -238,7 +250,7 @@ describe("P2-04 fixture drafts through local Supabase", () => {
   });
 
   it("records an invalid output once and lets a fresh attempt recover without overrunning the pending slot", async () => {
-    const invalid = vi.fn(() => ({ unexpected: true }));
+    const invalid = fixtureIdentityAdapter(() => ({ unexpected: true }));
     const failed = await generateDraft(operator, input, {
       store,
       adapter: invalid,
@@ -250,7 +262,7 @@ describe("P2-04 fixture drafts through local Supabase", () => {
     await expect(
       generateDraft(operator, input, { store, adapter: invalid }),
     ).resolves.toEqual(failed);
-    expect(invalid).toHaveBeenCalledTimes(1);
+    expect(invalid.propose).toHaveBeenCalledTimes(1);
     expect(
       (await operator.client.from("response_drafts").select("id")).data,
     ).toEqual([]);
@@ -279,7 +291,7 @@ describe("P2-04 fixture drafts through local Supabase", () => {
         },
       ),
     ).resolves.toMatchObject({ ok: false, error: { code: "CONFLICT" } });
-    expect(invalid).toHaveBeenCalledTimes(1);
+    expect(invalid.propose).toHaveBeenCalledTimes(1);
     await expect(
       getReview(operator.client, operator.id, result.data.id),
     ).resolves.toMatchObject({ draft: result.data });
@@ -294,11 +306,13 @@ describe("P2-04 fixture drafts through local Supabase", () => {
     const gate = new Promise<void>((resolve) => {
       release = resolve;
     });
-    const adapter = vi.fn(async (...args: Parameters<typeof draftFixture>) => {
-      entered();
-      await gate;
-      return draftFixture(...args);
-    });
+    const adapter = fixtureIdentityAdapter(
+      async (...args: Parameters<typeof draftFixture.propose>) => {
+        entered();
+        await gate;
+        return draftFixture.propose(...args);
+      },
+    );
     const worker = generateDraft(operator, input, { store, adapter });
     try {
       await Promise.race([
@@ -317,7 +331,7 @@ describe("P2-04 fixture drafts through local Supabase", () => {
           },
         ),
       ).resolves.toMatchObject({ ok: false, error: { code: "BUSY" } });
-      expect(adapter).toHaveBeenCalledTimes(1);
+      expect(adapter.propose).toHaveBeenCalledTimes(1);
       await search(operator, changedSource);
     } finally {
       release();
@@ -432,6 +446,9 @@ describe("P2-04 fixture drafts through local Supabase", () => {
         operation_key: randomUUID(),
         request_id: randomUUID(),
         input_hash: "1".repeat(64),
+        engine: "fixture",
+        model_id: "fixture-draft-v1",
+        prompt_version: "draft-v1",
         started_at: new Date(Date.now() - 15_000).toISOString(),
         lease_expires_at: new Date(Date.now() - 3_000).toISOString(),
       })
@@ -467,7 +484,7 @@ describe("P2-04 fixture drafts through local Supabase", () => {
   });
 
   it("caps reservations at six per run and twenty per UTC day before calling the fixture (E-23)", async () => {
-    const adapter = vi.fn(() => ({
+    const adapter = fixtureIdentityAdapter(() => ({
       status: "abstain",
       text: null,
       evidenceQuotes: [],
@@ -494,7 +511,7 @@ describe("P2-04 fixture drafts through local Supabase", () => {
         ),
       ).resolves.toMatchObject({ ok: false, error: { code: "RATE_LIMITED" } });
     }
-    expect(adapter).toHaveBeenCalledTimes(20);
+    expect(adapter.propose).toHaveBeenCalledTimes(20);
     const stored = await writer
       .from("ai_executions")
       .select("reserved_microusd")
@@ -603,7 +620,7 @@ describe("P2-05 revisions and decisions through local Supabase", () => {
 
   it("keeps the pending wording on failed regeneration and stores one successful replacement on retry", async () => {
     const request = { ...versionOf(original), runId: input.runId };
-    const unsafe = vi.fn(() => ({
+    const unsafe = fixtureIdentityAdapter(() => ({
       status: "draft",
       text: "Approval is guaranteed at $20 a month. Call us today.",
       evidenceQuotes: [
@@ -622,7 +639,7 @@ describe("P2-05 revisions and decisions through local Supabase", () => {
     await expect(
       regenerateDraft(owner, request, { store: generation, adapter: unsafe }),
     ).resolves.toEqual(failed);
-    expect(unsafe).toHaveBeenCalledTimes(1);
+    expect(unsafe.propose).toHaveBeenCalledTimes(1);
     await expect(
       getReview(owner.client, owner.id, original.id),
     ).resolves.toMatchObject({ draft: original });
@@ -636,10 +653,10 @@ describe("P2-05 revisions and decisions through local Supabase", () => {
         },
       ),
     ).resolves.toMatchObject({ ok: false, error: { code: "NOT_FOUND" } });
-    expect(unsafe).toHaveBeenCalledTimes(1);
+    expect(unsafe.propose).toHaveBeenCalledTimes(1);
 
     const retry = { ...request, operationKey: randomUUID() };
-    const fixture = vi.fn(draftFixture);
+    const fixture = fixtureIdentityAdapter(draftFixture.propose);
     const next = await regenerateDraft(owner, retry, {
       store: generation,
       adapter: fixture,
@@ -656,7 +673,7 @@ describe("P2-05 revisions and decisions through local Supabase", () => {
     await expect(
       regenerateDraft(owner, retry, { store: generation, adapter: fixture }),
     ).resolves.toEqual(next);
-    expect(fixture).toHaveBeenCalledTimes(1);
+    expect(fixture.propose).toHaveBeenCalledTimes(1);
     const attempts = await writer
       .from("ai_executions")
       .select("status, parent_id, expected_revision, reserved_microusd")
@@ -682,11 +699,13 @@ describe("P2-05 revisions and decisions through local Supabase", () => {
     const gate = new Promise<void>((resolve) => {
       release = resolve;
     });
-    const adapter = vi.fn(async (...args: Parameters<typeof draftFixture>) => {
-      entered();
-      await gate;
-      return draftFixture(...args);
-    });
+    const adapter = fixtureIdentityAdapter(
+      async (...args: Parameters<typeof draftFixture.propose>) => {
+        entered();
+        await gate;
+        return draftFixture.propose(...args);
+      },
+    );
     const worker = regenerateDraft(
       owner,
       { ...versionOf(original), runId: input.runId },
@@ -1152,5 +1171,260 @@ describe("M1 draft-policy-v2 through local Supabase", () => {
       .eq("id", decision.id)
       .single();
     expect(stored.data).toEqual({ validation_version: "draft-policy-v2" });
+  });
+});
+
+const draftCounts = (ownerId: string) =>
+  queryLocalStack(
+    "select (select count(*) from public.ai_executions where owner_id = '" +
+      ownerId +
+      "') executions, (select count(*) from public.response_drafts where owner_id = '" +
+      ownerId +
+      "') drafts, (select count(*) from public.audit_events where owner_id = '" +
+      ownerId +
+      "' and action like 'draft.%') events",
+  )[0];
+
+describe("L6 engine provenance through local Supabase", () => {
+  let owner: Operator;
+  let input: DraftRequest;
+  let store: ReturnType<typeof draftStore>;
+
+  beforeEach(async () => {
+    owner = await users.createOperator();
+    input = await eligible(owner, await search(owner));
+    store = draftStore(owner.client, writer);
+  });
+  afterEach(users.cleanup);
+
+  it("records fixture provenance on generated revisions and none on edits, read through owner queries", async () => {
+    const generated = dataOf(
+      await generateDraft(owner, input, { store, adapter: draftFixture }),
+    );
+    expect(generated).toMatchObject({ origin: "generated", engine: "fixture" });
+    await expect(
+      getReview(owner.client, owner.id, generated.id),
+    ).resolves.toMatchObject({
+      draft: { id: generated.id, engine: "fixture" },
+    });
+    const regenerated = dataOf(
+      await regenerateDraft(
+        owner,
+        { ...versionOf(generated), runId: input.runId },
+        { store, adapter: draftFixture },
+      ),
+    );
+    expect(regenerated).toMatchObject({
+      origin: "regenerated",
+      engine: "fixture",
+    });
+    const edited = dataOf(
+      await reviewDraft(
+        owner,
+        { ...versionOf(regenerated), action: "edit", text: safeEdit },
+        reviewStore(owner.client, writer),
+      ),
+    );
+    expect(edited).toMatchObject({ origin: "operator_edit", engine: null });
+    const options = parseReviewOptions({ state: "superseded" });
+    if (!options) throw new Error("Invalid review options");
+    const superseded = await listDrafts(owner.client, owner.id, options);
+    expect(superseded.items.map(({ engine }) => engine)).toEqual([
+      "fixture",
+      "fixture",
+    ]);
+    expect(
+      queryLocalStack(
+        "select origin, engine from public.response_drafts where owner_id = '" +
+          owner.id +
+          "' order by revision",
+      ),
+    ).toEqual([
+      { origin: "generated", engine: "fixture" },
+      { origin: "regenerated", engine: "fixture" },
+      { origin: "operator_edit", engine: null },
+    ]);
+    expect(
+      queryLocalStack(
+        "select engine, model_id, prompt_version, reserved_microusd from public.ai_executions where owner_id = '" +
+          owner.id +
+          "'",
+      ),
+    ).toEqual(
+      Array.from({ length: 2 }, () => ({
+        engine: "fixture",
+        model_id: "fixture-draft-v1",
+        prompt_version: "draft-v1",
+        reserved_microusd: 0,
+      })),
+    );
+  });
+
+  it("refuses a mocked model identity before recording any attempt, draft or audit event", async () => {
+    const before = draftCounts(owner.id);
+    const adapter = mockModelAdapter(() => {
+      throw new Error("The mocked model must not run");
+    });
+    await expect(
+      generateDraft(owner, input, { store, adapter }),
+    ).resolves.toMatchObject({ ok: false, error: { code: "AI_DISABLED" } });
+    expect(adapter.propose).not.toHaveBeenCalled();
+
+    for (const identity of [
+      {
+        p_engine: "model",
+        p_model_id: "test-mock-model",
+        p_prompt_version: "draft-v1",
+      },
+      {
+        p_engine: "model",
+        p_model_id: "fixture-draft-v1",
+        p_prompt_version: "draft-v1",
+      },
+      {
+        p_engine: "fixture",
+        p_model_id: "test-mock-model",
+        p_prompt_version: "draft-v1",
+      },
+      {
+        p_engine: "fixture",
+        p_model_id: "fixture-draft-v1",
+        p_prompt_version: "draft-v2",
+      },
+      {
+        p_engine: "frontier",
+        p_model_id: "fixture-draft-v1",
+        p_prompt_version: "draft-v1",
+      },
+    ]) {
+      const reservation = await writer
+        .rpc("reserve_draft_generation", {
+          p_owner_id: owner.id,
+          p_run_id: input.runId,
+          p_conversation_id: input.conversationId,
+          p_assessment_id: input.assessmentId,
+          p_source_version: input.sourceVersion,
+          p_operation_key: randomUUID(),
+          p_request_id: randomUUID(),
+          p_input_hash: "0".repeat(64),
+          ...identity,
+        })
+        .single();
+      expect(reservation.error).toBeNull();
+      expect(reservation.data).toMatchObject({
+        outcome: "AI_DISABLED",
+        execution_id: null,
+      });
+    }
+    expect(draftCounts(owner.id)).toEqual(before);
+
+    // A fixture operation key cannot be replayed under another identity.
+    const generated = dataOf(
+      await generateDraft(owner, input, { store, adapter: draftFixture }),
+    );
+    await expect(
+      generateDraft(owner, input, { store, adapter }),
+    ).resolves.toMatchObject({ ok: false, error: { code: "AI_DISABLED" } });
+    await expect(
+      generateDraft(owner, input, { store, adapter: draftFixture }),
+    ).resolves.toMatchObject({ ok: true, data: { id: generated.id } });
+    expect(adapter.propose).not.toHaveBeenCalled();
+  });
+
+  it("refuses forged draft provenance and attempt rows without an explicit identity", async () => {
+    const generated = dataOf(
+      await generateDraft(owner, input, { store, adapter: draftFixture }),
+    );
+    const row = await writer
+      .from("response_drafts")
+      .select("conversation_id, assessment_id, source_version")
+      .eq("id", generated.id)
+      .single();
+    if (!row.data) throw new Error("Missing saved revision");
+    for (const forged of [
+      { origin: "operator_edit", engine: "fixture" },
+      { origin: "regenerated", engine: "model" },
+      { origin: "regenerated", engine: null },
+      { origin: "regenerated", engine: "frontier" },
+    ]) {
+      // A current policy version passes the insert trigger, so the engine
+      // check is the layer that refuses each row.
+      const { error } = await writer.from("response_drafts").insert({
+        ...row.data,
+        ...forged,
+        owner_id: owner.id,
+        revision: 2,
+        parent_id: generated.id,
+        body: safeEdit,
+        validation_version: "draft-policy-v2",
+      });
+      expect(error?.code).toBe("23514");
+      expect(error?.message).toContain("response_drafts_engine_check");
+    }
+
+    const identity = {
+      engine: "fixture",
+      model_id: "fixture-draft-v1",
+      prompt_version: "draft-v1",
+    };
+    const attempt = {
+      owner_id: owner.id,
+      run_id: input.runId,
+      conversation_id: input.conversationId,
+      assessment_id: input.assessmentId,
+      source_version: input.sourceVersion,
+      operation_key: randomUUID(),
+      request_id: randomUUID(),
+      input_hash: "0".repeat(64),
+      started_at: new Date().toISOString(),
+      lease_expires_at: new Date(Date.now() + 12_000).toISOString(),
+    };
+    for (const column of ["engine", "model_id", "prompt_version"] as const) {
+      const partial: Partial<typeof identity> = { ...identity };
+      delete partial[column];
+      const { error } = await writer
+        .from("ai_executions")
+        .insert({ ...attempt, ...partial } as typeof attempt & typeof identity);
+      expect(error?.code).toBe("23502");
+      expect(error?.message).toContain(`"${column}"`);
+    }
+    const mocked = await writer
+      .from("ai_executions")
+      .insert({ ...attempt, ...identity, engine: "model" });
+    expect(mocked.error?.code).toBe("23514");
+    expect(mocked.error?.message).toContain("ai_executions_engine_check");
+    expect(draftCounts(owner.id)).toMatchObject({ executions: 1, drafts: 1 });
+  });
+
+  it("grants owners read-only access to provenance and the reservation to the service role only", () => {
+    const reserve =
+      "public.reserve_draft_generation(uuid, uuid, uuid, uuid, integer, uuid, uuid, text, text, text, text, uuid, integer)";
+    expect(
+      queryLocalStack(
+        "select has_column_privilege('authenticated', 'public.response_drafts', 'engine', 'select') owner_select, " +
+          "has_column_privilege('authenticated', 'public.response_drafts', 'engine', 'update') owner_update, " +
+          "has_column_privilege('anon', 'public.response_drafts', 'engine', 'select') anon_select, " +
+          "has_column_privilege('service_role', 'public.response_drafts', 'engine', 'update') service_update, " +
+          "(select count(*) from pg_proc where proname = 'reserve_draft_generation' and pronamespace = 'public'::regnamespace) reserve_versions, " +
+          `has_function_privilege('anon', '${reserve}', 'execute') anon_execute, ` +
+          `has_function_privilege('authenticated', '${reserve}', 'execute') owner_execute, ` +
+          `has_function_privilege('service_role', '${reserve}', 'execute') service_execute, ` +
+          "(select bool_and(convalidated) from pg_constraint where conname = 'response_drafts_engine_check') engine_check_valid, " +
+          "(select count(*) from public.response_drafts where (origin = 'operator_edit') <> (engine is null)) unlabeled_rows",
+      ),
+    ).toEqual([
+      {
+        owner_select: true,
+        owner_update: false,
+        anon_select: false,
+        service_update: false,
+        reserve_versions: 1,
+        anon_execute: false,
+        owner_execute: false,
+        service_execute: true,
+        engine_check_valid: true,
+        unlabeled_rows: 0,
+      },
+    ]);
   });
 });

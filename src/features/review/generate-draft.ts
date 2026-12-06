@@ -13,16 +13,16 @@ import {
   type Result,
 } from "../../domain/discovery";
 import {
+  draftIdentity,
   draftPolicyVersion,
-  draftPromptVersion,
   draftRequest,
-  fixtureDraftModel,
   regenerateRequest,
   reviewContext,
-  validateFixtureDraft,
+  validateDraft,
   type Draft,
   type DraftAdapter,
   type DraftContext,
+  type DraftIdentity,
   type DraftReference,
   type DraftRequest,
   type ReviewTarget,
@@ -31,6 +31,7 @@ import {
 
 export const draftFailures = [
   "INVALID_INPUT",
+  "AI_DISABLED",
   "NOT_FOUND",
   "STALE_SOURCE",
   "INELIGIBLE",
@@ -59,6 +60,7 @@ export type DraftStore = {
     request: DraftRequest;
     requestId: string;
     inputHash: string;
+    identity: DraftIdentity;
     parent?: DraftReference;
   }): Promise<{ executionId: string } | DraftReceipt>;
   finish(input: {
@@ -88,6 +90,7 @@ const draftMessages: Partial<Record<ErrorCode, string>> = {
 
 async function proposeDraft(
   adapter: DraftAdapter,
+  identity: DraftIdentity,
   context: DraftContext,
 ): Promise<ValidatedDraft> {
   const controller = new AbortController();
@@ -100,9 +103,10 @@ async function proposeDraft(
           reject(new Error("Draft attempt expired"));
         }, 6_000);
       }),
-      Promise.resolve().then(() => adapter(context, controller.signal)),
+      Promise.resolve().then(() => adapter.propose(context, controller.signal)),
     ]);
-    return validateFixtureDraft(context, output);
+    // The identity is the configured one, whatever the output says.
+    return validateDraft(context, { ...identity, output });
   } catch {
     return { code: "AI_FAILED" };
   } finally {
@@ -110,7 +114,7 @@ async function proposeDraft(
   }
 }
 
-async function requestFixtureDraft<Input>(
+async function requestDraft<Input>(
   actor: { id: string } | null,
   parsed: ZodSafeParseResult<Input>,
   prepare: (
@@ -139,7 +143,10 @@ async function requestFixtureDraft<Input>(
 
   if (!actor) return fail("UNAUTHENTICATED");
   if (!parsed.success) return fail("INVALID_INPUT");
-  if (!adapter) return fail("AI_DISABLED");
+  // Fail closed before any read, reservation or call when generation is
+  // disabled or the adapter's configured identity is not recognized.
+  const identity = draftIdentity.safeParse(adapter?.identity);
+  if (!adapter || !identity.success) return fail("AI_DISABLED");
 
   try {
     const prepared = await prepare(actor.id, parsed.data);
@@ -154,8 +161,10 @@ async function requestFixtureDraft<Input>(
           request.sourceVersion,
           request.assessmentId,
           policyVersion,
-          fixtureDraftModel,
-          draftPromptVersion,
+          // Fixture hashes keep their pre-L6 composition. Model IDs cannot
+          // reuse the fixture namespace, so engines never share a hash.
+          identity.data.modelId,
+          identity.data.promptVersion,
           draftPolicyVersion,
           ...(parent ? [parent.draftId, parent.expectedRevision] : []),
         ]),
@@ -166,11 +175,12 @@ async function requestFixtureDraft<Input>(
       request,
       requestId,
       inputHash,
+      identity: identity.data,
       ...(parent && { parent }),
     });
     if (!("executionId" in reservation)) return result(reservation);
 
-    const output = await proposeDraft(adapter, context);
+    const output = await proposeDraft(adapter, identity.data, context);
     return result(
       await store.finish({
         ownerId: actor.id,
@@ -195,7 +205,7 @@ export function generateDraft(
   input: unknown,
   deps: DraftDependencies,
 ) {
-  return requestFixtureDraft(
+  return requestDraft(
     actor,
     draftRequest.safeParse(input),
     async (ownerId, request) => {
@@ -225,7 +235,7 @@ export function regenerateDraft(
     };
   },
 ) {
-  return requestFixtureDraft(
+  return requestDraft(
     actor,
     regenerateRequest.safeParse(input),
     async (ownerId, request) => {

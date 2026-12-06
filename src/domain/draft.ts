@@ -18,6 +18,30 @@ export const draftPolicyVersions = [
   draftPolicyVersion,
 ] as const;
 export const fixtureDraftModel = "fixture-draft-v1";
+export const draftEngines = ["fixture", "model"] as const;
+
+// Trusted identity of the adapter that produced a draft. It comes from server
+// configuration, never from generated output. The fixture engine has exactly
+// one identity. A model ID is shape-checked here, and it must not reuse the
+// fixture namespace. Approval of a model for use is a separate gate.
+export const draftIdentity = z.discriminatedUnion("engine", [
+  z.strictObject({
+    engine: z.literal("fixture"),
+    modelId: z.literal(fixtureDraftModel),
+    promptVersion: z.literal(draftPromptVersion),
+  }),
+  z.strictObject({
+    engine: z.literal("model"),
+    modelId: z.string().regex(/^(?!fixture)[a-z0-9][a-z0-9._:-]{0,63}$/),
+    promptVersion: z.literal(draftPromptVersion),
+  }),
+]);
+export type DraftIdentity = z.output<typeof draftIdentity>;
+export const fixtureDraftIdentity: DraftIdentity = Object.freeze({
+  engine: "fixture",
+  modelId: fixtureDraftModel,
+  promptVersion: draftPromptVersion,
+});
 
 export const draftRequest = assessmentRequest.extend({ assessmentId: uuid });
 export type DraftRequest = z.output<typeof draftRequest>;
@@ -87,6 +111,8 @@ export type Draft = {
   origin: (typeof draftOrigins)[number];
   parentId: string | null;
   validationVersion: (typeof draftPolicyVersions)[number];
+  // Trusted engine of a generated or regenerated revision. Operator edits have none.
+  engine: (typeof draftEngines)[number] | null;
   updatedAt: string;
 };
 
@@ -97,10 +123,14 @@ export type ReviewTarget = {
 };
 
 export type DraftContext = NonNullable<ReturnType<typeof verifiedDraftContext>>;
-export type DraftAdapter = (
-  context: DraftContext,
-  signal: AbortSignal,
-) => unknown;
+export type DraftAdapter = {
+  readonly identity: DraftIdentity;
+  propose(context: DraftContext, signal: AbortSignal): unknown;
+};
+// What an adapter attempt produced: its raw output and the configured identity
+// of the adapter that produced it. No token usage is recorded: no attempt has
+// a cost, and no real model runs in this build.
+export type DraftAttempt = DraftIdentity & { output: unknown };
 
 const draftText = z
   .string()
@@ -170,13 +200,21 @@ function matchesFixtureReply(text: string, evidenceQuotes: string[]) {
   return evidenceQuotes.some((quote) => fixtureDraftReply(quote) === text);
 }
 
+// Approval follows how the saved revision was produced. Every origin needs
+// the current policy and verified source evidence. Fixture output must still
+// be an exact fixture reply. Operator edits are judged on the policy alone,
+// whatever engine produced their parent. Unknown provenance fails closed.
 export function canApproveWording(draft: Draft, context: DraftContext) {
-  return (
-    draft.text !== null &&
-    allowsDraftText(draft.text) &&
-    (draft.origin === "operator_edit" ||
-      matchesFixtureReply(draft.text, context.evidenceQuotes))
-  );
+  if (
+    draft.text === null ||
+    !allowsDraftText(draft.text) ||
+    context.evidenceQuotes.length === 0
+  )
+    return false;
+  if (draft.origin === "operator_edit") return draft.engine === null;
+  if (draft.engine === "fixture")
+    return matchesFixtureReply(draft.text, context.evidenceQuotes);
+  return draft.engine === "model";
 }
 
 export function reviewContext(
@@ -206,10 +244,15 @@ export function reviewContext(
 export type ValidatedDraft =
   { text: string } | { code: "INVALID_OUTPUT" | "UNSAFE_DRAFT" | "AI_FAILED" };
 
-export function validateFixtureDraft(
+// Shared validation for every engine: strict structure, draft or abstain,
+// one to three unique quotes that exactly match verified source evidence, and
+// the current policy. Only fixture output must also equal a fixture reply.
+export function validateDraft(
   context: DraftContext,
-  output: unknown,
+  { output, ...identity }: DraftAttempt,
 ): ValidatedDraft {
+  const trusted = draftIdentity.safeParse(identity);
+  if (!trusted.success) return { code: "INVALID_OUTPUT" };
   const parsed = draftOutput.safeParse(output);
   if (!parsed.success) return { code: "INVALID_OUTPUT" };
   const { text, evidenceQuotes } = parsed.data;
@@ -220,7 +263,11 @@ export function validateFixtureDraft(
   )
     return { code: "INVALID_OUTPUT" };
 
-  if (!allowsDraftText(text) || !matchesFixtureReply(text, evidenceQuotes))
+  if (
+    !allowsDraftText(text) ||
+    (trusted.data.engine === "fixture" &&
+      !matchesFixtureReply(text, evidenceQuotes))
+  )
     return { code: "UNSAFE_DRAFT" };
 
   return { text };

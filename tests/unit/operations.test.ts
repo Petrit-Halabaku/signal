@@ -20,7 +20,7 @@ it.each([true, false, new Error("private credential")])(
 );
 
 it("reports only fixture capabilities and handles unavailable storage", async () => {
-  const ready = await getSettings(async () => true);
+  const ready = await getSettings(async () => true, "fixture");
   expect(ready).toEqual({
     providers: [
       { key: "synthetic", state: "configured" },
@@ -29,12 +29,25 @@ it("reports only fixture capabilities and handles unavailable storage", async ()
     ],
     draftGeneration: "configured",
   });
-  expect(await getSettings(async () => false)).toEqual({
+  expect(await getSettings(async () => false, "fixture")).toEqual({
     providers: [
       { key: "synthetic", state: "unavailable" },
       { key: "bluesky", state: "disabled" },
       { key: "x", state: "disabled" },
     ],
+    draftGeneration: "unavailable",
+  });
+});
+
+it("reports draft generation as disabled when the configuration gate refuses it", async () => {
+  await expect(
+    getSettings(async () => true, "disabled"),
+  ).resolves.toMatchObject({
+    draftGeneration: "disabled",
+  });
+  await expect(
+    getSettings(async () => false, "disabled"),
+  ).resolves.toMatchObject({
     draftGeneration: "unavailable",
   });
 });

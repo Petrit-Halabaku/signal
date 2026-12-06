@@ -16,7 +16,10 @@ export async function healthResponse(probe: Probe) {
   );
 }
 
-export async function getSettings(probe: Probe) {
+export async function getSettings(
+  probe: Probe,
+  generation: "fixture" | "disabled",
+) {
   const ready = await isReady(probe);
   return {
     providers: [
@@ -24,6 +27,10 @@ export async function getSettings(probe: Probe) {
       { key: "bluesky", state: "disabled" },
       { key: "x", state: "disabled" },
     ],
-    draftGeneration: ready ? "configured" : "unavailable",
+    draftGeneration: !ready
+      ? "unavailable"
+      : generation === "fixture"
+        ? "configured"
+        : "disabled",
   } as const;
 }

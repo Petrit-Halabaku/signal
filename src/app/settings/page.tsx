@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { getSettings } from "../../features/operations";
+import { draftGeneration } from "../../server/ai/draft-engine";
 import { requireOperator } from "../../server/auth/session";
 import { probeReadiness } from "../../server/persistence/readiness";
 import { Unavailable } from "../_components/feedback";
@@ -15,6 +16,12 @@ const providerLabels = {
   synthetic: "Synthetic Data",
   bluesky: "Bluesky",
   x: "X",
+};
+
+const generationStates = {
+  configured: "Configured · Fixture mode",
+  disabled: "Disabled · Approval required",
+  unavailable: "Unavailable · Fixture mode",
 };
 
 const sourceStates = {
@@ -46,7 +53,10 @@ export default async function SettingsPage() {
 }
 
 async function SettingsContent() {
-  const settings = await getSettings(probeReadiness);
+  const settings = await getSettings(
+    probeReadiness,
+    draftGeneration(process.env).status,
+  );
   return (
     <>
       <section
@@ -72,11 +82,7 @@ async function SettingsContent() {
         <h2 id="ai-heading" className="text-lg font-semibold">
           Draft generation
         </h2>
-        <p>
-          {settings.draftGeneration === "configured"
-            ? "Configured · Fixture mode"
-            : "Unavailable · Fixture mode"}
-        </p>
+        <p>{generationStates[settings.draftGeneration]}</p>
         <p className="text-sm text-muted">External model access is disabled.</p>
         {settings.draftGeneration === "unavailable" && (
           <p role="status" className="text-muted">

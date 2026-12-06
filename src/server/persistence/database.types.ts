@@ -44,7 +44,7 @@ export type Database = {
           attempt?: number;
           conversation_id?: string | null;
           detached_at?: string | null;
-          engine?: string;
+          engine: string;
           error_code?: string | null;
           expected_revision?: number | null;
           finished_at?: string | null;
@@ -52,13 +52,13 @@ export type Database = {
           input_hash?: string | null;
           latency_ms?: number | null;
           lease_expires_at: string;
-          model_id?: string;
+          model_id: string;
           operation?: string;
           operation_key: string;
           owner_id: string;
           parent_id?: string | null;
           policy_version?: string;
-          prompt_version?: string;
+          prompt_version: string;
           request_id: string;
           reserved_microusd?: number;
           result_id?: string | null;
@@ -369,6 +369,7 @@ export type Database = {
           body: string | null;
           conversation_id: string;
           created_at: string;
+          engine: string | null;
           id: string;
           origin: string;
           owner_id: string;
@@ -386,6 +387,7 @@ export type Database = {
           body?: string | null;
           conversation_id: string;
           created_at?: string;
+          engine?: string | null;
           id?: string;
           origin?: string;
           owner_id: string;
@@ -402,6 +404,7 @@ export type Database = {
           body?: string | null;
           conversation_id?: string;
           created_at?: string;
+          engine?: string | null;
           id?: string;
           origin?: string;
           owner_id?: string;
@@ -645,11 +648,14 @@ export type Database = {
         Args: {
           p_assessment_id: string;
           p_conversation_id: string;
+          p_engine: string;
           p_expected_revision?: number;
           p_input_hash: string;
+          p_model_id: string;
           p_operation_key: string;
           p_owner_id: string;
           p_parent_id?: string;
+          p_prompt_version: string;
           p_request_id: string;
           p_run_id: string;
           p_source_version: number;
