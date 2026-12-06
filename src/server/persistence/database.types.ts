@@ -11,15 +11,16 @@ export type Database = {
     Tables: {
       ai_executions: {
         Row: {
-          assessment_id: string;
+          assessment_id: string | null;
           attempt: number;
-          conversation_id: string;
+          conversation_id: string | null;
+          detached_at: string | null;
           engine: string;
           error_code: string | null;
           expected_revision: number | null;
           finished_at: string | null;
           id: string;
-          input_hash: string;
+          input_hash: string | null;
           latency_ms: number | null;
           lease_expires_at: string;
           model_id: string;
@@ -32,22 +33,23 @@ export type Database = {
           request_id: string;
           reserved_microusd: number;
           result_id: string | null;
-          run_id: string;
-          source_version: number;
+          run_id: string | null;
+          source_version: number | null;
           started_at: string;
           status: string;
         };
         ComputedFields: never;
         Insert: {
-          assessment_id: string;
+          assessment_id?: string | null;
           attempt?: number;
-          conversation_id: string;
+          conversation_id?: string | null;
+          detached_at?: string | null;
           engine?: string;
           error_code?: string | null;
           expected_revision?: number | null;
           finished_at?: string | null;
           id?: string;
-          input_hash: string;
+          input_hash?: string | null;
           latency_ms?: number | null;
           lease_expires_at: string;
           model_id?: string;
@@ -60,21 +62,22 @@ export type Database = {
           request_id: string;
           reserved_microusd?: number;
           result_id?: string | null;
-          run_id: string;
-          source_version: number;
+          run_id?: string | null;
+          source_version?: number | null;
           started_at: string;
           status?: string;
         };
         Update: {
-          assessment_id?: string;
+          assessment_id?: string | null;
           attempt?: number;
-          conversation_id?: string;
+          conversation_id?: string | null;
+          detached_at?: string | null;
           engine?: string;
           error_code?: string | null;
           expected_revision?: number | null;
           finished_at?: string | null;
           id?: string;
-          input_hash?: string;
+          input_hash?: string | null;
           latency_ms?: number | null;
           lease_expires_at?: string;
           model_id?: string;
@@ -87,8 +90,8 @@ export type Database = {
           request_id?: string;
           reserved_microusd?: number;
           result_id?: string | null;
-          run_id?: string;
-          source_version?: number;
+          run_id?: string | null;
+          source_version?: number | null;
           started_at?: string;
           status?: string;
         };
@@ -184,6 +187,7 @@ export type Database = {
         Row: {
           action: string;
           created_at: string;
+          draft_id: string | null;
           entity_id: string;
           entity_kind: string;
           expires_at: string;
@@ -192,6 +196,7 @@ export type Database = {
           input_hash: string | null;
           operation_key: string | null;
           owner_id: string;
+          parent_draft_id: string | null;
           reason_code: string | null;
           request_id: string;
           to_state: string;
@@ -200,6 +205,7 @@ export type Database = {
         Insert: {
           action: string;
           created_at?: string;
+          draft_id?: string | null;
           entity_id: string;
           entity_kind: string;
           expires_at?: string;
@@ -208,6 +214,7 @@ export type Database = {
           input_hash?: string | null;
           operation_key?: string | null;
           owner_id: string;
+          parent_draft_id?: string | null;
           reason_code?: string | null;
           request_id: string;
           to_state: string;
@@ -215,6 +222,7 @@ export type Database = {
         Update: {
           action?: string;
           created_at?: string;
+          draft_id?: string | null;
           entity_id?: string;
           entity_kind?: string;
           expires_at?: string;
@@ -223,6 +231,7 @@ export type Database = {
           input_hash?: string | null;
           operation_key?: string | null;
           owner_id?: string;
+          parent_draft_id?: string | null;
           reason_code?: string | null;
           request_id?: string;
           to_state?: string;

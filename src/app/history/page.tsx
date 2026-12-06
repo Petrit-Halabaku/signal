@@ -1,6 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { issueMessages, runStatuses } from "../../domain/discovery";
+import { Suspense } from "react";
+import {
+  issueMessages,
+  runStatuses,
+  type ErrorCode,
+} from "../../domain/discovery";
 import {
   parseAuditOptions,
   parseHistoryOptions,
@@ -10,8 +15,10 @@ import {
 import { requireOperator } from "../../server/auth/session";
 import { listAudit } from "../../server/persistence/audit";
 import { listRuns } from "../../server/persistence/discovery";
+import { assessmentReasonLabels } from "../_components/assessment-reason-labels";
+import { reasonLabels as reviewReasonLabels } from "../review/labels";
 import { Unavailable } from "../_components/feedback";
-import { runLabels, Time } from "../_components/run-display";
+import { durationLabel, runLabels, Time } from "../_components/run-display";
 import { Workspace } from "../_components/workspace";
 
 export const metadata: Metadata = {
@@ -30,7 +37,19 @@ const eventLabels: Record<string, string> = {
   "draft.regeneration_failed": "Draft regeneration failed",
   "draft.decided": "Review decision recorded",
   "draft.withdrawn": "Draft withdrawn",
+  "retention.purged": "Expired data purged",
 };
+
+const auditReasons: Record<string, string> = {
+  ...assessmentReasonLabels,
+  ...reviewReasonLabels,
+};
+
+function auditReason(code: string) {
+  return (
+    auditReasons[code] ?? issueMessages[code as ErrorCode] ?? "Reason recorded"
+  );
+}
 
 function RunHistory({
   data,
@@ -91,17 +110,21 @@ function RunHistory({
               </p>
               {run.finishedAt && (
                 <p className="text-sm text-muted">
-                  Duration{" "}
-                  {Date.parse(run.finishedAt) - Date.parse(run.startedAt)} ms
+                  Duration {durationLabel(run.startedAt, run.finishedAt)}
                 </p>
               )}
-              {run.expiredSourceCount !== null &&
+              {run.expiredSourceCount === null ? (
+                <p className="text-sm text-muted">
+                  Expired sources skipped · Not recorded
+                </p>
+              ) : (
                 run.expiredSourceCount > 0 && (
                   <p className="text-sm text-muted">
                     {run.expiredSourceCount} expired sources skipped at search
                     time
                   </p>
-                )}
+                )
+              )}
               {run.errorCode && (
                 <p className="text-sm text-muted">
                   {issueMessages[run.errorCode]}
@@ -156,7 +179,7 @@ function AuditHistory({
               </p>
               <p className="text-sm text-muted">
                 <Time value={event.at} />
-                {event.reason && ` · ${event.reason}`}
+                {event.reason && ` · ${auditReason(event.reason)}`}
               </p>
               {event.reason && (
                 <p className="break-all text-xs text-muted">
@@ -192,46 +215,6 @@ export default async function HistoryPage({
   const session = await requireOperator(
     isAudit ? "/history?tab=audit" : "/history",
   );
-  let content;
-  if (session.status !== "ready") {
-    content = <Unavailable />;
-  } else {
-    const { client, actor } = session;
-    const audit = isAudit ? parseAuditOptions(query) : null;
-    const runs =
-      tab === undefined || tab === "runs"
-        ? parseHistoryOptions(
-            query.status === "" ? { ...query, status: undefined } : query,
-          )
-        : null;
-    if (audit) {
-      const data = await listAudit(client, actor.id, audit).catch(() => null);
-      content = data ? (
-        <AuditHistory data={data} options={audit} />
-      ) : (
-        <Unavailable />
-      );
-    } else if (runs) {
-      const data = await listRuns(client, actor.id, runs).catch(() => null);
-      content = data ? (
-        <RunHistory data={data} options={runs} />
-      ) : (
-        <Unavailable />
-      );
-    } else {
-      content = (
-        <>
-          <p role="alert">This history page link is invalid.</p>
-          <Link
-            className="signal-link"
-            href={isAudit ? "/history?tab=audit" : "/history"}
-          >
-            Reset history
-          </Link>
-        </>
-      );
-    }
-  }
   return (
     <Workspace current="/history">
       <h1 className="text-3xl font-bold tracking-tight">Search History</h1>
@@ -251,7 +234,59 @@ export default async function HistoryPage({
           Audit events
         </Link>
       </nav>
-      {content}
+      <Suspense
+        fallback={
+          <p role="status" className="text-muted">
+            Loading history…
+          </p>
+        }
+      >
+        <HistoryContent session={session} tab={tab} query={query} />
+      </Suspense>
     </Workspace>
+  );
+}
+
+async function HistoryContent({
+  session,
+  tab,
+  query,
+}: {
+  session: Awaited<ReturnType<typeof requireOperator>>;
+  tab: string | string[] | undefined;
+  query: Record<string, string | string[] | undefined>;
+}) {
+  if (session.status !== "ready") return <Unavailable />;
+  const { client, actor } = session;
+  const isAudit = tab === "audit";
+  const audit = isAudit ? parseAuditOptions(query) : null;
+  const runs =
+    tab === undefined || tab === "runs"
+      ? parseHistoryOptions(
+          query.status === "" ? { ...query, status: undefined } : query,
+        )
+      : null;
+  if (audit) {
+    const data = await listAudit(client, actor.id, audit).catch(() => null);
+    return data ? (
+      <AuditHistory data={data} options={audit} />
+    ) : (
+      <Unavailable />
+    );
+  }
+  if (runs) {
+    const data = await listRuns(client, actor.id, runs).catch(() => null);
+    return data ? <RunHistory data={data} options={runs} /> : <Unavailable />;
+  }
+  return (
+    <>
+      <p role="alert">This history page link is invalid.</p>
+      <Link
+        className="signal-link"
+        href={isAudit ? "/history?tab=audit" : "/history"}
+      >
+        Reset history
+      </Link>
+    </>
   );
 }

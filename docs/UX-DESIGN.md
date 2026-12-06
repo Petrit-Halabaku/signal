@@ -36,3 +36,7 @@ Use the existing semantic custom properties for content, surface, focus and acti
 ## Accessibility checks
 
 Include a skip link, native buttons for actions and links for navigation, visible labels, headings and `aria-current` in navigation. Focus the first invalid field after validation and restore focus on dialog close. Check that sticky navigation never obscures focus. Use plain text and wrap lengthy content. Provide status outside spinners and honor reduced motion. Format dates with `Intl` using a consistent locale and explicit timezone for the assessment. Test keyboard sequence and visual focus with actual production-sized fixtures. [Web Interface Guidelines](https://github.com/vercel-labs/web-interface-guidelines/blob/434b7f91364665f2f733b310ec54809bf8f37937/command.md) · [Test plan](TESTING.md)
+
+## P2-07 accessibility and recovery
+
+The skip link moves focus to main content. Search errors return focus to the invalid field, route and action loading provide status announcements, and source links target the opened heading. An unexpected route failure offers a keyboard-reachable retry. Settings distinguishes a configured fixture, a disabled external component and unavailable local storage. Keep the T-02 prototype and separate specification pending in the source register. Automated axe checks and keyboard/reflow validation cover the fixture UI. [Verification](TESTING.md#p2-07-retention-accessibility-and-recovery)

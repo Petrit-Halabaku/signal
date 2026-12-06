@@ -12,9 +12,12 @@ jobs:
   checks:
     name: Build and test
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 25
     env:
       NEXT_TELEMETRY_DISABLED: "1"
+      SUPABASE_TELEMETRY_DISABLED: "1"
+      SUPABASE_NO_UPDATE_NOTIFIER: "1"
+      SIGNAL_REQUIRE_LOCAL_FIXTURES: "1"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -33,9 +36,34 @@ jobs:
         run: npm run format:check
       - name: Unit tests
         run: npm test
+      - name: Bootstrap pinned Supabase CLI
+        run: npm run db:bootstrap
+      - name: Verify PostgreSQL client
+        run: |
+          if ! command -v psql >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y postgresql-client
+          fi
+          psql --version
+      - name: Start disposable loopback Supabase
+        run: .local/bin/supabase start --stack signal-loopback --runtime native --eager --preparation on-demand >/dev/null
+      - name: Apply migrations
+        run: npm run db:migrate
+      - name: Seed synthetic operators
+        run: npm run seed:local
+      - name: Database integration tests
+        run: npm run test:integration
+      - name: Database advisors
+        run: .local/bin/supabase db advisors --stack signal-loopback --fail-on warn
       - name: Production build
         run: npm run build
       - name: Install Chromium
         run: npm exec -- playwright install --with-deps chromium
-      - name: Browser smoke tests
+      - name: Fixture Chromium and accessibility tests
         run: npm run test:e2e
+      - name: Stop disposable Supabase
+        if: always()
+        run: |
+          if [[ -x .local/bin/supabase ]]; then
+            .local/bin/supabase stop --stack signal-loopback
+          fi

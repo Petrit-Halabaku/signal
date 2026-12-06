@@ -1,74 +1,9 @@
-import { randomBytes, randomUUID } from "node:crypto";
-import { existsSync, readFileSync } from "node:fs";
-import { parseEnv } from "node:util";
-import { expect, test, type Page } from "@playwright/test";
-import { createClient } from "@supabase/supabase-js";
-
-const fixturePath = ".local/operators.env";
-const operators = existsSync(fixturePath)
-  ? parseEnv(readFileSync(fixturePath, "utf8"))
-  : null;
+import { executeLocalSql } from "../../scripts/local-stack.mjs";
+import { expect, test } from "@playwright/test";
+import { operators, signIn, temporaryOperator } from "./local-fixtures";
 
 // Browser traces capture password entry and session traffic.
 test.use({ trace: "off" });
-
-async function signIn(
-  page: Page,
-  operator: "A" | "B" | { email: string; password: string },
-) {
-  const email =
-    typeof operator === "string"
-      ? operators?.[`SIGNAL_OPERATOR_${operator}_EMAIL`]
-      : operator.email;
-  const password =
-    typeof operator === "string"
-      ? operators?.[`SIGNAL_OPERATOR_${operator}_PASSWORD`]
-      : operator.password;
-  if (!email || !password)
-    throw new Error("Missing local test operator configuration.");
-  const emailInput = page.getByLabel("Email", { exact: true });
-  const passwordInput = page.getByLabel("Password", { exact: true });
-  await expect(emailInput).toBeVisible();
-  await expect(passwordInput).toBeVisible();
-  try {
-    await emailInput.fill(email);
-    await passwordInput.fill(password);
-  } catch {
-    throw new Error("Could not enter the generated fixture credentials.");
-  }
-  await page.getByRole("button", { name: "Sign in", exact: true }).click();
-}
-
-async function temporaryOperator() {
-  const config = parseEnv(readFileSync(".env.local", "utf8"));
-  if (
-    config.SUPABASE_URL !== "http://127.0.0.1:55321" ||
-    !config.SUPABASE_SECRET_KEY
-  )
-    throw new Error(
-      "Run browser workflow tests on the local SIGNAL Supabase stack.",
-    );
-  const admin = createClient(config.SUPABASE_URL, config.SUPABASE_SECRET_KEY, {
-    auth: { persistSession: false, autoRefreshToken: false },
-  });
-  const credentials = {
-    email: `browser-${randomUUID()}@signal.example.com`,
-    password: randomBytes(24).toString("base64url"),
-  };
-  const { data, error } = await admin.auth.admin.createUser({
-    ...credentials,
-    email_confirm: true,
-  });
-  if (error)
-    throw new Error("Could not create the temporary browser operator.");
-  return {
-    credentials,
-    async cleanup() {
-      const deletion = await admin.auth.admin.deleteUser(data.user.id);
-      expect(deletion.error).toBeNull();
-    },
-  };
-}
 
 test("signs in, validates discovery, reopens a labeled source and protects it from another operator", async ({
   page,
@@ -476,12 +411,12 @@ test("shows minimal readiness, protects Settings and pages an owned audit histor
     await signIn(page, credentials);
     await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible();
     await expect(
-      page.getByText("Ready · Fixture mode", { exact: true }),
+      page.getByText("Configured · Fixture mode", { exact: true }),
     ).toBeVisible();
     await expect(
       page
         .getByRole("region", { name: "Discovery sources" })
-        .getByText("Disabled", { exact: true }),
+        .getByText("Disabled · Approval required", { exact: true }),
     ).toHaveCount(2);
     await expect(page.getByRole("main")).not.toContainText(
       /sb_(?:secret|publishable)_/,
@@ -505,6 +440,18 @@ test("shows minimal readiness, protects Settings and pages an owned audit histor
     await expect(
       page.getByRole("heading", { name: "term #lifeinsurance" }),
     ).toBeVisible();
+    const historicalRun = new URL(page.url()).pathname.split("/").at(-1);
+    if (!historicalRun || !/^[0-9a-f-]{36}$/.test(historicalRun))
+      throw new Error("Expected local fixture run ID.");
+    executeLocalSql(
+      "update public.discovery_runs set expired_source_count = null where id = '" +
+        historicalRun +
+        "'",
+    );
+    await page.reload();
+    await expect(
+      page.getByText("Expired sources skipped · Not recorded"),
+    ).toBeVisible();
     await page
       .getByRole("link", { name: "Search History", exact: true })
       .click();
@@ -513,7 +460,10 @@ test("shows minimal readiness, protects Settings and pages an owned audit histor
     ).toContainText("3 stored · 3 currently available");
     await expect(
       page.getByRole("list", { name: "Saved searches" }),
-    ).toContainText(/Duration \d+ ms/);
+    ).toContainText(/Duration [\d.]+ (?:ms|sec|min)/);
+    await expect(
+      page.getByText("Expired sources skipped · Not recorded"),
+    ).toBeVisible();
     await page.goto("/history?tab=audit&limit=1");
     const events = page.getByRole("list", { name: "Audit events" });
     await expect(events).toContainText("Search finished");

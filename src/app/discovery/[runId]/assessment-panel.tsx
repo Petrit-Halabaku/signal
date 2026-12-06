@@ -1,8 +1,9 @@
 import { randomUUID } from "node:crypto";
 import Link from "next/link";
-import type { Assessment, ReasonCode } from "../../../domain/assessment";
+import type { Assessment } from "../../../domain/assessment";
 import type { Conversation } from "../../../domain/discovery";
 import type { getSourceDraft } from "../../../server/persistence/draft";
+import { assessmentReasonLabels } from "../../_components/assessment-reason-labels";
 import { AssessmentForm } from "./assessment-form";
 import { DraftForm } from "./draft-form";
 
@@ -11,22 +12,6 @@ export const eligibilityLabels: Record<Conversation["eligibility"], string> = {
   eligible: "Eligible",
   view_only: "View-only",
   excluded: "Excluded",
-};
-
-const reasonLabels: Record<ReasonCode, string> = {
-  explicit_request: "Direct life-insurance question",
-  education_only: "Educational context",
-  life_event_only: "Life event without a direct request",
-  irrelevant: "Outside the life-insurance topic",
-  ambiguous: "Intent is ambiguous",
-  insufficient_context: "Insufficient source context",
-  unsupported_language: "Assessment language is unsupported",
-  missing_attribution: "Source attribution is missing",
-  vulnerable_context: "Sensitive or vulnerable circumstances",
-  minor_context: "Source mentions a minor",
-  unsafe_input: "Unsafe input or embedded instructions",
-  source_unavailable: "Source text is unavailable",
-  policy_uncertain: "Policy could not establish eligibility",
 };
 
 export function AssessmentPanel({
@@ -58,7 +43,7 @@ export function AssessmentPanel({
             className="list-inside list-disc space-y-1 text-sm"
           >
             {assessment.reasonCodes.map((code) => (
-              <li key={code}>{reasonLabels[code]}</li>
+              <li key={code}>{assessmentReasonLabels[code]}</li>
             ))}
           </ul>
           {item.text && assessment.evidence.length > 0 && (
