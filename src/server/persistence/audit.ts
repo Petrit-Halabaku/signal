@@ -15,7 +15,10 @@ export async function listAudit(
       "id, request_id, action, entity_kind, entity_id, from_state, to_state, reason_code, created_at",
     )
     .eq("owner_id", ownerId);
-  if (entityId) query = query.eq("entity_id", entityId);
+  if (entityId)
+    query = query.or(
+      `entity_id.eq.${entityId},draft_id.eq.${entityId},parent_draft_id.eq.${entityId}`,
+    );
   if (after)
     query = query.or(
       `created_at.lt.${after.at},and(created_at.eq.${after.at},id.lt.${after.id})`,

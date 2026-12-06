@@ -23,13 +23,20 @@ it("reports only fixture capabilities and handles unavailable storage", async ()
   const ready = await getSettings(async () => true);
   expect(ready).toEqual({
     providers: [
-      { key: "synthetic", state: "ready" },
+      { key: "synthetic", state: "configured" },
       { key: "bluesky", state: "disabled" },
       { key: "x", state: "disabled" },
     ],
-    aiMode: "fixture",
+    draftGeneration: "configured",
   });
-  expect((await getSettings(async () => false)).aiMode).toBe("disabled");
+  expect(await getSettings(async () => false)).toEqual({
+    providers: [
+      { key: "synthetic", state: "unavailable" },
+      { key: "bluesky", state: "disabled" },
+      { key: "x", state: "disabled" },
+    ],
+    draftGeneration: "unavailable",
+  });
 });
 
 it("binds the audit cursor to an entity filter and rejects a malformed cursor", () => {

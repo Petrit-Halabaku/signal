@@ -21,27 +21,29 @@ Hosting, preview access, deployment region, secret storage, and external service
 
 ## Local Supabase for Discovery
 
-Use the official Supabase CLI v3.5.0 with its managed native runtime. This path was verified on Apple Silicon macOS with PostgreSQL 17. The upstream native runtime also documents supported Linux hosts. Verify the download against the release SHA-256 checksum. The installed 2.105.0 executable on the verification machine exited before running. [CLI release](https://github.com/supabase/cli/releases/tag/v3.5.0) · [Native runtime prerequisites](https://supabase.com/docs/guides/local-development/docker-and-native-runtimes)
+Use the official Supabase CLI v3.5.0 native runtime with PostgreSQL 17 and the PostgreSQL client `psql` for retention. The bootstrap pins the upstream release archive and its SHA-256 digest for Apple silicon and Linux x64. It checks the archive and executable version before installing to ignored `.local/bin/supabase`. Homebrew CLI 2.105.0 reportedly exited with SIGKILL on the original development host. [CLI release](https://github.com/supabase/cli/releases/tag/v3.5.0) · [Native runtime prerequisites](https://supabase.com/docs/guides/local-development/docker-and-native-runtimes)
 
-From the repository root with Node.js 22 and npm 10.9.9:
+Run from the repository root with Node.js 22 and npm 10.9.9.
 
 ```sh
+npm run db:bootstrap
+export SIGNAL_SUPABASE_BIN="${SIGNAL_SUPABASE_BIN:-$PWD/.local/bin/supabase}"
 export SUPABASE_TELEMETRY_DISABLED=1 SUPABASE_NO_UPDATE_NOTIFIER=1
-supabase start --stack signal-loopback --runtime native --eager --preparation on-demand >/dev/null
+"$SIGNAL_SUPABASE_BIN" start --stack signal-loopback --runtime native --eager --preparation on-demand >/dev/null
 npm run db:migrate
 npm run seed:local
 NEXT_TELEMETRY_DISABLED=1 npm run dev -- --hostname 127.0.0.1
 ```
 
-The start command binds the API and database to `127.0.0.1` on ports `55321` and `55322`. Standard output is discarded because Supabase can print local keys. If the verified CLI is outside `PATH`, use its full path for direct Supabase invocations and set `SIGNAL_SUPABASE_BIN` for the migration and seed commands.
+The configured endpoints are API `127.0.0.1:55321` and PostgreSQL `127.0.0.1:55322`. Redirect startup output because it can contain generated local keys. Pass a previously downloaded official archive with `npm run db:bootstrap -- /path/to/archive.tar.gz` to verify and install it without a download. Set `SIGNAL_SUPABASE_BIN` to an independently verified CLI v3.5.0 to use that installation instead. The bootstrap checks the version of an override. The archive SHA-256 check establishes provenance for the default install.
 
 Name migration files `YYYYMMDD_NNN_description.sql` in `supabase/migrations/`. Start at `001` on each date and increment in application order. `npm run db:migrate` supplies unique numeric versions to Supabase in a temporary directory because the CLI identifies versions using the digits before the first underscore. It retains the version IDs already applied for the two discovery migrations. [Supabase migration reference](https://supabase.com/docs/reference/cli/supabase-migration-list)
 
 `npm run seed:local` records the local API configuration in ignored `.env.local`, generates two fictional operator passwords in ignored `.local/operators.env`, and verifies both sign-ins. A second run reuses the accounts and their passwords. Open `/sign-in`, use operator A and search `term #lifeinsurance`. Use Search History to reopen the run. Operator B has an independent history.
 
-Use `npm run db:migrate -- --list` to check applied versions and `supabase gen types --stack signal-loopback --schema public` to regenerate the TypeScript schema. On a confirmed empty disposable stack, use `supabase db reset --stack signal-loopback --no-seed` before running `npm run db:migrate` and `npm run seed:local` again. Stop the stack with `supabase stop --stack signal-loopback`.
+Use `npm run db:migrate -- --list` to check applied versions and `"$SIGNAL_SUPABASE_BIN" gen types --stack signal-loopback --schema public` to regenerate the TypeScript schema. On a confirmed empty disposable stack, use `"$SIGNAL_SUPABASE_BIN" db reset --stack signal-loopback --no-seed` before running `npm run db:migrate` and `npm run seed:local` again. Stop the stack with `"$SIGNAL_SUPABASE_BIN" stop --stack signal-loopback`.
 
-The hosted CI workflow runs the credential-free foundation checks. The [local verification matrix](TESTING.md#database-and-discovery-checkpoint) exercises Supabase and the signed-in Chromium journey. Model endpoints, live discovery and hosted infrastructure each require their outstanding approvals.
+GitHub Actions uses the same pinned bootstrap to start a disposable native loopback stack, apply migrations, seed synthetic operators, run database integration and Chromium tests and check database advisors. Run the [P2-07 verification matrix](TESTING.md#p2-07-retention-accessibility-and-recovery) locally. External inference, live discovery and hosted infrastructure each require separate approval.
 
 ## Local operational diagnostics
 

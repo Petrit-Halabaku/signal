@@ -16,6 +16,7 @@ import { Unavailable } from "../../_components/feedback";
 import { runLabels, Time } from "../../_components/run-display";
 import { Workspace } from "../../_components/workspace";
 import { SearchForm } from "../search-form";
+import { SourceHeading } from "./source-heading";
 import { AssessmentPanel, eligibilityLabels } from "./assessment-panel";
 import { RefreshWhileRunning } from "./progress";
 
@@ -44,9 +45,7 @@ function SourceDetail({
       className="space-y-4 rounded-lg border border-border bg-surface p-5"
     >
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 id="source-heading" tabIndex={-1} className="text-lg font-semibold">
-          Conversation source
-        </h2>
+        <SourceHeading conversationId={item.id} />
         <Link href={closeHref} className="signal-link text-sm">
           Close source
         </Link>
@@ -213,10 +212,16 @@ export default async function DiscoveryRunPage({
             currently available
           </p>
         )}
-        {run.expiredSourceCount !== null && run.expiredSourceCount > 0 && (
+        {run.expiredSourceCount === null ? (
           <p className="text-sm text-muted">
-            {run.expiredSourceCount} expired sources skipped at search time.
+            Expired sources skipped · Not recorded
           </p>
+        ) : (
+          run.expiredSourceCount > 0 && (
+            <p className="text-sm text-muted">
+              {run.expiredSourceCount} expired sources skipped at search time.
+            </p>
+          )
         )}
         {run.errorCode && <p>{issueMessages[run.errorCode]}</p>}
         {run.retryOf && (

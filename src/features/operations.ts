@@ -20,10 +20,10 @@ export async function getSettings(probe: Probe) {
   const ready = await isReady(probe);
   return {
     providers: [
-      { key: "synthetic", state: ready ? "ready" : "disabled" },
+      { key: "synthetic", state: ready ? "configured" : "unavailable" },
       { key: "bluesky", state: "disabled" },
       { key: "x", state: "disabled" },
     ],
-    aiMode: ready ? "fixture" : "disabled",
+    draftGeneration: ready ? "configured" : "unavailable",
   } as const;
 }

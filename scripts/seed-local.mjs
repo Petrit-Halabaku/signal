@@ -1,15 +1,9 @@
-import { execFileSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import {
-  existsSync,
-  mkdirSync,
-  readFileSync,
-  realpathSync,
-  writeFileSync,
-} from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import process from "node:process";
 import { parseEnv } from "node:util";
 import { createClient } from "@supabase/supabase-js";
+import { loopbackStatus } from "./local-stack.mjs";
 
 const appConfig = ".env.local";
 const operatorConfig = ".local/operators.env";
@@ -20,25 +14,8 @@ const clientOptions = {
 
 function localStatus() {
   try {
-    const status = execFileSync(
-      process.env.SIGNAL_SUPABASE_BIN || "supabase",
-      ["status", "--stack", "signal-loopback", "--output-format", "json"],
-      {
-        encoding: "utf8",
-        stdio: ["ignore", "pipe", "ignore"],
-        timeout: 15_000,
-        env: {
-          ...process.env,
-          SUPABASE_TELEMETRY_DISABLED: "1",
-          SUPABASE_NO_UPDATE_NOTIFIER: "1",
-        },
-      },
-    );
-    const { identity, runtime, env } = JSON.parse(status);
+    const { env } = loopbackStatus();
     if (
-      runtime !== "native" ||
-      realpathSync(identity.project_root) !== realpathSync(process.cwd()) ||
-      env.API_URL !== "http://127.0.0.1:55321" ||
       !env.PUBLISHABLE_KEY?.startsWith("sb_publishable_") ||
       !env.SECRET_KEY?.startsWith("sb_secret_")
     ) {

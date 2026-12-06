@@ -104,6 +104,8 @@ The owner authorized the mandatory audit remediation for P2-06 against `36156b7`
 - **Decisions and skills:** D-12/D-15/D-16/D-17. Verification, Supabase, web-design-guidelines, React best practices.
 - **Done:** Record actual matrix and fixture evidence. Document any prototype or deployment blocker and return product behavior changes to the owner.
 
+Owner authorization and verification state are tracked in [TASKS.md](../TASKS.md#phase-2) and the [development log](AI-DEVELOPMENT-LOG.md#p2-07-retention-accessibility-and-recovery).
+
 ## P2-08 · Rehearse and package submission
 
 - **Objective:** Provide a clean runnable assessment, concise demo and write-up the developer can defend.

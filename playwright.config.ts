@@ -1,4 +1,30 @@
+import { existsSync, readFileSync } from "node:fs";
+import { parseEnv } from "node:util";
 import { defineConfig, devices } from "@playwright/test";
+
+if (process.env.SIGNAL_REQUIRE_LOCAL_FIXTURES === "1") {
+  const operators = ".local/operators.env";
+  const config = ".env.local";
+  if (!existsSync(operators) || !existsSync(config))
+    throw new Error(
+      "Fixture-backed Chromium checks require npm run seed:local.",
+    );
+  const credentials = parseEnv(readFileSync(operators, "utf8"));
+  const database = parseEnv(readFileSync(config, "utf8"));
+  if (
+    database.SUPABASE_URL !== "http://127.0.0.1:55321" ||
+    !database.SUPABASE_PUBLISHABLE_KEY ||
+    !database.SUPABASE_SECRET_KEY ||
+    !["A", "B"].every(
+      (name) =>
+        credentials[`SIGNAL_OPERATOR_${name}_EMAIL`] &&
+        credentials[`SIGNAL_OPERATOR_${name}_PASSWORD`],
+    )
+  )
+    throw new Error(
+      "Fixture-backed Chromium checks require both synthetic operators on loopback.",
+    );
+}
 
 const port = 3100;
 const baseURL = `http://127.0.0.1:${port}`;

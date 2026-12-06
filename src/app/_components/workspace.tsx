@@ -56,6 +56,7 @@ export function Workspace({
       </header>
       <main
         id="main-content"
+        tabIndex={-1}
         className="mx-auto w-full min-w-0 max-w-6xl space-y-7 px-5 py-8 sm:px-8 lg:px-10 lg:py-10"
       >
         {children}

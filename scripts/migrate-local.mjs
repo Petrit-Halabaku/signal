@@ -10,19 +10,11 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import process from "node:process";
-import { fileURLToPath, URL } from "node:url";
+import { cli, cliEnv as env, root } from "./local-stack.mjs";
 import { parseArgs } from "node:util";
 
-const root = fileURLToPath(new URL("../", import.meta.url));
 const supabase = join(root, "supabase");
 const migrations = join(supabase, "migrations");
-const cli = process.env.SIGNAL_SUPABASE_BIN || "supabase";
-const env = {
-  ...process.env,
-  SUPABASE_TELEMETRY_DISABLED: "1",
-  SUPABASE_NO_UPDATE_NOTIFIER: "1",
-};
-
 function migrationVersion(date, sequence) {
   // Preserve the IDs already applied to the original local fixture database.
   if (date === "20261204" && sequence === 1) return "20261204224538";

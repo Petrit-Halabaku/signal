@@ -273,3 +273,51 @@ Codex used test-first workflow coverage and the established Supabase RLS and ver
 - Database and reads. `src/server/persistence/audit.ts`, `src/server/persistence/database.types.ts`, `src/server/persistence/discovery.ts`, `src/server/persistence/readiness.ts`, `supabase/migrations/20261205_004_operational_history.sql`.
 - Tests. `tests/e2e/discovery.spec.ts`, `tests/integration/discovery.test.ts`, `tests/integration/draft.test.ts`, `tests/unit/operations.test.ts`.
 - Project records. `DECISIONS.md`, `HANDOFF.md`, `TASKS.md`, `docs/AI-DEVELOPMENT-LOG.md`, `docs/AI-PROCESSING.md`, `docs/API.md`, `docs/BACKLOG.md`, `docs/DEPLOYMENT.md`, `docs/TESTING.md`.
+
+## P2-07 retention, accessibility and recovery
+
+### December 6, 2026 · Baseline and authorization
+
+Verified clean `main`, local `origin/main` and the remote `refs/heads/main` at `d1978e9ebc25e38cdaf70c15f35b1c70ea42d859`. The owner reported independent Claude Code verification of 91 unit, 25 local database integration and six Chromium cases, zero failures or skips, a successful build and zero advisor findings. M2, L2, L3, L4 and L7 were independently verified as resolved. The owner accepted the conditional go and approved L1 and L5 fixture remediation. The actual configured ports are API `127.0.0.1:55321` and PostgreSQL `127.0.0.1:55322`. [Decisions D-25 through D-27](../DECISIONS.md#retention-and-recovery-decisions)
+
+### Finding disposition
+
+| Finding            | P2-07 disposition                                                                                                                                                 |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| M1                 | Open. The operator-authored wording safeguard still blocks real-world outreach. Human review and fixture validation remain the current exercise.                  |
+| M2, L2, L3, L4, L7 | Closed at the independently verified P2-06 baseline.                                                                                                              |
+| L1                 | Draft, revision and decision IDs remain associated in audit within independent retention. Purge writes new ID-only receipts.                                      |
+| L5, N2             | Three fail-safe execution FKs, atomic detachment and preservation of fixture attempts and leases. The live-model billing lifecycle remains gated.                 |
+| L6                 | Open. Generalizable model validation and approval constraints require separate activation work.                                                                   |
+| N1                 | Added mandatory database-backed CI. Local and remote evidence is recorded below.                                                                                  |
+| N3                 | Historical unknown counts render as “Not recorded” in both run detail and History.                                                                                |
+| N4                 | Documented the withdrawal-request correlation limit and the independent expiry receipt.                                                                           |
+| N5                 | Added pre-purge visibility and post-purge absence checks for runs, members, sources, assessments, drafts, decisions and audit, plus server-only execution checks. |
+| N6                 | Settings distinguishes configured fixture components, local unavailability and disabled external components.                                                      |
+| N7                 | History shows human-readable audit reasons and duration units.                                                                                                    |
+| N8                 | Added keyboard, axe, reflow and focus verification. T-02 remains open.                                                                                            |
+| N9                 | Documented replay boundaries and added a production process restart/replay check and post-purge rediscovery.                                                      |
+| N10                | Installed the official CLI v3.5.0 archive after verifying its SHA-256 from the upstream release; CI uses the same bootstrap for Linux x64.                        |
+
+### Implementation and checks
+
+- Database changes are `20261206_001_retention_links.sql` and `20261206_002_local_expiry_cleanup.sql`. Regenerated the public Supabase types. Added a bounded local administrator command, terminal detached execution metadata and draft-linked audit filtering.
+- Added or updated local bootstrap, seeding and CI and the integration, unit, browser and accessibility suites. Application changes address focus, status, recoverable errors, settings and historical labels.
+- The count-only test and Settings status regression test failed before their implementations. The repaired fixture regeneration setup allowed the count-only and all three fail-safe foreign-key prerequisite tests to pass before executing cleanup. The first Chromium run caught a Settings markup regression and streaming that committed status 200 before protected 404 decisions. Repaired the markup and preserved 404s for protected details. Added explicit focus when opening the source from search results and kept loading status inside the signed-in workspace. A draft SQL guard assumed the public loopback port was the backend port. The managed native listener connects over a Unix socket, so the SQL guard checks that connection and the command independently enforces the two loopback endpoints.
+
+### Local verification
+
+| Command or check                                                                                            | Existing loopback database                                                                                                  | Fresh disposable loopback database                                                                                                                                |
+| ----------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm ci --no-audit --no-fund`, `npm run typecheck`, `npm run lint`, `npm run format:check`, `npm run build` | Passed                                                                                                                      | Passed                                                                                                                                                            |
+| `npm test`                                                                                                  | 94 passed                                                                                                                   | 94 passed                                                                                                                                                         |
+| `npm run test:integration`                                                                                  | 33 passed                                                                                                                   | 33 passed                                                                                                                                                         |
+| `SIGNAL_REQUIRE_LOCAL_FIXTURES=1 npm run test:e2e -- --project=chromium`                                    | 11 passed                                                                                                                   | 11 passed                                                                                                                                                         |
+| `npm run db:migrate`, synthetic seeding and `supabase db advisors --stack signal-loopback --fail-on warn`   | Applied two forward migrations. Verified two synthetic logins and zero advisor issues.                                      | Applied and listed all eight migrations. Verified two seeded logins, zero advisor issues and an explicit failure when running mandatory Chromium without seeding. |
+| Native Chromium 200% zoom                                                                                   | Keyboard focus and reflow passed on Discovery, Review, Search History and Settings in both themes at a computed 375 CSS px. | The full Chromium suite repeated keyboard and axe verification at 375 and 1440 CSS px in both themes, 200% CSS zoom and 320 CSS px reflow.                        |
+
+Final local suites had zero failures and zero skips. Cleanup exercised inclusive boundaries, count-only dry runs, all three execution relationships, physical cascades, unknown owner rejection, tenant isolation, daily caps, safe lease deferral, finalization overlap, independent expiry, batch continuation and atomic rollback. Browser verification covered invalid-query focus, visible skip navigation, pending announcements, long text, empty states, exact saved approval, signed-out and cross-operator checks and same-operation replay after a production Next.js restart. The fresh local database was stopped and the existing stack restored. [Commands](TESTING.md#p2-07-retention-accessibility-and-recovery)
+
+### Git and CI
+
+Local verification passed. The implementation checkpoint is ready for the remote database-backed workflow. P2-07 remains open pending that evidence.

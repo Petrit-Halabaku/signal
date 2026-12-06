@@ -100,3 +100,7 @@ Send the redacted text and verified evidence only. Regeneration uses the same pr
 The real model ID, tokenizer, hardware, account permissions and any spend are unresolved. Peak latency and cost are evaluation outputs. [Release gates](TESTING.md) · [Privacy](PRIVACY.md)
 
 Fixture generation reserves one attempt per operator at a time, with caps of six per run and 20 per UTC day. The adapter has a six-second deadline and its reservation expires after 12 seconds. The execution row records zero reserved spend, fixture model ID, versions, outcome and elapsed time. A transport replay reuses the key and can recover the existing receipt. A deliberate retry after a recorded failure uses a fresh key and consumes another attempt. [Persistence](DATABASE.md#atomic-operations)
+
+## Fixture execution retention
+
+A draft attempt still counts for its original UTC accounting day if the run membership or source expires. Existing leases are resolved under the owner lock. A late worker cannot finalize into retired content. After detachment, the remaining execution row carries the original attempt, timing, model and prompt versions, safe status and fixture spend. Run-only expiry preserves the exact assessment and draft relationship while allowed by retention. Full source expiry scrubs subject links and fingerprints. The fixture schema accepts zero spend. An authorized live design must separately settle billed reservations and reconcile processor deletion, privacy duration and account removal. [Execution lifecycle](DATABASE.md#ai_executions)
