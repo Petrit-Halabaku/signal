@@ -320,4 +320,6 @@ Final local suites had zero failures and zero skips. Cleanup exercised inclusive
 
 ### Git and CI
 
-Local verification passed. The implementation checkpoint is ready for the remote database-backed workflow. P2-07 remains open pending that evidence.
+The implementation checkpoint `f80e205ae1ef89538c911690ef6e6a90f21f3dae` was pushed to `main` with a clean working tree. `gh run watch 47628687817 --exit-status --interval 10` and `gh run view 47628687817 --log` verified the database-backed CI result. Linux verified the official CLI v3.5.0 checksum, started a disposable native stack, applied the migrations, seeded both synthetic operators, passed type checking, lint, formatting and the production build, and ran 94 unit, 33 database integration and 11 Chromium tests with zero failures or skips. Advisors found zero issues. A separate local bootstrap check rejected an invalid archive and preserved the verified CLI installation. [Implementation CI](https://github.com/Petrit-Halabaku/signal/actions/runs/47628687817)
+
+P2-07 is complete. The documentation checkpoint is the commit containing this entry on `main`. Codex implemented and verified this fixture change. The independent Claude Code P2-06 baseline remains owner-reported. T-02, M1, L6, external provider permission and hosted access remain tracked gates. The next ticket is P2-08, starting with owner review of delivery access after separate authorization. [Handoff](../HANDOFF.md#next-implementation-action)
