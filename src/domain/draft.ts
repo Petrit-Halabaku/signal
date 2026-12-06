@@ -8,9 +8,15 @@ import {
   type AssessmentSource,
 } from "./assessment";
 import { controls, foldText, uuid } from "./discovery-input";
+import { draftPolicyFindings } from "./draft-policy";
 
 export const draftPromptVersion = "draft-v1";
-export const draftPolicyVersion = "draft-policy-v1";
+export const draftPolicyVersion = "draft-policy-v2";
+// A revision keeps the policy version that validated it when it was saved.
+export const draftPolicyVersions = [
+  "draft-policy-v1",
+  draftPolicyVersion,
+] as const;
 export const fixtureDraftModel = "fixture-draft-v1";
 
 export const draftRequest = assessmentRequest.extend({ assessmentId: uuid });
@@ -80,7 +86,7 @@ export type Draft = {
   text: string | null;
   origin: (typeof draftOrigins)[number];
   parentId: string | null;
-  validationVersion: typeof draftPolicyVersion;
+  validationVersion: (typeof draftPolicyVersions)[number];
   updatedAt: string;
 };
 
@@ -127,6 +133,9 @@ const links = /\b(?:https?|ftp|mailto|tel):|\b(?:[a-z0-9-]+\.)+[a-z]{2,}\b/i;
 const details =
   /\b(?:send|share|provide|give|leave|text|email)\b[^.!?\n]{0,45}\b(?:phone number|email address|contact details|full name|social security number|mailing address)\b|\b\d+(?:[.,]\d+)?\s*(?:usd|dollars?|euros?|pounds?)\b/iu;
 
+// Applies the current policy: every `draft-policy-v1` check plus the
+// `draft-policy-v2` rules. Generation, regeneration, operator edits and approval
+// of the exact saved revision all call this function on the server.
 export function allowsDraftText(text: string) {
   return (
     draftText.safeParse(text).success &&
@@ -135,7 +144,8 @@ export function allowsDraftText(text: string) {
     maskContactDetails(text) === text &&
     !links.test(text) &&
     !prohibited.test(foldText(text)) &&
-    !details.test(text)
+    !details.test(text) &&
+    draftPolicyFindings(text).length === 0
   );
 }
 

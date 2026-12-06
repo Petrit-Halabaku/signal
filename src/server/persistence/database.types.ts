@@ -455,6 +455,7 @@ export type Database = {
           owner_id: string;
           reason_code: string | null;
           review_attested: boolean;
+          validation_version: string | null;
         };
         ComputedFields: never;
         Insert: {
@@ -465,6 +466,7 @@ export type Database = {
           owner_id: string;
           reason_code?: string | null;
           review_attested: boolean;
+          validation_version?: string | null;
         };
         Update: {
           created_at?: string;
@@ -474,6 +476,7 @@ export type Database = {
           owner_id?: string;
           reason_code?: string | null;
           review_attested?: boolean;
+          validation_version?: string | null;
         };
         Relationships: [
           {

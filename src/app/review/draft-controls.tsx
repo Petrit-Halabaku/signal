@@ -117,6 +117,13 @@ export function DraftControls({
 
   return (
     <div className="space-y-5 border-t border-border pt-4" key={draft.id}>
+      <p id="draft-policy-note" className="text-sm text-muted">
+        Automated checks reject known risky wording, such as assurances,
+        individual advice, prices, urgency, contact invitations and personal
+        details. They cannot confirm that wording is accurate, appropriate or
+        suitable for this conversation. Read every revision against the source
+        before you approve it.
+      </p>
       <ReviewForm
         draft={draft}
         intent="edit"
@@ -132,6 +139,7 @@ export function DraftControls({
             maxLength={1200}
             value={text}
             required
+            aria-describedby="draft-policy-note"
             onChange={(event) =>
               setEdit({ draftId: draft.id, text: event.target.value })
             }
@@ -178,6 +186,7 @@ export function DraftControls({
             value="true"
             required
             disabled={dirty}
+            aria-describedby="draft-policy-note"
           />
           <span>
             I reviewed this saved revision against the source and confirmed it

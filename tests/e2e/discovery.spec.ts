@@ -173,6 +173,12 @@ test("assesses fictional conversations and reopens a pending fixture draft with 
     await expect(
       detail.getByRole("textbox", { name: "Edit draft wording" }),
     ).toHaveValue(/When comparing term and whole life insurance/);
+    const policyLimit =
+      /cannot confirm that wording is accurate, appropriate or suitable/;
+    await expect(detail.getByText(policyLimit)).toBeVisible();
+    await expect(
+      detail.getByRole("textbox", { name: "Edit draft wording" }),
+    ).toHaveAccessibleDescription(policyLimit);
     await expect(
       detail.getByText(/Synthetic Data · fixture-term-comparison/),
     ).toBeVisible();
@@ -336,6 +342,9 @@ test("preserves a conflicting edit, approves exact saved wording and rejects a r
       name: /I reviewed this saved revision/,
     });
     await expect(confirmation).not.toBeChecked();
+    await expect(confirmation).toHaveAccessibleDescription(
+      /Read every revision against the source before you approve it/,
+    );
     await page.getByRole("button", { name: "Approve saved revision" }).click();
     await expect(confirmation).toBeFocused();
     await confirmation.check();

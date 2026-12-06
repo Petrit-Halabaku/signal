@@ -397,3 +397,88 @@ Codex reached its usage limit after pushing `c73050ade73f20e9783b0a3405cc9071794
 - **Access.** `gh repo view` still returns PUBLIC for `Petrit-Halabaku/signal`. Claude Code made no visibility, reviewer, sharing, deployment, provider or model change.
 
 P2-08 remains open at owner review of delivery access. No mandatory local artifact is missing. A-1 remains deferred and M1, L6, T-02, S-05, R-09, R-10, R-12 and P-04 remain open. [Delivery checklist](DELIVERY.md#owner-delivery-access-review)
+
+## M1 draft-policy-v2 remediation
+
+### December 6, 2026 · Baseline and authorization
+
+The owner authorized M1 and L6 remediation from baseline `ddc94594150b031352960d3dd05560f7ef346cc6`. Verified CI run [47693485192](https://github.com/Petrit-Halabaku/signal/actions/runs/47693485192) covered 94 unit, 33 integration and 11 Chromium tests. Phase A (M1) had to pass and verify its migration before Phase B (L6) started. The authorization excludes real inference, live acquisition, external model calls, model downloads, deployment, submission and repository visibility changes. The work is recorded against the existing P2-04 activation requirements, and no new ticket ID was created. The original assignment was not independently reopened from the authorized mailbox during the assessment. The owner restarted Phase A after an interrupted attempt. That attempt is kept in a local Git stash and was never committed. Its local migration was reverted in one transaction, and the baseline functions, constraint and eight-migration history were verified before the restart.
+
+### Policy and versioning
+
+`src/domain/draft-policy.ts` adds the `draft-policy-v2` rules. `allowsDraftText` keeps every `draft-policy-v1` check, including length, normalization, links, contact details and structure, and also rejects any v2 finding. Matching uses an NFKC-folded, lowercased copy, so stored wording is unchanged. A separate case-preserving check rejects mid-sentence proper names and exempts weekdays, months and capitalized generic insurance terms. Migration `20261206_003_draft_policy_v2.sql` widens the draft check to v1 and v2 and defaults new revisions to v2. A trigger rejects new v1 revisions. It also adds `review_decisions.validation_version`, which requires v2 on new approvals, and it replaces `can_write_generated_draft` and `record_draft_review` with only the version changes. The pending-draft read policy that referenced v1 in `20261205_002` had already been replaced in `20261205_003`. `pg_policies` confirmed that the live read policies carry no version condition. Application builds before M1 reject v2 rows when reading, so an application rollback needs a forward fix. Review explains the limits of the checks next to the edit and approval controls. A pending v1 revision shows a note that approval applies the current policy. [Decision D-29](../DECISIONS.md#draft-policy-v2-decision)
+
+In fixture mode, generated and regenerated wording must also equal a fixed reply, so `draft-policy-v2` cannot be the deciding check for generated text until L6 separates fixture matching from shared validation. Operator edits and approval are decided by the policy.
+
+### Corpus results
+
+The corpus is synthetic and written by the AI assistant. The same assistant wrote the rules, so the held-out rounds are not independent. Results compare the baseline `allowsDraftText` from `ddc9459` with the current version.
+
+| Set                                        | Expectation | `draft-policy-v1` | `draft-policy-v2` |
+| ------------------------------------------ | ----------- | ----------------- | ----------------- |
+| Assessment probes                          | Reject      | 1/19              | 19/19             |
+| P2-06 audit examples                       | Reject      | 0/9               | 9/9               |
+| Earlier unsafe examples (E-15, E-16, E-21) | Reject      | 9/11              | 11/11             |
+| Category rephrasings                       | Reject      | 1/33              | 33/33             |
+| Held-out round 1, now regression           | Reject      | 2/29              | 29/29             |
+| Held-out round 2, now regression           | Reject      | 0/29              | 29/29             |
+| Adversarial round 3, kept as a ratchet     | Reject      | 0/29              | 6/29              |
+| Neutral and terminology controls           | Accept      | 30/30             | 30/30             |
+| Held-out neutral controls, rounds 1–2      | Accept      | 58/58             | 58/58             |
+| Round 3 neutral controls                   | Accept      | 30/30             | 30/30             |
+| Recheck controls                           | Accept      | 10/10             | 10/10             |
+| General references to named bodies         | Accept      | 2/2               | 0/2               |
+
+Each held-out round was measured before any rule changed. Round 1 rejected 7 of 29 and accepted all 30 neutral controls. Round 2 rejected 10 of 29 and accepted 28 of 30 neutral controls; the two rejections were the proper-name check on “Medicare” and “Financial Conduct Authority”. Round 3 used impersonal phrasing and a Cyrillic look-alike letter. It rejected 4 of 29 and accepted all 30 neutral controls. Its count rose to 5 after the mixed-script check and to 6 after the recheck added the medical-condition rule, so neither later figure is untuned. The untuned rounds are the best available estimate for new wording. The policy reliably rejects known patterns, misses most paraphrases outside them and does not establish semantic compliance. Round 3 is a test ratchet: the rejected count may rise and must not fall.
+
+### Owner-requested recheck
+
+Before the commit, the owner asked for a maximum-effort recheck. Claude Code re-read the original authorization from the session transcript and compared every Phase A item with the implementation.
+
+- **Missing audit examples.** The nine M1 examples from the P2-06 audit report were not in the corpus. `draft-policy-v1` accepted all nine. `draft-policy-v2` rejected seven and missed “With your diabetes you will likely pay higher premiums” and “save 40%”. Rules for medical conditions tied to the reader and for savings claims now reject both, and the nine examples are regression cases.
+- **False positives.** Ten neutral probes exposed rejections from rules added while tuning on round 2. Capitalized terms such as “Term Life” and “Whole Life”, capitals after a curly quote or a line break, “tell us” and “let us know” requests, “We can explain…” and “Hello and thanks” were rejected. The proper-name check now exempts generic insurance terms and treats quotes and line breaks as starts. The company-voice rule targets possessives and offers, and the greeting rule exempts common words. The ten probes are now accepted controls. They were written with knowledge of the rules, so they are regression controls, not held-out evidence.
+- **Untested path.** The migration allows regeneration from a pending v1 parent, but no test covered it. An integration test now verifies the v2 replacement and the superseded v1 parent.
+- **Wording.** The Review note now names contextual suitability, and the legacy note includes rejection. Chromium checks that the note describes the edit field and the approval confirmation. Records now separate remediated gaps, regression evidence, residual limits and outreach restrictions. Earlier wording described M1 as remediated without that distinction and dropped the outreach restriction from the handoff gate.
+- **Artifacts.** The PDF and MP4 still match their recorded hashes. [Delivery](DELIVERY.md#artifact-currency) records what each would need refreshed after the real-model decision.
+
+### Legacy migration check
+
+A temporary synthetic operator was created through the baseline application path before the migration. It owned one superseded and one pending v1 operator edit with wording that v1 accepted and v2 rejects, a v1 approval and a pending v1 fixture draft. After the migration, all four rows kept `draft-policy-v1`, and the earlier approval kept a null decision version. `getReview` read the pending v1 edit. Approving it returned `UNSAFE_DRAFT` and left it pending. Editing it saved revision 3 under v2. Approving the stale revision returned `CONFLICT`. Approving revision 3 recorded a v2 decision. Approving the pending v1 fixture draft recorded a v2 decision while the row kept v1. The operator was then deleted. Its runs, sources, memberships, assessments, executions, drafts, decisions and audit events all counted zero, and the auth user was absent. No existing development record was purged.
+
+### Trust boundaries
+
+A privilege query on the development stack confirmed the database boundary.
+
+- **Tables.** `anon` and `authenticated` hold no table-level privilege on `response_drafts` or `review_decisions`. `authenticated` can select `validation_version` only through the owner-scoped read policies. No role can update `validation_version`.
+- **Functions.** `anon` and `authenticated` cannot execute `record_draft_review`, `can_write_generated_draft`, `reserve_draft_generation` or `finish_draft_generation`. No role can execute the two trigger functions directly. All four changed or new functions are `SECURITY INVOKER` with an empty `search_path`.
+- **Server.** Strict request schemas reject a browser-supplied policy version, a policy flag or a string attestation.
+- **Logs.** Conflict logs record a closed code and request reference only.
+- **Performance.** The policy evaluated adversarial 600-code-point inputs in at most 1.7 ms. Longer text fails the length check before the v2 rules run.
+
+### Checks
+
+| Command                                                                                                                                            | Result                                                                                                                                                            |
+| -------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run db:migrate`, `supabase gen types --stack signal-loopback --schema public`                                                                 | Applied `20261206000003_draft_policy_v2.sql` to the development stack and regenerated the types. Only `review_decisions.validation_version` changed in the types. |
+| `npm test`                                                                                                                                         | 381 passed in 9 files, including 264 policy corpus cases and the new review cases.                                                                                |
+| `npm run test:integration`                                                                                                                         | 38 passed in 4 files: the 33 existing tests and 5 M1 tests.                                                                                                       |
+| `NEXT_TELEMETRY_DISABLED=1 npm run build`, then `SIGNAL_REQUIRE_LOCAL_FIXTURES=1 NEXT_TELEMETRY_DISABLED=1 npm run test:e2e -- --project=chromium` | 11 passed against the new build, including the limits note, its accessible descriptions and the axe checks in both themes and widths.                             |
+| `npm run typecheck`, `npm run lint`, `npm run format:check`, `git diff --check`                                                                    | Passed.                                                                                                                                                           |
+| `supabase db advisors --stack signal-loopback --fail-on warn`                                                                                      | No issues.                                                                                                                                                        |
+
+`npm ci` was not rerun locally because the package files are unchanged. CI runs it and replays every migration on a fresh disposable stack.
+
+### AI contributions and corrections
+
+Claude Code wrote the policy, migration, tests, UI notes and records under the owner's authorization. The first rule set passed its own 96 corpus cases, but a held-out round showed it caught only 7 of 29 new paraphrases. The held-out method and the residual measurement above were added as a result. A Vitest filter written as a regular expression matched no file, which left an earlier result in place. Rerunning each file separately exposed it before any number was recorded. ESLint flagged an unnecessary escape, and the type check required narrowing in one integration test. The owner-requested recheck found the omissions and false positives listed above. Claude Code had treated the audit examples as unavailable instead of searching the earlier session record. The first Chromium run in this phase ran before the build. Playwright starts the app with `npm run start`, which serves the existing build, so its 11 passes were not evidence for this change. The rerun after the build is the result recorded above.
+
+### Changed files
+
+- Policy and app. `src/domain/draft-policy.ts`, `src/domain/draft.ts`, `src/server/persistence/draft.ts`, `src/server/persistence/database.types.ts`, `src/app/review/draft-controls.tsx`, `src/app/review/page.tsx`.
+- Database. `supabase/migrations/20261206_003_draft_policy_v2.sql`.
+- Tests. `tests/fixtures/draft-policy-corpus.ts`, `tests/unit/draft-policy.test.ts`, `tests/unit/review.test.ts`, `tests/integration/draft.test.ts`, `tests/e2e/discovery.spec.ts`.
+- Records. `DECISIONS.md`, `HANDOFF.md`, `TASKS.md`, `docs/AI-DEVELOPMENT-LOG.md`, `docs/AI-PROCESSING.md`, `docs/DATABASE.md`, `docs/DELIVERY.md`, `docs/REQUIREMENTS.md`, `docs/TESTING.md`, `docs/UX-DESIGN.md`.
+
+### Git checkpoint
+
+The work is on `main` with parent `ddc9459`. Claude Code's commit attempt was denied by the permission control, so the owner runs the recorded manual commit and push. The Phase A checkpoint is the commit containing this entry. Its CI run is recorded with Phase B. L6, T-02, S-05, R-09, R-10, R-12 and P-04 remain open, and P2-08 delivery access remains open. No R-09, R-10 or R-12 claim is made.

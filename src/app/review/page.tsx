@@ -6,6 +6,7 @@ import {
   parseReviewOptions,
   reviewStates,
 } from "../../features/review/read-options";
+import { draftPolicyVersion } from "../../domain/draft";
 import { requireOperator } from "../../server/auth/session";
 import {
   getReview,
@@ -58,6 +59,14 @@ function DraftDetail({
           withheld.
         </p>
       )}
+      {draft.state === "pending" &&
+        draft.validationVersion !== draftPolicyVersion && (
+          <p className="text-sm text-muted">
+            This revision was saved under an earlier draft policy. Approval
+            checks its wording against the current policy first. If approval is
+            refused, edit, regenerate or reject the draft.
+          </p>
+        )}
       {decision && (
         <p role="status" className="text-sm font-medium">
           {stateLabels[decision.outcome]} on <Time value={decision.decidedAt} />
