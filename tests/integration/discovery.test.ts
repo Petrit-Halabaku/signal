@@ -7,10 +7,14 @@ import {
 } from "../../src/domain/provider";
 import {
   pageResults,
+  parseAuditOptions,
   parseHistoryOptions,
   parseResultOptions,
 } from "../../src/features/discovery/read-options";
 import { startDiscovery } from "../../src/features/discovery/start-discovery";
+import { listAudit } from "../../src/server/persistence/audit";
+import { healthResponse } from "../../src/features/operations";
+import { probeReadiness } from "../../src/server/persistence/readiness";
 import {
   discoveryStore,
   listMemberships,
@@ -48,6 +52,82 @@ describe("local Supabase discovery workflow", () => {
   });
 
   afterEach(cleanup);
+
+  it("pages tied audit timestamps by id and isolates both history reads", async () => {
+    const other = await createOperator();
+    const options = parseAuditOptions({ limit: "1" })!;
+    expect(
+      (await listAudit(operator.client, operator.id, options)).items,
+    ).toEqual([]);
+    const run = await startDiscovery(operator, createInput(), {
+      store: storeFor(operator),
+      providers,
+    });
+    if (!run.ok) throw new Error(run.error.code);
+    const entityId = run.data.id;
+    const now = new Date(Date.now() + 1_000).toISOString();
+    const ids = [randomUUID(), randomUUID()].sort().reverse();
+    const seeded = await writer.from("audit_events").insert(
+      ids.map((id) => ({
+        id,
+        owner_id: operator.id,
+        entity_id: entityId,
+        entity_kind: "discovery_run",
+        action: "discovery.finished",
+        to_state: "succeeded",
+        request_id: randomUUID(),
+        created_at: now,
+      })),
+    );
+    expect(seeded.error).toBeNull();
+    const first = await listAudit(
+      operator.client,
+      operator.id,
+      parseAuditOptions({ entityId, limit: "1" })!,
+    );
+    const second = await listAudit(
+      operator.client,
+      operator.id,
+      parseAuditOptions({ entityId, limit: "1", cursor: first.nextCursor })!,
+    );
+    expect([first.items[0].id, second.items[0].id]).toEqual(ids);
+    expect(Object.keys(first.items[0]).sort()).toEqual([
+      "action",
+      "at",
+      "entityId",
+      "entityKind",
+      "id",
+      "nextState",
+      "previousState",
+      "reason",
+      "requestId",
+    ]);
+    expect((await listAudit(other.client, operator.id, options)).items).toEqual(
+      [],
+    );
+    expect(
+      (await listRuns(other.client, operator.id, parseHistoryOptions({})!))
+        .items,
+    ).toEqual([]);
+    expect(
+      (await anonymous().from("audit_events").select("id")).error,
+    ).not.toBeNull();
+  });
+
+  it("probes the local database without a session and degrades without leaking a failed endpoint", async () => {
+    await expect(probeReadiness()).resolves.toBe(true);
+    const direct = await anonymous().rpc("readiness_probe");
+    expect(direct.data).toBe(true);
+    vi.stubEnv("SUPABASE_URL", "http://127.0.0.1:64626");
+    try {
+      const response = await healthResponse(probeReadiness);
+      expect(response.status).toBe(503);
+      expect(await response.text()).toBe('{"status":"degraded"}');
+      expect(response.headers.get("cache-control")).toBe("no-store");
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
 
   it("persists one owned receipt, denies anonymous and cross-owner access, and rejects forged or disabled requests", async () => {
     const store = storeFor(operator);
@@ -97,9 +177,31 @@ describe("local Supabase discovery workflow", () => {
         adapters,
       ),
     ).resolves.toEqual(first);
-    await expect(
-      startDiscovery(operator, { ...input, query: "whole" }, adapters),
-    ).resolves.toMatchObject({ ok: false, error: { code: "CONFLICT" } });
+    const info = vi.spyOn(console, "info");
+    try {
+      const conflict = await startDiscovery(
+        operator,
+        { ...input, query: "whole" },
+        adapters,
+      );
+      if (conflict.ok) throw new Error("Expected a reused-key conflict");
+      expect(conflict.error).toEqual({
+        code: "CONFLICT",
+        message:
+          "This submission was already used. Open a new search and try again.",
+        requestId: expect.any(String),
+        retryAfterSeconds: undefined,
+      });
+      expect(info).toHaveBeenCalledExactlyOnceWith(
+        JSON.stringify({
+          action: "discovery.rejected",
+          code: "CONFLICT",
+          requestId: conflict.error.requestId,
+        }),
+      );
+    } finally {
+      info.mockRestore();
+    }
     expect(searchPage).toHaveBeenCalledTimes(2);
     expect(
       (await operator.client.from("discovery_runs").select("id")).data,
@@ -323,6 +425,17 @@ describe("local Supabase discovery workflow", () => {
       result.data.id,
     );
     const conversationId = membership.conversation.id;
+    const withheld = await writer
+      .from("conversations")
+      .update({ availability: "withheld", body: null })
+      .eq("id", conversationId);
+    expect(withheld.error).toBeNull();
+    expect(
+      (await listRuns(operator.client, operator.id, parseHistoryOptions({})!))
+        .items,
+    ).toMatchObject([
+      { id: result.data.id, resultCount: 1, availableCount: 0 },
+    ]);
     const now = Date.now();
     const expired = await writer
       .from("conversations")
@@ -348,6 +461,19 @@ describe("local Supabase discovery workflow", () => {
     expect((await store.getRun(operator.id, result.data.id))?.resultCount).toBe(
       1,
     );
+    const history = await listRuns(
+      operator.client,
+      operator.id,
+      parseHistoryOptions({})!,
+    );
+    expect(history.items).toMatchObject([
+      {
+        id: result.data.id,
+        resultCount: 1,
+        availableCount: 0,
+        expiredSourceCount: 0,
+      },
+    ]);
     await expect(
       startDiscovery(operator, createInput("term"), {
         store,
@@ -355,7 +481,12 @@ describe("local Supabase discovery workflow", () => {
       }),
     ).resolves.toMatchObject({
       ok: true,
-      data: { status: "succeeded", resultCount: 0 },
+      data: {
+        status: "succeeded",
+        resultCount: 0,
+        invalidCount: 0,
+        expiredSourceCount: 1,
+      },
     });
   });
 
@@ -408,6 +539,21 @@ describe("local Supabase discovery workflow", () => {
       },
     });
     expect(JSON.stringify(failed)).not.toContain("Fixture upstream diagnostic");
+    if (!failed.ok) throw new Error(failed.error.code);
+    const history = await listRuns(
+      operator.client,
+      operator.id,
+      parseHistoryOptions({ status: "failed" })!,
+    );
+    expect(history.items).toMatchObject([
+      {
+        id: failed.data.id,
+        status: "failed",
+        resultCount: 0,
+        availableCount: 0,
+        errorCode: "PROVIDER_FAILED",
+      },
+    ]);
     const rerun = await startDiscovery(
       operator,
       { ...createInput(), retryOf },

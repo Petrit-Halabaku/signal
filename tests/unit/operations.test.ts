@@ -1,0 +1,57 @@
+import { expect, it, vi } from "vitest";
+import { healthResponse, getSettings } from "../../src/features/operations";
+import { parseAuditOptions } from "../../src/features/discovery/read-options";
+import { encodeCursor } from "../../src/features/paging";
+import { logConflict } from "../../src/features/log-conflict";
+
+it.each([true, false, new Error("private credential")])(
+  "returns only a bounded readiness body for %s",
+  async (result) => {
+    const response = await healthResponse(async () => {
+      if (result instanceof Error) throw result;
+      return result;
+    });
+    expect(response.status).toBe(result === true ? 200 : 503);
+    expect(response.headers.get("cache-control")).toBe("no-store");
+    expect(await response.json()).toEqual({
+      status: result === true ? "ok" : "degraded",
+    });
+  },
+);
+
+it("reports only fixture capabilities and handles unavailable storage", async () => {
+  const ready = await getSettings(async () => true);
+  expect(ready).toEqual({
+    providers: [
+      { key: "synthetic", state: "ready" },
+      { key: "bluesky", state: "disabled" },
+      { key: "x", state: "disabled" },
+    ],
+    aiMode: "fixture",
+  });
+  expect((await getSettings(async () => false)).aiMode).toBe("disabled");
+});
+
+it("binds the audit cursor to an entity filter and rejects a malformed cursor", () => {
+  const id = "c8fd7b35-f382-4f17-900d-2ba6456d8323";
+  const cursor = encodeCursor({ id, at: "2026-12-05T20:00:00Z", entityId: id });
+  expect(parseAuditOptions({ entityId: id, cursor })?.after?.id).toBe(id);
+  expect(parseAuditOptions({ cursor })).toBeNull();
+  expect(parseAuditOptions({ cursor: "bad" })).toBeNull();
+});
+
+it("emits only the operation, closed error code and request reference", () => {
+  const info = vi.spyOn(console, "info").mockImplementation(() => {});
+  try {
+    logConflict("review", "CONFLICT", "c8fd7b35-f382-4f17-900d-2ba6456d8323");
+    logConflict("review", "INVALID_INPUT", "untrusted input");
+    expect(info).toHaveBeenCalledTimes(1);
+    expect(JSON.parse(info.mock.calls[0][0])).toEqual({
+      action: "review.rejected",
+      code: "CONFLICT",
+      requestId: "c8fd7b35-f382-4f17-900d-2ba6456d8323",
+    });
+  } finally {
+    info.mockRestore();
+  }
+});

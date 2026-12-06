@@ -43,6 +43,10 @@ Use `npm run db:migrate -- --list` to check applied versions and `supabase gen t
 
 The hosted CI workflow runs the credential-free foundation checks. The [local verification matrix](TESTING.md#database-and-discovery-checkpoint) exercises Supabase and the signed-in Chromium journey. Model endpoints, live discovery and hosted infrastructure each require their outstanding approvals.
 
+## Local operational diagnostics
+
+For local diagnostics, open Settings while signed in and check `GET /api/health` on loopback. Readiness returns a minimal 200 or 503 without a session. For a conflict or stale-source issue, capture the displayed request reference and the structured error code. Share these support fields without including source or draft text. [P2-06 verification](TESTING.md#p2-06-operations-checkpoint)
+
 ## Hosted preview decision
 
 Vercel and a hosted Supabase project are candidates after the owner approves account, spend, region, access and scope. Validate protected access, secure cookies, role grants, application/database region, timeout and daily quotas, local migration parity, backup retention, and a rollback from the reviewed commit. Keep the local fixture path as the reproducible assessment option. [Decisions P-04 and D-12](../DECISIONS.md)

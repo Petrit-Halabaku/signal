@@ -1,6 +1,7 @@
 import { uuid } from "../../domain/discovery-input";
 
 export function returnPath(value: unknown) {
+  if (value === "/settings" || value === "/history?tab=audit") return value;
   if (value === "/history" || value === "/discovery" || value === "/review")
     return value;
   if (typeof value === "string" && value.startsWith("/review?draft=")) {

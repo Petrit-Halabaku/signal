@@ -63,6 +63,7 @@ export type Run = {
   resultCount: number;
   duplicateCount: number;
   invalidCount: number;
+  expiredSourceCount: number | null;
   errorCode: ProviderError | "RUN_EXPIRED" | null;
   retryOf: string | null;
 };

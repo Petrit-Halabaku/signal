@@ -24,7 +24,7 @@ import { assessmentColumns, readAssessment } from "./assessment";
 import type { Database, Tables } from "./database.types";
 
 const runColumns =
-  "id, provider_key, query_text, status, started_at, lease_expires_at, finished_at, result_count, duplicate_count, invalid_count, error_code, retry_of";
+  "id, provider_key, query_text, status, started_at, lease_expires_at, finished_at, result_count, duplicate_count, invalid_count, expired_source_count, error_code, retry_of";
 const statusSchema = z.enum(runStatuses);
 const runErrorSchema = z.enum([...providerErrors, "RUN_EXPIRED"]).nullable();
 
@@ -49,6 +49,7 @@ function toRun(
     resultCount: row.result_count,
     duplicateCount: row.duplicate_count,
     invalidCount: row.invalid_count,
+    expiredSourceCount: row.expired_source_count,
     errorCode: expired ? "RUN_EXPIRED" : runErrorSchema.parse(row.error_code),
     retryOf: row.retry_of,
   };
@@ -71,12 +72,15 @@ export async function listRuns(
   client: Client,
   ownerId: string,
   options: HistoryOptions,
-): Promise<Page<Run>> {
+): Promise<Page<Run & { availableCount: number }>> {
   const { after, status, limit } = options;
   let query = client
     .from("discovery_runs")
-    .select(runColumns)
-    .eq("owner_id", ownerId);
+    .select(
+      `${runColumns}, available:run_results!run_results_run_fkey(source:conversations!run_results_conversation_fkey!inner(id))`,
+    )
+    .eq("owner_id", ownerId)
+    .not("available.source.body", "is", null);
   const now = new Date().toISOString();
 
   if (status === "expired") {
@@ -102,7 +106,10 @@ export async function listRuns(
   const page = data.slice(0, limit);
   const last = page.at(-1);
   return {
-    items: page.map(toRun),
+    items: page.map(({ available, ...row }) => ({
+      ...toRun(row),
+      availableCount: available.length,
+    })),
     nextCursor:
       last && data.length > limit
         ? encodeCursor({

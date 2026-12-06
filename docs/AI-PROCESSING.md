@@ -8,6 +8,8 @@ P2-04 implements fixture generation under `draft-v1` and `draft-policy-v1`. It r
 
 P2-05 applies `draft-policy-v1` to normalized operator edits and revalidates the saved wording on approval. Fixture regeneration uses the same prompt and evidence gate, then checks that its parent is still the pending revision before saving. The operator confirms that the saved wording is grounded and appropriate, including judgments outside the deterministic text checks. [Review decision](../DECISIONS.md#draft-review-implementation-decision)
 
+Audit finding M1 remains open. Deterministic validation misses some risky paraphrases in current operator edits. Real-model activation is prohibited under the P2-06 authorization. [Audit finding disposition](AI-DEVELOPMENT-LOG.md#p2-06-audit-finding-disposition)
+
 ## Workflow
 
 1. Normalize provider payloads, discard fields outside the approved allowlist, and deduplicate by provider identity. Copy source text as plain text so attribution is auditable.

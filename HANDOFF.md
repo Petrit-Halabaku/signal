@@ -12,6 +12,8 @@ P2-04 adds fixture draft generation and the owner-only Review inbox. A current e
 
 P2-05 adds validated edits, fixture regeneration and review decisions for the exact current saved revision. Review keeps earlier revisions and recorded outcomes visible to their owner within retention. A competing action can win only once, and a stale tab keeps its unsaved wording when the operator refreshes the revision. [Review decision](DECISIONS.md#draft-review-implementation-decision) · [Testing](docs/TESTING.md#p2-05-draft-review-checkpoint)
 
+P2-06 adds operator-scoped run and audit paging, Settings and a minimal loopback readiness endpoint. Run history distinguishes stored results from currently available sources. Source-triggered withdrawal records an audit event in the same transaction. Conflict diagnostics use safe codes and request references. [Verification](docs/TESTING.md#p2-06-operations-checkpoint) · [Audit findings](docs/AI-DEVELOPMENT-LOG.md#p2-06-audit-finding-disposition)
+
 ## Run and verify
 
 Use Node.js 22.23.5 and the pinned Supabase CLI v3.5.0. Start the native stack on loopback, run `npm run db:migrate`, and then run `npm run seed:local`. Migration files use `YYYYMMDD_NNN_description.sql`. Sign in with an operator from the ignored `.local/operators.env` file and search for `term #lifeinsurance`. The fixture search returns three distinct sources and one duplicate. [Local Supabase setup](docs/DEPLOYMENT.md#local-supabase-for-discovery) · [Test commands](docs/TESTING.md#database-and-discovery-checkpoint)
@@ -30,4 +32,4 @@ Search `life insurance` and assess the term-comparison, class-project and vulner
 
 ## Next implementation action
 
-No implementation ticket is active. The next ticket is **P2-06 · Inspect history, provider status and health**, pending owner authorization to start. Its P2-05 dependency is verified in fixture mode. Begin with owner-scoped audit history and tests for stable keyset pagination, then cover provider and AI mode status and the minimal readiness endpoint. [P2-06 ticket](docs/BACKLOG.md#p2-06--inspect-history-provider-status-and-health) · [Verified ticket status](TASKS.md#phase-2)
+No implementation ticket is active. The next ticket is **P2-07 · Verify accessibility, retention and recovery**, pending separate owner authorization. P2-06 is verified in fixture mode. Before implementing purge, resolve L1 for audit relationships and L5 for execution, attempt and spending records. M1, L5 and L6 are gates before any separately authorized real-model activation. This authorization prohibits real-model activation. [P2-07 ticket](docs/BACKLOG.md#p2-07--verify-accessibility-retention-and-recovery) · [Audit findings](docs/AI-DEVELOPMENT-LOG.md#p2-06-audit-finding-disposition)

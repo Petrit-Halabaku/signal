@@ -288,6 +288,7 @@ export type Database = {
         Row: {
           duplicate_count: number;
           error_code: string | null;
+          expired_source_count: number | null;
           expires_at: string;
           finished_at: string | null;
           id: string;
@@ -307,6 +308,7 @@ export type Database = {
         Insert: {
           duplicate_count?: number;
           error_code?: string | null;
+          expired_source_count?: number | null;
           expires_at?: string;
           finished_at?: string | null;
           id?: string;
@@ -325,6 +327,7 @@ export type Database = {
         Update: {
           duplicate_count?: number;
           error_code?: string | null;
+          expired_source_count?: number | null;
           expires_at?: string;
           finished_at?: string | null;
           id?: string;
@@ -567,6 +570,7 @@ export type Database = {
           request_id: string;
         }[];
       };
+      readiness_probe: { Args: Record<PropertyKey, never>; Returns: boolean };
       record_assessment: {
         Args: {
           p_conversation_id: string;
