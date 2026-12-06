@@ -118,6 +118,8 @@ Owner authorization and verification state are tracked in [TASKS.md](../TASKS.md
 - **Decisions and skills:** D-04/D-08/D-11/D-14/D-17 and open P-04. Verification, handoff, PDF or document skill if used for actual submission material.
 - **Done:** Owner receives reviewable artifacts, exact tested modes, known gaps and the verified submission instructions.
 
+Local preparation authorization, artifact evidence and the open delivery-access dependency are recorded in [TASKS.md](../TASKS.md#phase-2) and [Delivery](DELIVERY.md).
+
 ## L2-01 · Verify and enable one live source
 
 - **Objective:** Enable approved discovery through Bluesky and establish permission/test evidence for it.

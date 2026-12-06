@@ -137,11 +137,11 @@ SIGNAL_REQUIRE_LOCAL_FIXTURES=1 NEXT_TELEMETRY_DISABLED=1 npm run test:e2e -- --
 "$SIGNAL_SUPABASE_BIN" db advisors --stack signal-loopback --fail-on warn
 ```
 
-The browser requirement flag causes missing fixture credentials/configuration to fail at startup. CI sets it for every run, uses a fresh runner and executes synthetic seeding before verification. Browser traces are disabled for authenticated fixtures.
+Use `SIGNAL_REQUIRE_LOCAL_FIXTURES=1 npm run test:e2e -- --project=chromium` for mandatory coverage. The flag makes missing fixture credentials or configuration fail at startup. CI always sets it and seeds both operators. Without the flag, local Chromium can run the public foundation and explicitly skip authenticated fixtures when no seed configuration exists. Browser traces are disabled for authenticated fixtures.
 
 ### Local retention operation
 
-Use only a seeded synthetic local operator's UUID on the native `signal-loopback` stack. `psql` is required. Run the count-only preview and review it before adding `--execute` for the approved owner. Repeat as necessary for batches of up to 20 source, run, execution or audit roots. An active lease can defer its root until a later invocation. Terminal accounting can become eligible after detachment in a previous batch. Timeouts and failures abort the transaction. Output contains only the mode and counts.
+Use only a seeded synthetic local operator's UUID on the native `signal-loopback` stack. `psql` is required. Run the count-only preview and review it before adding `--execute` for the approved owner. Each preview counts selected sources, runs, all affected execution detachment candidates, already-detached accounting rows eligible for deletion, and expired audit events. Selection is capped at 20 for each category except detachment, and the output excludes descendant counts. Repeat as necessary. [Batch semantics](DATABASE.md#atomic-operations) An active lease can defer its root until a later invocation. Terminal accounting can become eligible after detachment in a previous batch. Timeouts and failures abort the transaction. Output contains only the mode and counts.
 
 ```sh
 npm run db:retention -- --owner "$SIGNAL_LOCAL_OPERATOR_UUID"
@@ -150,4 +150,4 @@ npm run db:retention -- --owner "$SIGNAL_LOCAL_OPERATOR_UUID" --execute
 
 ### Manual keyboard and reflow
 
-At 375 and 1440 CSS px in light and dark, use Tab to reach Skip to content, activate it and confirm visible focus on the main content. Run and reopen a search with the keyboard. Check pending announcements, the query error and its focus, the source heading after opening a conversation, the Review controls, history links and Settings. At 200% zoom, check wrapping, focus visibility and content access. Use a long draft and a filter with no results. Reopen the run and draft after restarting the app. Record actual results and any browser or prototype limitations. [Verification evidence](AI-DEVELOPMENT-LOG.md#p2-07-retention-accessibility-and-recovery)
+At 375 and 1440 CSS px in light and dark, use Tab to reach Skip to content, activate it and confirm visible focus on the main content. Run and reopen a search with the keyboard. Check pending announcements, the query error and its focus, the source heading after opening a conversation, the Review controls, history links and Settings. At native browser zoom of 200%, check wrapping, focus visibility and content access. The automated suite separately uses CSS zoom and a narrow viewport. Codex ran the original native zoom check. The independent audit did not independently repeat that native check. Use a long draft and a filter with no results. Reopen the run and draft after restarting the app. Record actual results and any browser or prototype limitations. [Verification evidence](AI-DEVELOPMENT-LOG.md#p2-07-retention-accessibility-and-recovery)
