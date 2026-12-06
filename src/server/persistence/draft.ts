@@ -4,7 +4,7 @@ import { z } from "zod";
 import type { Page } from "../../domain/discovery";
 import {
   draftOrigins,
-  draftPolicyVersion,
+  draftPolicyVersions,
   draftStates,
   reviewOutcomes,
   reviewReasons,
@@ -50,7 +50,10 @@ type DraftRow = Pick<
 >;
 
 function readDraft(row: DraftRow): Draft {
-  if (row.validation_version !== draftPolicyVersion)
+  const validationVersion = z
+    .enum(draftPolicyVersions)
+    .safeParse(row.validation_version);
+  if (!validationVersion.success)
     throw new Error("Unexpected draft validation policy");
   return {
     id: row.id,
@@ -62,7 +65,7 @@ function readDraft(row: DraftRow): Draft {
     text: row.body,
     origin: z.enum(draftOrigins).parse(row.origin),
     parentId: row.parent_id,
-    validationVersion: row.validation_version,
+    validationVersion: validationVersion.data,
     updatedAt: row.state_changed_at,
   };
 }

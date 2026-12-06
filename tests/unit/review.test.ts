@@ -10,6 +10,7 @@ import {
   reviewDraft,
   type ReviewStore,
 } from "../../src/features/review/review-draft";
+import { assessmentProbes } from "../fixtures/draft-policy-corpus";
 
 const owner = { id: randomUUID() };
 const question = "What does the ‘term’ in term life insurance mean?";
@@ -228,5 +229,71 @@ describe("P2-05 review workflow", () => {
       executionId,
       output: { code: "INVALID_OUTPUT" },
     });
+  });
+});
+
+describe("M1 draft-policy-v2 review", () => {
+  // Wording that draft-policy-v1 accepted when this legacy revision was saved.
+  const legacy: Draft = {
+    ...draft,
+    text: "Feel free to drop me a line privately and I can walk you through the term options in detail.",
+    validationVersion: "draft-policy-v1",
+  };
+
+  it("applies the current policy before approving a legacy v1 revision", async () => {
+    const store = storeFor({ ...target, draft: legacy });
+    await expect(
+      reviewDraft(
+        owner,
+        { ...version, action: "approve", reviewAttested: true },
+        store,
+      ),
+    ).resolves.toMatchObject({ ok: false, error: { code: "UNSAFE_DRAFT" } });
+    expect(store.record).not.toHaveBeenCalled();
+
+    const rejected = {
+      id: randomUUID(),
+      draftId: legacy.id,
+      outcome: "rejected" as const,
+      reason: "unsafe" as const,
+      decidedAt: "2026-12-06T12:00:00Z",
+    };
+    store.record.mockResolvedValue({ decision: rejected });
+    await expect(
+      reviewDraft(
+        owner,
+        { ...version, action: "reject", reason: "unsafe" },
+        store,
+      ),
+    ).resolves.toEqual({ ok: true, data: rejected });
+  });
+
+  it.each(assessmentProbes)(
+    "refuses an operator edit with risky wording: $text",
+    async ({ text }) => {
+      const store = storeFor();
+      await expect(
+        reviewDraft(owner, { ...version, action: "edit", text }, store),
+      ).resolves.toMatchObject({ ok: false, error: { code: "UNSAFE_DRAFT" } });
+      expect(store.getTarget).not.toHaveBeenCalled();
+      expect(store.record).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([
+    { validationVersion: "draft-policy-v1" },
+    { policyChecked: true },
+    { reviewAttested: "true" },
+  ])("rejects a client-supplied policy shortcut: %o", async (shortcut) => {
+    const store = storeFor({ ...target, draft: legacy });
+    await expect(
+      reviewDraft(
+        owner,
+        { ...version, action: "approve", reviewAttested: true, ...shortcut },
+        store,
+      ),
+    ).resolves.toMatchObject({ ok: false, error: { code: "INVALID_INPUT" } });
+    expect(store.getTarget).not.toHaveBeenCalled();
+    expect(store.record).not.toHaveBeenCalled();
   });
 });

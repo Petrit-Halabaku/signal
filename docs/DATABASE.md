@@ -38,6 +38,7 @@ All columns are `NOT NULL` with no default unless marked nullable (`?`) or given
 - **Lifecycle.** A new revision preserves the previous state with a supersession transition. Scrub or purge with the source under the retention policy. Historical decision rows may retain reason metadata for reviewed, scrubbed versions until their source is purged.
 - **P2-04 implementation.** First generation stores one pending revision and its execution reference. The owner can read it only while the source and assessment remain current. A source version change, withholding or update to an expired retention window withdraws the revision and clears its body in the source transaction. The read policy hides an expired source as soon as its retention window closes. Revision edits, decisions and physical expiry cleanup have their own backlog tickets.
 - **P2-05 implementation.** An edit or successful regeneration creates a child revision and supersedes its parent in the same transaction. A current version can receive one terminal decision. Source version changes and withholding clear all retired bodies, including decided and superseded revisions. Owned metadata can remain visible until the source expires.
+- **M1 implementation.** Migration `20261206_003_draft_policy_v2.sql` allows `validation_version` values `draft-policy-v1` and `draft-policy-v2` and defaults new rows to `draft-policy-v2`. A `BEFORE INSERT` trigger rejects any new revision that is not `draft-policy-v2` with SQLSTATE `23514`. Existing rows keep their recorded version. A pending `draft-policy-v1` revision can still be edited, regenerated, rejected or approved after the server applies `draft-policy-v2` to its saved wording. Application builds before M1 reject `draft-policy-v2` rows when reading, so an application rollback needs a forward fix rather than a migration revert.
 
 ### `review_decisions`
 
@@ -45,6 +46,7 @@ All columns are `NOT NULL` with no default unless marked nullable (`?`) or given
 - **References and checks.** Owner-scoped draft FK cascades. Unique owner/draft; outcome `approved` or `rejected`. Approved has no reason code. Rejected uses a closed reason such as `inaccurate`, `unsafe`, `irrelevant` or `other`. Writes occur only in the review transaction.
 - **Lifecycle.** Immutable with one terminal decision per revision. Owner can read it with authorized historical drafts. Purge with its draft.
 - **P2-05 implementation.** Approval requires a true `review_attested` value. Rejection requires an enumerated reason. Only the service can insert decisions, and the draft update, decision insert and audit receipt share one transaction. The read policy follows the owned draft's retention.
+- **M1 implementation.** Adds nullable `validation_version text`. A check and a `BEFORE INSERT` trigger require `draft-policy-v2` on every new approval. Rejections and decisions recorded before the migration keep `NULL`, so earlier approvals are not presented as having passed `draft-policy-v2`. The owner can read the column. The database cannot evaluate wording; the server checks the exact saved revision before the review transaction.
 
 ### `audit_events`
 

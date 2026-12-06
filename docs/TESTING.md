@@ -58,6 +58,12 @@ Apply `20261205_004_operational_history.sql` with `npm run db:migrate`. Run `npm
 
 Check `GET /api/health` with the loopback database available and again with an isolated app process pointed at an unavailable loopback URL. Expect only `{"status":"ok"}` (200) or `{"status":"degraded"}` (503) and `Cache-Control: no-store`. Conflict diagnostics use the request reference and a closed code. [Observed results](AI-DEVELOPMENT-LOG.md#p2-06-audit-finding-disposition)
 
+## M1 draft-policy-v2 checkpoint
+
+Apply `20261206_003_draft_policy_v2.sql` with `npm run db:migrate` and regenerate the schema types. `tests/unit/draft-policy.test.ts` runs the two-sided corpus in `tests/fixtures/draft-policy-corpus.ts`. Risky wording, including the 19 assessment probes and the nine P2-06 audit examples, must be rejected with its expected category. Neutral controls, the fixture replies, the legitimate-terminology controls and the recheck controls must be accepted. The adversarial round 3 set is a ratchet. Its rejected count may rise and must not fall, and most of its risky wording is still accepted. `tests/unit/review.test.ts` checks a legacy v1 approval, edits containing the 19 probes and browser-supplied policy fields. The `M1 draft-policy-v2` integration block checks v2 metadata on new rows, refused forged v1 inserts and approvals, owner-only approval metadata, and edit, regeneration, rejection and approval of legacy revisions. Chromium checks that the limits note describes the edit field and the approval confirmation. Then run the full matrix.
+
+A passing corpus shows that the listed patterns are handled. It does not show semantic compliance. When you change the rules, write a new held-out round before tuning and record its untuned result. [Observed results](AI-DEVELOPMENT-LOG.md#m1-draft-policy-v2-remediation)
+
 ## Phase 2 test plan
 
 The foundation commands above apply to every checkpoint. The remaining checks are Phase 2 acceptance work. Use behavior-focused Vitest tests, local PostgreSQL integration and Chromium production journeys. Drive tests from public workflow functions and real SQL constraints. Do live-provider and model smoke checks only with separate authorization. Label all synthetic samples.

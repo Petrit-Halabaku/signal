@@ -25,6 +25,7 @@ import {
   reviewStore,
 } from "../../src/server/persistence/draft";
 import { syntheticProvider } from "../../src/server/providers/synthetic";
+import { executeLocalSql } from "../../scripts/local-stack.mjs";
 import { localOperators, type Operator } from "./local-operators";
 
 vi.mock("server-only", () => ({}));
@@ -930,5 +931,226 @@ describe("P2-05 revisions and decisions through local Supabase", () => {
     expect(
       (await owner.client.from("review_decisions").select("id")).data,
     ).toEqual([]);
+  });
+});
+
+// Wording that draft-policy-v1 accepted and draft-policy-v2 rejects.
+const legacyWording =
+  "Feel free to drop me a line privately and I can walk you through the term options in detail.";
+
+// Simulates a revision saved before draft-policy-v2. Superuser SQL bypasses
+// the insert trigger only for an existing row; the app cannot write this.
+function markLegacy(id: string, body?: string) {
+  executeLocalSql(
+    "update public.response_drafts set validation_version = 'draft-policy-v1'" +
+      (body ? ", body = '" + body.replaceAll("'", "''") + "'" : "") +
+      " where id = '" +
+      id +
+      "'",
+  );
+}
+
+describe("M1 draft-policy-v2 through local Supabase", () => {
+  let owner: Operator;
+  let input: DraftRequest;
+  let original: Draft;
+  let mutations: ReturnType<typeof reviewStore>;
+
+  beforeEach(async () => {
+    owner = await users.createOperator();
+    input = await eligible(owner, await search(owner));
+    mutations = reviewStore(owner.client, writer);
+    original = dataOf(
+      await generateDraft(owner, input, {
+        store: draftStore(owner.client, writer),
+        adapter: draftFixture,
+      }),
+    );
+  });
+  afterEach(users.cleanup);
+
+  it("replaces a legacy v1 revision through regeneration under v2", async () => {
+    markLegacy(original.id, legacyWording);
+    const replacement = dataOf(
+      await regenerateDraft(
+        owner,
+        { ...versionOf(original), runId: input.runId },
+        { store: draftStore(owner.client, writer), adapter: draftFixture },
+      ),
+    );
+    expect(replacement).toMatchObject({
+      revision: 2,
+      origin: "regenerated",
+      state: "pending",
+      parentId: original.id,
+      validationVersion: "draft-policy-v2",
+    });
+    const parent = await writer
+      .from("response_drafts")
+      .select("state, validation_version")
+      .eq("id", original.id)
+      .single();
+    expect(parent.data).toEqual({
+      state: "superseded",
+      validation_version: "draft-policy-v1",
+    });
+  });
+
+  it("saves new revisions under v2 and refuses forged v1 rows or approvals", async () => {
+    expect(original.validationVersion).toBe("draft-policy-v2");
+    const edited = dataOf(
+      await reviewDraft(
+        owner,
+        { ...versionOf(original), action: "edit", text: safeEdit },
+        mutations,
+      ),
+    );
+    expect(edited).toMatchObject({
+      revision: 2,
+      validationVersion: "draft-policy-v2",
+    });
+
+    const row = await writer
+      .from("response_drafts")
+      .select("conversation_id, assessment_id, source_version")
+      .eq("id", edited.id)
+      .single();
+    if (!row.data) throw new Error("Missing saved revision");
+    const forgedDraft = await writer.from("response_drafts").insert({
+      ...row.data,
+      owner_id: owner.id,
+      revision: 3,
+      parent_id: edited.id,
+      origin: "operator_edit",
+      body: safeEdit,
+      validation_version: "draft-policy-v1",
+    });
+    expect(forgedDraft.error?.code).toBe("23514");
+
+    for (const validation_version of [null, "draft-policy-v1"]) {
+      const forgedDecision = await writer.from("review_decisions").insert({
+        owner_id: owner.id,
+        draft_id: edited.id,
+        outcome: "approved",
+        review_attested: true,
+        validation_version,
+      });
+      expect(forgedDecision.error?.code).toBe("23514");
+    }
+    const decisions = await writer
+      .from("review_decisions")
+      .select("id")
+      .eq("owner_id", owner.id);
+    expect(decisions.data).toEqual([]);
+  });
+
+  it("records the applied policy on an approval that only the owner can read", async () => {
+    const other = await users.createOperator();
+    const decision = dataOf(
+      await reviewDraft(
+        owner,
+        { ...versionOf(original), action: "approve", reviewAttested: true },
+        mutations,
+      ),
+    );
+    if (!("outcome" in decision)) throw new Error("Expected review decision");
+    await expect(
+      owner.client
+        .from("review_decisions")
+        .select("outcome, validation_version")
+        .eq("id", decision.id),
+    ).resolves.toMatchObject({
+      data: [{ outcome: "approved", validation_version: "draft-policy-v2" }],
+    });
+    await expect(
+      other.client
+        .from("review_decisions")
+        .select("validation_version")
+        .eq("id", decision.id),
+    ).resolves.toMatchObject({ data: [] });
+  });
+
+  it("keeps a legacy v1 revision readable but applies v2 before approving it", async () => {
+    markLegacy(original.id, legacyWording);
+    await expect(
+      getReview(owner.client, owner.id, original.id),
+    ).resolves.toMatchObject({
+      draft: {
+        state: "pending",
+        text: legacyWording,
+        validationVersion: "draft-policy-v1",
+      },
+    });
+    const approval = {
+      ...versionOf(original),
+      action: "approve",
+      reviewAttested: true,
+    };
+    await expect(
+      reviewDraft(owner, approval, mutations),
+    ).resolves.toMatchObject({ ok: false, error: { code: "UNSAFE_DRAFT" } });
+
+    const edited = dataOf(
+      await reviewDraft(
+        owner,
+        { ...versionOf(original), action: "edit", text: safeEdit },
+        mutations,
+      ),
+    );
+    if (!("revision" in edited)) throw new Error("Expected saved revision");
+    expect(edited).toMatchObject({
+      revision: 2,
+      validationVersion: "draft-policy-v2",
+    });
+    await expect(
+      reviewDraft(
+        owner,
+        { ...approval, operationKey: randomUUID() },
+        mutations,
+      ),
+    ).resolves.toMatchObject({ ok: false, error: { code: "CONFLICT" } });
+
+    const rejected = dataOf(
+      await reviewDraft(
+        owner,
+        { ...versionOf(edited), action: "reject", reason: "irrelevant" },
+        mutations,
+      ),
+    );
+    if (!("outcome" in rejected)) throw new Error("Expected review decision");
+    const decisions = await writer
+      .from("review_decisions")
+      .select("draft_id, outcome, validation_version")
+      .eq("owner_id", owner.id);
+    expect(decisions.data).toEqual([
+      { draft_id: edited.id, outcome: "rejected", validation_version: null },
+    ]);
+  });
+
+  it("approves a legacy v1 revision whose wording passes v2 without rewriting its history", async () => {
+    markLegacy(original.id);
+    const decision = dataOf(
+      await reviewDraft(
+        owner,
+        { ...versionOf(original), action: "approve", reviewAttested: true },
+        mutations,
+      ),
+    );
+    if (!("outcome" in decision)) throw new Error("Expected review decision");
+    const saved = await writer
+      .from("response_drafts")
+      .select("state, validation_version")
+      .eq("id", original.id)
+      .single();
+    expect(saved.data).toEqual({
+      state: "approved",
+      validation_version: "draft-policy-v1",
+    });
+    const stored = await writer
+      .from("review_decisions")
+      .select("validation_version")
+      .eq("id", decision.id)
+      .single();
+    expect(stored.data).toEqual({ validation_version: "draft-policy-v2" });
   });
 });
