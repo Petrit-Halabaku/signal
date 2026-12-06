@@ -11,6 +11,8 @@ npm run start -- --hostname 127.0.0.1
 
 The Webpack build and foundation page run without service credentials. Discovery reads loopback Supabase configuration from `.env.local` at runtime. [.env.example](../.env.example)
 
+Draft generation runs in fixture mode with `SIGNAL_DRAFT_ENGINE` and `SIGNAL_DRAFT_MODEL` unset. Neither needs to be set. Any other value disables generation with `AI_DISABLED`, and Settings shows the refusal. No setting activates a model, because the build has no model adapter and the database accepts only the fixture identity. Apply `20261206_004_engine_provenance.sql` together with the L6 build. Earlier builds cannot reserve a draft attempt after it, and the L6 build cannot reserve one before it. [Configuration gate](AI-PROCESSING.md)
+
 ## Continuous integration
 
 `.github/workflows/ci.yml` defines a GitHub Actions run for pull requests and pushes to `main`. It installs the lockfile, checks types, lint and format, runs unit tests, builds the app, installs Chromium, and runs the browser smoke tests. Check Actions on the pushed branch and record the result with the checkpoint.

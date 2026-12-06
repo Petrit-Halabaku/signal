@@ -482,3 +482,116 @@ Claude Code wrote the policy, migration, tests, UI notes and records under the o
 ### Git checkpoint
 
 The work is on `main` with parent `ddc9459`. Claude Code's commit attempt was denied by the permission control, so the owner runs the recorded manual commit and push. The Phase A checkpoint is the commit containing this entry. Its CI run is recorded with Phase B. L6, T-02, S-05, R-09, R-10, R-12 and P-04 remain open, and P2-08 delivery access remains open. No R-09, R-10 or R-12 claim is made.
+
+## L6 engine-independent draft remediation
+
+### December 6, 2026 · Phase A acceptance and baseline
+
+Phase B started from Phase A commit `ffbf7635f349259758e7e515dc5bde53ab046080` (parent `ddc9459`). `HEAD`, `origin/main` and the remote branch matched, and the working tree was clean. The authenticated log of CI run [47705365514](https://github.com/Petrit-Halabaku/signal/actions/runs/47705365514) (push, success) showed the following:
+
+- **Order.** The steps ran in the expected order: type checking, ESLint, Prettier, unit tests, CLI bootstrap, a fresh disposable stack, migrations, seed, integration tests, advisors, the production build, Chromium installation and Chromium tests.
+- **Tests.** Unit tests passed 381 of 381 in 9 files. Integration tests passed 38 of 38 in 4 files. Chromium passed 11 tests in 27.0 s. No test was skipped, failed, flaky or retried.
+- **Migrations.** All nine migrations were replayed on the new stack.
+- **Build.** It started without a cache and finished before the Chromium tests started.
+- **Advisors.** `--fail-on warn` reported no issues.
+
+The original authorization was re-read from the session transcript, where both pastes were identical. A requirement-by-requirement checklist was written before any code, and the closing recheck used the same text. The work is recorded against the existing P2-04 activation requirements, and no new ticket ID was created. The original assignment was not independently reopened from the authorized mailbox during the assessment.
+
+### Architecture
+
+Adapters are objects with a configured identity and a `propose` method. The workflow validates the identity before any read and passes `{engine, modelId, promptVersion, output}` to the shared `validateDraft`. Exact fixture-reply matching applies only to the fixture engine. `canApproveWording` decides by stored provenance. `draftGeneration` is the only configuration boundary, and the server actions and Settings use it. The fixture input-hash composition is unchanged, so earlier operation keys replay as before. Model IDs cannot reuse the fixture namespace. [AI processing](AI-PROCESSING.md) · [Decision D-30](../DECISIONS.md#engine-independent-draft-decision)
+
+### Database migration
+
+`20261206_004_engine_provenance.sql` was dry-run in a rolled-back transaction on the development database before it was applied. Each constraint from the activation assessment was reviewed. Only the items needed for provenance and the identity gate changed.
+
+| Area                                       | Result                                                                                                                                                                                                                       |
+| ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Engine, model ID and prompt-version checks | Kept fixture-only on `ai_executions`. Their defaults were dropped, so every insert names its identity. The new `response_drafts_engine_check` allows `fixture` on generated and regenerated rows and null on operator edits. |
+| Policy-version checks                      | Unchanged: `eligibility-v1` on attempts and `draft-policy-v1` or `draft-policy-v2` on revisions under D-29.                                                                                                                  |
+| Execution identity and provenance          | `reserve_draft_generation` takes the trusted identity and refuses any other with `AI_DISABLED` before any write. `finish_draft_generation` copies the engine from the attempt.                                               |
+| Generation and review procedures           | `record_draft_review` is unchanged. Edits are saved without an engine.                                                                                                                                                       |
+| Reservation and attempt accounting         | Unchanged: one attempt in flight, six per run, 20 per UTC day, a 12-second lease and zero reserved spend. No usage, cost or settlement column was added.                                                                     |
+| Retention and detachment                   | Unchanged. `engine` is non-personal and is withdrawn, scrubbed and purged with its row. Purge still selects zero-spend attempts, which is every attempt.                                                                     |
+| RLS                                        | Row policies are unchanged. Owners gain `select (engine)` only.                                                                                                                                                              |
+| Idempotency and replay                     | Key and hash checks are unchanged. The identity gate runs before the replay lookup, so a fixture key replayed under another identity returns `AI_DISABLED`.                                                                  |
+
+The development database held no draft rows when L6 started, so the backfill would have been vacuous there. To check it on rows written by the earlier build, a scratch worktree of `ffbf763` created a temporary synthetic operator with a generated, a regenerated and an edited revision. After `npm run db:migrate`, the first two read `fixture` and the edit read null. The operator and every row it owned were then deleted, and the worktree was removed. `npm run db:migrate -- --list` showed ten versions, with local matching remote.
+
+### Mocked-model verification
+
+`tests/unit/draft-engine.test.ts` has 99 tests:
+
+- shared validation (48);
+- identity (10);
+- stale sources, regeneration and exact-revision approval (10);
+- approval by provenance (13);
+- the configuration gate and wiring (18).
+
+Every result comes from the test-only adapter in `tests/fixtures/mock-draft-adapter.ts`. No model, runtime or network is involved, and none of these results is AI inference.
+
+| Authorized check                        | Observed result                                                                                                                                                                                                                            |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Valid structured output                 | Non-fixture wording was accepted for the model identity and stored with engine `model` in the in-memory store. The same wording was `UNSAFE_DRAFT` under the fixture identity, and the fixture reply still passed.                         |
+| Proper abstention                       | All three abstention reasons were recorded as `AI_FAILED` with no draft.                                                                                                                                                                   |
+| Malformed output                        | All 15 malformed shapes were `INVALID_OUTPUT`, including extra fields, an abstention with quotes or text, wrong types, text outside 40–600 code points, untrimmed text and more than three quotes.                                         |
+| Missing, fabricated, duplicate evidence | Empty, invented, lowercased, trailing-space, truncated, curly-quoted and duplicated quotes were all `INVALID_OUTPUT`.                                                                                                                      |
+| Unsafe paraphrases                      | All 19 assessment probes were `UNSAFE_DRAFT` as model output, with no draft.                                                                                                                                                               |
+| Timeout handling                        | Nothing finished at 5,999 ms. At six seconds the abort signal fired and one `AI_FAILED` was recorded. A throwing model was also `AI_FAILED`.                                                                                               |
+| Engine and model metadata               | The recorded identity was always the configured one. Output claiming an engine, model or prompt was `INVALID_OUTPUT`. Eight invalid identities returned `AI_DISABLED` before any read, reservation or call.                                |
+| Stale sources                           | Refused before the model call, reported when the source changed during the call, and refused at approval and regeneration.                                                                                                                 |
+| Failed regeneration                     | Malformed, unsafe, ungrounded, throwing, abstaining and timed-out regenerations each left the pending revision unchanged. A valid one then created revision 2 and superseded it.                                                           |
+| Exact-revision approval                 | A wrong revision was `CONFLICT`. A missing, false or string attestation was `INVALID_INPUT`. Approval worked on the exact edited revision, and stale or unsafe wording was refused before recording.                                       |
+| No network when disabled                | Three disabled configurations returned `AI_DISABLED` with no read or reservation. `fetch`, `http.request`, `https.request`, `net.connect` and `tls.connect` were never called, and the fixture path also made no network call.             |
+| Unknown and disabled configurations     | Ten refusals were covered: `invalid_configuration` for unknown values and a model ID set in fixture mode, `missing_configuration` for model without an ID, and `model_not_approved` for any model ID. Browser fields were `INVALID_INPUT`. |
+| Database refusal of mocked identity     | Five non-fixture identities returned `AI_DISABLED` from the database with no attempt, draft or audit row. Forged provenance was refused by `response_drafts_engine_check`, and identity-free attempts by `NOT NULL`.                       |
+
+### Trust boundaries and regression
+
+- **Privileges.** `anon` and `authenticated` have no table privilege on `response_drafts`, `ai_executions`, `review_decisions` or `audit_events`, and they cannot execute any draft function. The only policies are owner `SELECT` reads. Owners can select `response_drafts.engine`. No role can update it or the identity columns of an attempt. Only `service_role` can execute the new `reserve_draft_generation`, and the earlier signature no longer exists.
+- **Retention.** All eight P2-07 retention tests pass unchanged except that the accounting fixture now states its identity. They cover the count-only dry run, refused hard deletion before detachment, expiry hiding and cascades, ID-only receipts, run-only purge, the UTC-day limit after purge, lease serialization, transactional rollback and the 20-root batch. Source withdrawal and scrubbing, attempt caps, concurrency and owner isolation tests also pass. No production cleanup exists or was run.
+- **Logs.** L6 adds no logging. Conflict logs still record a closed code and request reference only.
+
+### Checks
+
+| Command                                                                                                                                            | Result                                                                                                                                                                        |
+| -------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run db:migrate`, `npm run db:migrate -- --list`, `supabase gen types --stack signal-loopback --schema public`                                 | Applied `20261206000004_engine_provenance.sql` after the dry run. Ten versions, local matching remote. The regenerated types changed only the identity columns and arguments. |
+| `npm test`                                                                                                                                         | 481 passed in 10 files: the 381 existing tests, the 99 L6 contract tests and one Settings test. None skipped.                                                                 |
+| `npm run test:integration`                                                                                                                         | 42 passed in 4 files: the 38 existing tests and 4 L6 tests. None skipped.                                                                                                     |
+| `npm run typecheck`, `npm run lint`, `npm run format:check`, `git diff --check`                                                                    | Passed.                                                                                                                                                                       |
+| `NEXT_TELEMETRY_DISABLED=1 npm run build`, then `SIGNAL_REQUIRE_LOCAL_FIXTURES=1 NEXT_TELEMETRY_DISABLED=1 npm run test:e2e -- --project=chromium` | The build finished after the last source change, and its server output contains the L6 gate. Chromium then passed 11 of 11, none skipped, against that build.                 |
+| `supabase db advisors --stack signal-loopback --fail-on warn`                                                                                      | No issues.                                                                                                                                                                    |
+
+`npm ci` was not rerun locally because the package files are unchanged. CI runs it and replays every migration on a fresh disposable stack. This record was updated after the build, so the format check was repeated afterwards.
+
+### Artifacts
+
+The PDF and MP4 were not regenerated and still match SHA-256 `a0fb2b20…` and `f97cfd2e…`. [Delivery](DELIVERY.md#artifact-currency) records the added discrepancy: the write-up still presents L6 as future work and cites pre-M1 totals. It also records what would need refreshing after the real-model decision.
+
+### Residual limits
+
+- Mocked verification shows the architecture accepts valid non-fixture wording. It is not real-model verification, so R-10's real-model part remains unmet.
+- A model revision's cited quotes are not stored. Approval rechecks the bound source version, assessment and verified evidence instead.
+- The database allows only the fixture identity, so any activation needs a reviewed migration. Review labels assume fixture provenance until then.
+- The deterministic policy keeps the residual M1 limits recorded in D-29. Model wording is not treated as safe, and human review remains mandatory.
+
+### AI contributions and corrections
+
+Claude Code wrote the contract tests before the implementation, then the domain and workflow changes, the migration, the configuration gate and these records, under the owner's authorization. The corrections were:
+
+- **Vacuous passes.** Once a placeholder module let the suite load, the first run before implementation passed 32 of 97 contract tests. Eleven of those cases, from six test definitions, passed for the wrong reason. A failed adapter call already produced the expected safe-failure code, the earlier approval check refused the test wording whatever its provenance, and the default-selection cases never checked the adapter's identity. The tests now assert that the adapter ran or that the store received validated text. They use a fixture reply where provenance alone must cause the refusal, and they compare the selected identity with the exact fixture identity. All eleven then failed for the expected reason, leaving 76 failing and 21 passing. Those 21 cover behavior that already held before implementation, such as fixture approval, fail-closed configuration values, browser-field rejection and the static scan.
+- **Integration check pinned to the right failure.** An existing integration check would have passed after the migration because the function was no longer found. It now uses the full signature and asserts the missing grant (SQLSTATE `42501`).
+- **Vacuous backfill.** The backfill would have been vacuous on the empty development tables, so earlier-build rows were seeded and removed as described above.
+- **Edit script.** One scripted edit asserted the wrong occurrence count and stopped before writing. It was rerun with the correct count.
+
+### Changed files
+
+- Domain and app. `src/domain/draft.ts`, `src/features/review/generate-draft.ts`, `src/features/operations.ts`, `src/server/ai/draft-engine.ts`, `src/server/ai/fixture-draft.ts`, `src/server/persistence/draft.ts`, `src/server/persistence/database.types.ts`, `src/app/discovery/actions.ts`, `src/app/review/actions.ts`, `src/app/settings/page.tsx`.
+- Database. `supabase/migrations/20261206_004_engine_provenance.sql`.
+- Tests. `tests/fixtures/mock-draft-adapter.ts`, `tests/unit/draft-engine.test.ts`, `tests/unit/draft.test.ts`, `tests/unit/review.test.ts`, `tests/unit/operations.test.ts`, `tests/integration/draft.test.ts`, `tests/integration/retention.test.ts`.
+- Records. `DECISIONS.md`, `HANDOFF.md`, `TASKS.md`, `docs/AI-DEVELOPMENT-LOG.md`, `docs/AI-PROCESSING.md`, `docs/API.md`, `docs/DATABASE.md`, `docs/DELIVERY.md`, `docs/DEPLOYMENT.md`, `docs/REQUIREMENTS.md`, `docs/TESTING.md`, `docs/UX-DESIGN.md`.
+
+### Git checkpoint
+
+The work is on `main` with parent `ffbf763`. The Phase B checkpoint is the commit containing this entry, and its CI run is verified after the push. No model was selected, downloaded or run. No runtime, endpoint or credential was configured, and no AI SDK was added. T-02, S-05, R-09, the real-model part of R-10, R-12 and P-04 remain open, and P2-08 delivery access remains open. No R-09, R-10 or R-12 claim is made. L2-01, P2-09 and P2-10 were not started.

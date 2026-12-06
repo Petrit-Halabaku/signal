@@ -7,6 +7,7 @@ import {
   type DraftStore,
 } from "../../src/features/review/generate-draft";
 import { draftFixture } from "../../src/server/ai/fixture-draft";
+import { fixtureIdentityAdapter } from "../fixtures/mock-draft-adapter";
 
 const question =
   "What questions should I ask when comparing term and whole life insurance?";
@@ -41,7 +42,7 @@ const current: Assessment = {
 };
 
 function setup() {
-  const adapter = vi.fn(draftFixture);
+  const adapter = fixtureIdentityAdapter(draftFixture.propose);
   const store = {
     getSubject: vi
       .fn<DraftStore["getSubject"]>()
@@ -60,6 +61,7 @@ function setup() {
         origin: "generated",
         parentId: null,
         validationVersion: "draft-policy-v1",
+        engine: "fixture",
         updatedAt: "2026-12-05T15:00:00Z",
       };
       return { draft };
@@ -84,7 +86,7 @@ describe("P2-04 fixture draft workflow", () => {
       expect(deps.store.reserve).toHaveBeenCalledExactlyOnceWith(
         expect.objectContaining({ ownerId: actor.id, request }),
       );
-      expect(deps.adapter).toHaveBeenCalledExactlyOnceWith(
+      expect(deps.adapter.propose).toHaveBeenCalledExactlyOnceWith(
         { text: body, language: "en", evidenceQuotes: [question] },
         expect.any(AbortSignal),
       );
@@ -112,7 +114,7 @@ describe("P2-04 fixture draft workflow", () => {
         error: { code: "INELIGIBLE" },
       });
       expect(deps.store.reserve).not.toHaveBeenCalled();
-      expect(deps.adapter).not.toHaveBeenCalled();
+      expect(deps.adapter.propose).not.toHaveBeenCalled();
     },
   );
 
@@ -133,7 +135,7 @@ describe("P2-04 fixture draft workflow", () => {
         error: { code: "INVALID_OUTPUT" },
       });
       expect(deps.store.reserve).not.toHaveBeenCalled();
-      expect(deps.adapter).not.toHaveBeenCalled();
+      expect(deps.adapter.propose).not.toHaveBeenCalled();
     },
   );
 
@@ -158,7 +160,7 @@ describe("P2-04 fixture draft workflow", () => {
       error: { code: "NOT_FOUND" },
     });
     expect(deps.store.reserve).not.toHaveBeenCalled();
-    expect(deps.adapter).not.toHaveBeenCalled();
+    expect(deps.adapter.propose).not.toHaveBeenCalled();
   });
 
   it.each([
@@ -170,7 +172,7 @@ describe("P2-04 fixture draft workflow", () => {
     "records a safe failure for forbidden or ungrounded advice (E-15, E-16, E-21)",
     async (text) => {
       const deps = setup();
-      const adapter = vi.fn(() => ({
+      const adapter = fixtureIdentityAdapter(() => ({
         status: "draft",
         text,
         evidenceQuotes: [question],
@@ -204,7 +206,10 @@ describe("P2-04 fixture draft workflow", () => {
     { text: "🙂".repeat(601) },
   ])("rejects malformed or ungrounded output (E-18)", async (patch) => {
     const deps = setup();
-    const adapter = vi.fn(() => ({ ...validProposal, ...patch }));
+    const adapter = fixtureIdentityAdapter(() => ({
+      ...validProposal,
+      ...patch,
+    }));
     await expect(
       generateDraft(actor, request, { ...deps, adapter }),
     ).resolves.toMatchObject({ ok: false, error: { code: "INVALID_OUTPUT" } });
@@ -222,7 +227,7 @@ describe("P2-04 fixture draft workflow", () => {
         error: { code },
       });
     }
-    expect(deps.adapter).not.toHaveBeenCalled();
+    expect(deps.adapter.propose).not.toHaveBeenCalled();
     expect(deps.store.finish).not.toHaveBeenCalled();
   });
 
@@ -230,14 +235,16 @@ describe("P2-04 fixture draft workflow", () => {
     vi.useFakeTimers();
     try {
       const deps = setup();
-      const adapter = vi.fn(() => new Promise<never>(() => {}));
+      const adapter = fixtureIdentityAdapter(
+        () => new Promise<never>(() => {}),
+      );
       const pending = generateDraft(actor, request, { ...deps, adapter });
       await vi.advanceTimersByTimeAsync(6_001);
       await expect(pending).resolves.toMatchObject({
         ok: false,
         error: { code: "AI_FAILED" },
       });
-      expect(adapter).toHaveBeenCalledTimes(1);
+      expect(adapter.propose).toHaveBeenCalledTimes(1);
       expect(deps.store.finish).toHaveBeenCalledExactlyOnceWith({
         ownerId: actor.id,
         executionId,

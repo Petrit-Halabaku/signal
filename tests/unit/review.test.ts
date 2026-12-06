@@ -11,6 +11,7 @@ import {
   type ReviewStore,
 } from "../../src/features/review/review-draft";
 import { assessmentProbes } from "../fixtures/draft-policy-corpus";
+import { fixtureIdentityAdapter } from "../fixtures/mock-draft-adapter";
 
 const owner = { id: randomUUID() };
 const question = "What does the ‘term’ in term life insurance mean?";
@@ -44,6 +45,7 @@ const draft: Draft = {
   origin: "operator_edit",
   parentId: randomUUID(),
   validationVersion: draftPolicyVersion,
+  engine: null,
   updatedAt: "2026-12-05T15:00:00Z",
 };
 const target = { draft, source, assessment };
@@ -211,7 +213,7 @@ describe("P2-05 review workflow", () => {
         .fn<DraftStore["finish"]>()
         .mockResolvedValue({ code: "INVALID_OUTPUT" }),
     };
-    const adapter = vi.fn(() => ({ malformed: true }));
+    const adapter = fixtureIdentityAdapter(() => ({ malformed: true }));
     await expect(
       regenerateDraft(owner, input, { store, adapter }),
     ).resolves.toMatchObject({ ok: false, error: { code: "INVALID_OUTPUT" } });

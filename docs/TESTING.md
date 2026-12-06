@@ -64,6 +64,35 @@ Apply `20261206_003_draft_policy_v2.sql` with `npm run db:migrate` and regenerat
 
 A passing corpus shows that the listed patterns are handled. It does not show semantic compliance. When you change the rules, write a new held-out round before tuning and record its untuned result. [Observed results](AI-DEVELOPMENT-LOG.md#m1-draft-policy-v2-remediation)
 
+## L6 engine-independent draft checkpoint
+
+Apply `20261206_004_engine_provenance.sql` with `npm run db:migrate`, confirm it with `npm run db:migrate -- --list`, and regenerate the schema types. `tests/unit/draft-engine.test.ts` drives the draft workflow with the test-only mocked adapter in `tests/fixtures/mock-draft-adapter.ts`. No model or network is involved. Its checks:
+
+- Valid non-fixture wording is accepted for the model identity and refused for the fixture identity.
+- Valid abstentions are safe failures.
+- Malformed output, missing evidence, fabricated or near-miss evidence, duplicate evidence and the 19 unsafe probes are rejected.
+- A hanging adapter is aborted at six seconds.
+- The configured identity is recorded. Identity claimed in output is rejected, and invalid identities fail closed before any read.
+- Stale sources are refused at generation, finish and approval.
+- A failed or timed-out regeneration keeps the pending draft.
+- Only the exact current revision can be approved, with attestation.
+- Approval follows provenance.
+- Configuration values outside the gate fail closed.
+- The disabled path opens no `fetch`, HTTP, HTTPS, TCP or TLS connection.
+- Browser-supplied engine fields are rejected.
+- The application source contains no network client, AI SDK or mock.
+
+The fixture input hash keeps its earlier composition, so earlier operation keys replay unchanged.
+
+The `L6 engine provenance` integration block checks the database side:
+
+- Fixture provenance on generated and regenerated revisions, and none on edits, read through the owner's queries.
+- `AI_DISABLED`, with no attempt, draft or audit row, for the mocked identity and the other non-fixture identities.
+- Forged provenance refused by `response_drafts_engine_check`, and attempt rows without an explicit identity refused.
+- The column and function privileges.
+
+To check the backfill on an existing database, create synthetic drafts with the pre-L6 build before applying the migration. Confirm their engine values afterwards, then delete the temporary operator. Record the observed totals, and run Chromium only against a production build made after the last code change. [Observed results](AI-DEVELOPMENT-LOG.md#l6-engine-independent-draft-remediation)
+
 ## Phase 2 test plan
 
 The foundation commands above apply to every checkpoint. The remaining checks are Phase 2 acceptance work. Use behavior-focused Vitest tests, local PostgreSQL integration and Chromium production journeys. Drive tests from public workflow functions and real SQL constraints. Do live-provider and model smoke checks only with separate authorization. Label all synthetic samples.

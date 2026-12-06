@@ -3,6 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import type { Page } from "../../domain/discovery";
 import {
+  draftEngines,
   draftOrigins,
   draftPolicyVersions,
   draftStates,
@@ -31,7 +32,7 @@ import type { Database, Tables } from "./database.types";
 
 type Client = SupabaseClient<Database>;
 const draftColumns =
-  "id, conversation_id, assessment_id, source_version, revision, state, body, origin, parent_id, validation_version, state_changed_at";
+  "id, conversation_id, assessment_id, source_version, revision, state, body, origin, engine, parent_id, validation_version, state_changed_at";
 const decisionColumns = "id, draft_id, outcome, reason_code, created_at";
 
 type DraftRow = Pick<
@@ -44,6 +45,7 @@ type DraftRow = Pick<
   | "state"
   | "body"
   | "origin"
+  | "engine"
   | "parent_id"
   | "validation_version"
   | "state_changed_at"
@@ -55,6 +57,9 @@ function readDraft(row: DraftRow): Draft {
     .safeParse(row.validation_version);
   if (!validationVersion.success)
     throw new Error("Unexpected draft validation policy");
+  // Provenance is read as stored. An unknown engine stops the read.
+  const engine = z.enum(draftEngines).nullable().safeParse(row.engine);
+  if (!engine.success) throw new Error("Unexpected draft engine");
   return {
     id: row.id,
     conversationId: row.conversation_id,
@@ -66,6 +71,7 @@ function readDraft(row: DraftRow): Draft {
     origin: z.enum(draftOrigins).parse(row.origin),
     parentId: row.parent_id,
     validationVersion: validationVersion.data,
+    engine: engine.data,
     updatedAt: row.state_changed_at,
   };
 }
@@ -278,7 +284,14 @@ export function draftStore(
     getTarget: (ownerId, draftId) => getReview(reader, ownerId, draftId),
     getSubject: (ownerId, request) =>
       getAssessmentSubject(reader, ownerId, request),
-    async reserve({ ownerId, request, requestId, inputHash, parent }) {
+    async reserve({
+      ownerId,
+      request,
+      requestId,
+      inputHash,
+      identity,
+      parent,
+    }) {
       const { data, error } = await writer
         .rpc("reserve_draft_generation", {
           p_owner_id: ownerId,
@@ -289,6 +302,9 @@ export function draftStore(
           p_operation_key: request.operationKey,
           p_request_id: requestId,
           p_input_hash: inputHash,
+          p_engine: identity.engine,
+          p_model_id: identity.modelId,
+          p_prompt_version: identity.promptVersion,
           ...(parent && {
             p_parent_id: parent.draftId,
             p_expected_revision: parent.expectedRevision,
