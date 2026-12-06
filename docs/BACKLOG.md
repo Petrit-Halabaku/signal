@@ -90,6 +90,8 @@ Live search is a submission capability when an approved provider is available. I
 - **Decisions and skills:** D-10/D-11/D-13/D-16. Next.js, Supabase, verification.
 - **Done:** Demonstrate successful and degraded status using a test DB; document safe support information.
 
+The owner authorized the mandatory audit remediation for P2-06 against `36156b7`. See the [finding disposition](AI-DEVELOPMENT-LOG.md#p2-06-audit-finding-disposition) for the verified fixes and the gates before purge or real-model activation.
+
 ## P2-07 · Verify accessibility, retention and recovery
 
 - **Objective:** The MVP can be exercised with keyboard and phone layouts, and it recovers safely from interruption, stale sources and expired data.

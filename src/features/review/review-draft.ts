@@ -1,3 +1,4 @@
+import { logConflict } from "../log-conflict";
 import { createHash, randomUUID } from "node:crypto";
 import {
   issueMessages,
@@ -44,17 +45,20 @@ export async function reviewDraft(
   store: ReviewStore,
 ): Promise<Result<ReviewResult>> {
   const requestId = randomUUID();
-  const fail = (code: ErrorCode): Result<ReviewResult> => ({
-    ok: false,
-    error: {
-      code,
-      requestId,
-      message:
-        code === "CONFLICT"
-          ? "The saved revision changed or this submission was already used. Refresh Review before deciding."
-          : issueMessages[code],
-    },
-  });
+  const fail = (code: ErrorCode): Result<ReviewResult> => {
+    logConflict("review", code, requestId);
+    return {
+      ok: false,
+      error: {
+        code,
+        requestId,
+        message:
+          code === "CONFLICT"
+            ? "The saved revision changed or this submission was already used. Refresh Review before deciding."
+            : issueMessages[code],
+      },
+    };
+  };
 
   if (!actor) return fail("UNAUTHENTICATED");
   const parsed = reviewRequest.safeParse(input);

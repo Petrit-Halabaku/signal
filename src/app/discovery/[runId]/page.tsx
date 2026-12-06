@@ -203,6 +203,21 @@ export default async function DiscoveryRunPage({
           {run.resultCount} stored · {run.duplicateCount} duplicate
           {run.duplicateCount === 1 ? "" : "s"} · {run.invalidCount} invalid
         </p>
+        {run.resultCount > 0 && (
+          <p className="text-sm text-muted">
+            {
+              memberships.filter(
+                ({ conversation }) => conversation.text !== null,
+              ).length
+            }{" "}
+            currently available
+          </p>
+        )}
+        {run.expiredSourceCount !== null && run.expiredSourceCount > 0 && (
+          <p className="text-sm text-muted">
+            {run.expiredSourceCount} expired sources skipped at search time.
+          </p>
+        )}
         {run.errorCode && <p>{issueMessages[run.errorCode]}</p>}
         {run.retryOf && (
           <Link
@@ -297,9 +312,11 @@ export default async function DiscoveryRunPage({
                   ? "No results match these filters."
                   : run.resultCount > 0
                     ? "No saved conversations are available on this page."
-                    : run.status === "succeeded"
-                      ? "No conversations matched your search."
-                      : "This search has no stored results."}
+                    : (run.expiredSourceCount ?? 0) > 0
+                      ? "Matching sources expired before they could be saved."
+                      : run.status === "succeeded"
+                        ? "No conversations matched your search."
+                        : "This search has no stored results."}
             </p>
           ) : (
             <ol className="grid gap-3" aria-label="Conversations">

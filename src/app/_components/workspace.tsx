@@ -6,6 +6,7 @@ const links = [
   { href: "/discovery", label: "Discovery" },
   { href: "/review", label: "Review" },
   { href: "/history", label: "Search History" },
+  { href: "/settings", label: "Settings" },
 ] as const;
 
 export function Workspace({

@@ -4,6 +4,8 @@ These are proposed internal contracts. Pages call server queries and browser for
 
 P2-04 uses `GenerateInput` for fixture generation and opens the stored draft in Review. P2-05 adds edits, fixture regeneration and an explicit approval or rejection of the saved revision. Review opens one owned revision and shows its predecessor, recorded decision and any retained source evidence. Expired or unowned drafts resolve to the same unavailable detail. Scrubbed review records keep their retained metadata. [Backlog](BACKLOG.md#p2-05--edit-and-decide-a-draft)
 
+P2-06 separates the stored run total, the current owner-visible sources with text, and the count skipped at search time because a source had expired. Older runs have an unknown expired-source skip count. Operational history shows safe audit states and reason codes. The unauthenticated readiness route returns only `status` with a no-store header.
+
 ## Shared shapes
 
 ```ts
@@ -73,6 +75,7 @@ type Run = {
   resultCount: number;
   duplicateCount: number;
   invalidCount: number;
+  expiredSourceCount: number | null;
   errorCode: ErrorCode | null;
   retryOf: UUID | null;
 };

@@ -1,3 +1,4 @@
+import { logConflict } from "../log-conflict";
 import { createHash, randomUUID } from "node:crypto";
 import type { ZodSafeParseResult } from "zod";
 import {
@@ -119,15 +120,18 @@ async function requestFixtureDraft<Input>(
   { store, adapter }: DraftDependencies,
 ): Promise<Result<Draft>> {
   const requestId = randomUUID();
-  const fail = (code: ErrorCode, details?: DraftRejection): Result<Draft> => ({
-    ok: false,
-    error: {
-      code,
-      message: draftMessages[code] ?? issueMessages[code],
-      requestId: details?.requestId ?? requestId,
-      retryAfterSeconds: details?.retryAfterSeconds,
-    },
-  });
+  const fail = (code: ErrorCode, details?: DraftRejection): Result<Draft> => {
+    logConflict("draft", code, details?.requestId ?? requestId);
+    return {
+      ok: false,
+      error: {
+        code,
+        message: draftMessages[code] ?? issueMessages[code],
+        requestId: details?.requestId ?? requestId,
+        retryAfterSeconds: details?.retryAfterSeconds,
+      },
+    };
+  };
   const result = (receipt: DraftReceipt): Result<Draft> =>
     "code" in receipt
       ? fail(receipt.code, receipt)

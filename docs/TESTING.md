@@ -52,6 +52,12 @@ Apply `20261205_003_review_decisions.sql` through `npm run db:migrate`. Run `npm
 
 In Review, save edited wording as a new revision, compare it with the source, check the review confirmation and approve. Open the previous revision to verify its saved wording. On another eligible fixture, regenerate and reject with a listed reason. Exercise the same pending revision in two tabs and verify the stale tab can refresh with its unsaved text. [Local setup](DEPLOYMENT.md#local-supabase-for-discovery) · [Observed checks](AI-DEVELOPMENT-LOG.md)
 
+## P2-06 operations checkpoint
+
+Apply `20261205_004_operational_history.sql` with `npm run db:migrate`. Run `npm test`, `npm run test:integration`, build and run Chromium. To walk through the feature, open Settings, then Search History and Audit events. Use the older-events link to check paging. Compare stored and currently available counts after a fixture source expires. The audit view shows withdrawal and decision metadata within retention.
+
+Check `GET /api/health` with the loopback database available and again with an isolated app process pointed at an unavailable loopback URL. Expect only `{"status":"ok"}` (200) or `{"status":"degraded"}` (503) and `Cache-Control: no-store`. Conflict diagnostics use the request reference and a closed code. [Observed results](AI-DEVELOPMENT-LOG.md#p2-06-audit-finding-disposition)
+
 ## Phase 2 test plan
 
 The foundation commands above apply to every checkpoint. The remaining checks are Phase 2 acceptance work. Use behavior-focused Vitest tests, local PostgreSQL integration and Chromium production journeys. Drive tests from public workflow functions and real SQL constraints. Do live-provider and model smoke checks only with separate authorization. Label all synthetic samples.

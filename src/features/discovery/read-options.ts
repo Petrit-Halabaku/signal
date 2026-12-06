@@ -76,6 +76,30 @@ export type ResultOptions = NonNullable<ReturnType<typeof parseResultOptions>>;
 export type HistoryOptions = NonNullable<
   ReturnType<typeof parseHistoryOptions>
 >;
+const auditOptions = z.strictObject({
+  ...pageInput,
+  entityId: uuid.optional(),
+});
+const auditCursor = z.strictObject({
+  id: uuid,
+  at: instant,
+  entityId: uuid.nullable(),
+});
+
+export function parseAuditOptions(input: unknown) {
+  const parsed = auditOptions.safeParse(input);
+  if (!parsed.success) return null;
+  const { cursor, ...options } = parsed.data;
+  const after = decodeCursor(cursor, auditCursor);
+  if (
+    after === null ||
+    (after && after.entityId !== (options.entityId ?? null))
+  )
+    return null;
+  return { ...options, after };
+}
+
+export type AuditOptions = NonNullable<ReturnType<typeof parseAuditOptions>>;
 export type Membership = {
   position: number;
   conversation: Conversation;

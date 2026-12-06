@@ -455,3 +455,72 @@ test("preserves a conflicting edit, approves exact saved wording and rejects a r
     await cleanup();
   }
 });
+
+test("shows minimal readiness, protects Settings and pages an owned audit history", async ({
+  page,
+  request,
+}) => {
+  test.skip(
+    !operators,
+    "Seed the loopback Supabase stack to exercise authenticated operations.",
+  );
+  const health = await request.get("/api/health");
+  expect(health.status()).toBe(200);
+  expect(health.headers()["cache-control"]).toBe("no-store");
+  expect(await health.json()).toEqual({ status: "ok" });
+
+  const { credentials, cleanup } = await temporaryOperator();
+  try {
+    await page.goto("/settings");
+    await expect(page).toHaveURL(/\/sign-in\?next=%2Fsettings$/i);
+    await signIn(page, credentials);
+    await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible();
+    await expect(
+      page.getByText("Ready · Fixture mode", { exact: true }),
+    ).toBeVisible();
+    await expect(
+      page
+        .getByRole("region", { name: "Discovery sources" })
+        .getByText("Disabled", { exact: true }),
+    ).toHaveCount(2);
+    await expect(page.getByRole("main")).not.toContainText(
+      /sb_(?:secret|publishable)_/,
+    );
+
+    await page
+      .getByRole("link", { name: "Search History", exact: true })
+      .click();
+    await expect(
+      page.getByText("Your saved searches will appear here."),
+    ).toBeVisible();
+    await page.getByRole("link", { name: "Audit events", exact: true }).focus();
+    await page.keyboard.press("Enter");
+    await expect(page.getByText("No audit events to display.")).toBeVisible();
+
+    await page.getByRole("link", { name: "Discovery", exact: true }).click();
+    await page
+      .getByRole("textbox", { name: "Keywords or hashtags" })
+      .fill("term #lifeinsurance");
+    await page.getByRole("button", { name: "Run search" }).click();
+    await expect(
+      page.getByRole("heading", { name: "term #lifeinsurance" }),
+    ).toBeVisible();
+    await page
+      .getByRole("link", { name: "Search History", exact: true })
+      .click();
+    await expect(
+      page.getByRole("list", { name: "Saved searches" }),
+    ).toContainText("3 stored · 3 currently available");
+    await expect(
+      page.getByRole("list", { name: "Saved searches" }),
+    ).toContainText(/Duration \d+ ms/);
+    await page.goto("/history?tab=audit&limit=1");
+    const events = page.getByRole("list", { name: "Audit events" });
+    await expect(events).toContainText("Search finished");
+    await expect(events).not.toContainText("term #lifeinsurance");
+    await page.getByRole("link", { name: "Older audit events" }).click();
+    await expect(events).toContainText("Search started");
+  } finally {
+    await cleanup();
+  }
+});

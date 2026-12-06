@@ -383,6 +383,40 @@ describe("P2-04 fixture drafts through local Supabase", () => {
       { state: "withdrawn", body: null },
       { state: "withdrawn", body: null },
     ]);
+    // Repeated invalidation should leave the two receipts unchanged.
+    const repeated = await writer
+      .from("conversations")
+      .update({
+        expires_at: new Date(Date.now() - 2 * 86_400_000).toISOString(),
+      })
+      .eq("id", input.conversationId);
+    expect(repeated.error).toBeNull();
+    const withdrawals = await operator.client
+      .from("audit_events")
+      .select("entity_id, entity_kind, from_state, to_state, reason_code")
+      .eq("action", "draft.withdrawn");
+    expect(withdrawals.error).toBeNull();
+    expect(withdrawals.data).toHaveLength(2);
+    expect(withdrawals.data).toEqual(
+      expect.arrayContaining(
+        [result.data.id, second.data.id].map((id) => ({
+          entity_id: id,
+          entity_kind: "response_draft",
+          from_state: "pending",
+          to_state: "withdrawn",
+          reason_code: "STALE_SOURCE",
+        })),
+      ),
+    );
+    const other = await users.createOperator();
+    expect(
+      (
+        await other.client
+          .from("audit_events")
+          .select("id")
+          .eq("action", "draft.withdrawn")
+      ).data,
+    ).toEqual([]);
   });
 
   it("expires an abandoned lease and rejects late completion (E-17)", async () => {
@@ -861,7 +895,7 @@ describe("P2-05 revisions and decisions through local Supabase", () => {
     expect(excluded.eligibility).toBe("excluded");
     await expect(
       reviewDraft(owner, approval, mutations),
-    ).resolves.toMatchObject({ ok: false });
+    ).resolves.toMatchObject({ ok: false, error: { code: "NOT_FOUND" } });
 
     const anotherInput = await eligible(
       owner,
@@ -892,7 +926,7 @@ describe("P2-05 revisions and decisions through local Supabase", () => {
         { ...versionOf(another), action: "approve", reviewAttested: true },
         mutations,
       ),
-    ).resolves.toMatchObject({ ok: false });
+    ).resolves.toMatchObject({ ok: false, error: { code: "NOT_FOUND" } });
     expect(
       (await owner.client.from("review_decisions").select("id")).data,
     ).toEqual([]);

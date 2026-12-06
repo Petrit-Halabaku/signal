@@ -1,3 +1,4 @@
+import { logConflict } from "../log-conflict";
 import { createHash, randomUUID } from "node:crypto";
 import {
   issueMessages,
@@ -74,6 +75,7 @@ export async function startDiscovery(
       retryAfterSeconds?: number;
     } = {},
   ): Result<Run> {
+    logConflict("discovery", code, requestId);
     return {
       ok: false,
       error: { code, message: issueMessages[code], requestId, ...fields },
@@ -141,6 +143,7 @@ export async function startDiscovery(
           resultCount: run.resultCount,
           duplicateCount: run.duplicateCount,
           invalidCount: run.invalidCount,
+          expiredSourceCount: run.expiredSourceCount,
           durationMs:
             run.finishedAt === null
               ? null

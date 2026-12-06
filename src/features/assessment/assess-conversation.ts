@@ -1,3 +1,4 @@
+import { logConflict } from "../log-conflict";
 import { createHash, randomUUID } from "node:crypto";
 import {
   assessmentRequest,
@@ -50,10 +51,13 @@ export async function assessConversation(
   { store, adapter }: { store: AssessmentStore; adapter: AssessmentAdapter },
 ): Promise<Result<Assessment>> {
   const requestId = randomUUID();
-  const fail = (code: ErrorCode): Result<Assessment> => ({
-    ok: false,
-    error: { code, requestId, message: issueMessages[code] },
-  });
+  const fail = (code: ErrorCode): Result<Assessment> => {
+    logConflict("assessment", code, requestId);
+    return {
+      ok: false,
+      error: { code, requestId, message: issueMessages[code] },
+    };
+  };
   if (!actor) return fail("UNAUTHENTICATED");
 
   const parsed = assessmentRequest.safeParse(input);

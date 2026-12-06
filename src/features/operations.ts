@@ -1,0 +1,29 @@
+type Probe = () => Promise<boolean>;
+
+async function isReady(probe: Probe) {
+  try {
+    return await probe();
+  } catch {
+    return false;
+  }
+}
+
+export async function healthResponse(probe: Probe) {
+  const ready = await isReady(probe);
+  return Response.json(
+    { status: ready ? "ok" : "degraded" },
+    { status: ready ? 200 : 503, headers: { "Cache-Control": "no-store" } },
+  );
+}
+
+export async function getSettings(probe: Probe) {
+  const ready = await isReady(probe);
+  return {
+    providers: [
+      { key: "synthetic", state: ready ? "ready" : "disabled" },
+      { key: "bluesky", state: "disabled" },
+      { key: "x", state: "disabled" },
+    ],
+    aiMode: ready ? "fixture" : "disabled",
+  } as const;
+}
