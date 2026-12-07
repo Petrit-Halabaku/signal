@@ -865,3 +865,94 @@ Human review stays mandatory. R-09 and R-12 remain unmet under the current autho
 ### Git checkpoint
 
 The work is on `main` with parent `8dd293a`. The checkpoint is the commit containing this entry, and its CI run is verified after the push.
+
+## P2-08 artifact refresh
+
+On December 7, 2026 the owner froze application development and authorized final submission preparation under P2-08. This covered the write-up and recording refresh, the README, local model reproduction documentation, the delivery inventory, requirements reconciliation, and bounded synthetic inference for the demonstration under D-32 and D-33. Claude Code changed no application code, migration, policy rule, threshold or execution limit. It made no visibility change, invitation, upload or submission.
+
+### Baseline CI
+
+The P2-04 acceptance commit `1192622af724d42593cc9392c2deb46a5cfbd927` passed push run [47839238634](https://github.com/Petrit-Halabaku/signal/actions/runs/47839238634). `gh run watch 47839238634 --exit-status` exited 0, and `gh run view` reported all 22 job steps as successful. The log from `gh run view 47839238634 --log` shows:
+
+- 541 unit tests in 11 files and 50 database integration tests in 4 files, all passed;
+- all 12 migrations applied to a fresh disposable stack;
+- zero advisor issues;
+- a production build with no build cache, finished at 14:15:21 UTC, before the Chromium tests started at 14:15:41 UTC;
+- 14 Chromium tests passed.
+
+A log search found no skipped, failed, flaky or retried cases, and no model weights, runtime or pilot commands. Afterwards the review server on port 3005 was stopped, and the model runtime was confirmed stopped.
+
+### Preserved fallback
+
+Before any regeneration, the owner-accepted write-up, the 4:45 recording, the rehearsal evidence and the previous local inventory were copied to the read-only `.local/delivery/fallback-fixture-2026-12-06/` with a manifest. Each copy's SHA-256 matched its original: the write-up `a0fb2b20…b476` and the recording `f97cfd2e…91fe`. The duplicate recording in the delivery root was removed only after its hash matched the preserved copy.
+
+### Write-up
+
+`.local/p208-work/render-write-up-v2.py` renders the write-up with ReportLab 4.4, run through `uv run --no-project --with`, in the existing layout. It refuses to shrink text when the copy overflows. The final file `.local/delivery/SIGNAL-technical-write-up.pdf` has these properties:
+
+- one A4 page (595.276 × 841.89 pt), with author Petrit Halabaku and a December 2026 date line;
+- 10 pt body text, 4,763 bytes, SHA-256 `014c669ea35ea42de658de646870ab23aea647ee3f8117c5c77805cf9811e597`;
+- `pdfinfo`, `pdftotext` and a rendered page image confirmed the content, with no clipping or overlap.
+
+The copy covers the three topics in the brief: decisions and why, next month, and where AI helped and went wrong. It also covers scope, failure detection and privacy. Its measured evidence is 605 CI tests, 12 migrations, 123 schema-valid standalone outputs, a 2.93 s p95, and five genuine integrated drafts, with the induced 6.2 s timeout reported separately. It discloses the two inaccurate or misleading eligible drafts, the synthetic-only acceptance, mandatory human review, disabled live discovery and the absence of any sending action.
+
+### Recording
+
+The timed script in [Delivery](DELIVERY.md#five-minute-demo) drives the narration and captions.
+
+- **Narration.** `.local/p208-work/make-narration-v2.py` produces nine segments with the same synthetic `say` voice, 521 words, and checks that each fits its window.
+- **Capture.** `.local/p208-work/capture-demo-v2.mjs` records the production build at 1440 × 900. It uses one server in model mode and one from the same build in fixture mode, with a temporary fictional recording operator.
+- **Encoding.** `.local/p208-work/encode-demo-v2.py` mixes the narration and embeds the captions with the bundled ffmpeg 7.1.
+
+`npm run pilot:runtime start` verified all 12 pinned checksums before the runtime started, and `npm run pilot:runtime stop` stopped it afterwards. A 30× preflight with no video and the real-time recording both passed every step. All 17 recorded checkpoints landed within 0.01 s of their targets, with no external page requests.
+
+The live generation is execution `b5916925-65c6-4e0f-a199-ddf4ab8d0756`, for the recording operator `c9785439-e5d7-4f9a-b1f0-3a12eb425adc`. It ran on model `granite-4.2-3b-q4-k-m` with prompt `draft-v1` and succeeded in 2,296 ms at zero cost. The result is draft `1346a359-1110-4c43-97dd-1dbc84460a0b`, with `draft-policy-v2` and `evidence_refs` `[0]`. The preflight made one execution, `eb61c915-373e-4e08-a29e-5c7f50c428fd` (2,937 ms), for the separate operator `d8d1713e-5fe0-4a50-8837-2e4f33aeda7c`. Each operator used one of its 20 daily attempts. Both operators and their records were kept, and no limit or existing record was changed. The owner's rejected pilot draft appears as history, in the pilot operator's account. The scripted review steps are labeled on screen as a demo account, not an owner review.
+
+| Check     | Result                                                                                                                        |
+| --------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| Container | `.local/delivery/SIGNAL-demo.mp4`: 4:56 (296 s), 1440 × 900 H.264, AAC, `mov_text` English captions.                          |
+| File      | 7,168,418 bytes. SHA-256 `9fca1e857b82bb7fab2627ce1d30af991b8072c10bfb01528cf3ff8d32282dce`.                                  |
+| Decoding  | A full decode of the video and audio reported no errors.                                                                      |
+| Audio     | Mean −16.3 dB and peak −0.7 dB. The detected speech windows match the nine narration offsets. Not checked by listening.       |
+| Captions  | The extracted track has 37 cues, identical to the script.                                                                     |
+| Playback  | Playwright's Chromium and Google Chrome both loaded the file at 1440 × 900, played it, and kept playing after a seek to 3:25. |
+| Frames    | 13 sampled frames show every scene. No credentials, email addresses, terminal output or real data are visible.                |
+
+### Documentation and reconciliation
+
+- **README.** It now labels Path A (fixture mode) and adds Path B (local model). Path B covers the verified platform, the pinned model, weights and runtime with full checksums, and the exact download, verification and installation commands used for the pilot. It also covers startup, health, switching modes and limits. HEAD requests confirmed that the five documented URLs resolve, and the weights URL reports 2,244,011,552 bytes with the pinned digest as its ETag.
+- **Records.** [Delivery](DELIVERY.md#submission-package) has the updated inventory, the recording review and the delivery-access decisions. [Requirements](REQUIREMENTS.md) updates R-10 and R-13. The [handoff](../HANDOFF.md) and [tracker](../TASKS.md) are reconciled.
+- **Requirement statuses.** R-10 stays implemented and verified for the bounded synthetic scope. R-09 stays fixture-only and R-12 awaits authorization. R-13 and R-14 stay partially implemented, and P2-08 stays open.
+- **R-04 and S-03.** A local copy of the two-page brief has no layouts. No prototype or separate specification was found in the local Downloads, Documents, Desktop or project folders. No layout sign-off is claimed.
+
+### Intermediate commit
+
+While the refresh was in progress, the owner committed and pushed an intermediate working-tree state as `ce66a7bf68908b3ec3e61173f26bc24c74d2c5fe`. Its CI run [47843141809](https://github.com/Petrit-Halabaku/signal/actions/runs/47843141809) failed at the Prettier step on `docs/REQUIREMENTS.md`, so the later steps did not run. Claude Code had edited that table without reformatting it yet. The file was formatted a few minutes later, and `npm run format:check` passes on the current tree.
+
+### Checks
+
+| Check                                 | Result                                                                              |
+| ------------------------------------- | ----------------------------------------------------------------------------------- |
+| `npm run format:check`                | Passed for the whole repository.                                                    |
+| Local Markdown links and anchors      | 425 links in 30 tracked Markdown files, all resolved.                               |
+| `git diff --check`                    | Clean.                                                                              |
+| Application, test and migration scope | No change to `src`, `supabase`, `tests`, `scripts`, `.github` or the package files. |
+
+### AI contributions and corrections
+
+Claude Code wrote the write-up copy, the narration script, the capture, narration and encoding scripts, the README's Path B and these records. The corrections were:
+
+- **Rejection wording.** The first draft said both inaccurate drafts were rejected in review. The pilot run's automated step rejected the first, and only the second was the owner's review, so the sentence was corrected.
+- **Missing reasons.** The first decisions section described the architecture but not the reasons. After re-reading the brief, which asks for decisions and why, the section was rewritten. It now explains the vulnerability exclusion, which departs from the brief's life-event examples.
+- **Overflow.** The rewritten copy overflowed the page by 12 pt. A duplicated cost sentence was removed instead of shrinking the text.
+- **Unformatted edit.** A table edit was left unformatted for a few minutes, and the owner's intermediate commit captured it. CI failed at Prettier, as described above.
+
+### Changed files
+
+- `README.md`, `HANDOFF.md` and `TASKS.md`.
+- In `docs/`: `DELIVERY.md`, `REQUIREMENTS.md`, `AI-PROCESSING.md`, `DEPLOYMENT.md` and this log.
+- Ignored local files: the delivery artifacts, the fallback folder and the scripts in `.local/p208-work/`.
+
+### Git checkpoint
+
+The work is on `main` with parent `ce66a7b`, whose CI failed at Prettier. The checkpoint is the commit containing this entry, and its CI run is verified after the push.
