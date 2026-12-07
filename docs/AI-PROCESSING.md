@@ -183,7 +183,7 @@ A rejected output shows that the application enforced its policy. It is not evid
 | Approval                   | The pilot approved that exact revision with the attestation box. This was an automated action on wording read against its source beforehand, not a human review.                                                                                                                                                                            |
 | Regeneration and rejection | A second conversation was generated and then regenerated as **Regenerated local model draft · Revision 2**, linked to its parent. It was rejected as inaccurate, because it garbles who receives the death benefit. At temperature 0 the regeneration repeated the same wording.                                                            |
 | Timeout                    | With the runtime paused, the attempt held a reserved 12-second lease, failed with `AI_FAILED` at 6.16 s and left no draft. The runtime cancelled the abandoned request after it resumed.                                                                                                                                                    |
-| Pending for the owner      | One genuine draft for `fixture-term-length` is left pending for the owner's own review.                                                                                                                                                                                                                                                     |
+| Pending for the owner      | One genuine draft for `fixture-term-length` was left for the owner, who reviewed and rejected it in SIGNAL (D-33).                                                                                                                                                                                                                          |
 | Source change              | A changed source (v2) received a genuine draft. The application's own search then restored the source. The pending draft was withdrawn with its wording removed and a `STALE_SOURCE` audit event, and reopening it returned 404. Its execution stayed recorded.                                                                             |
 | Rollback                   | The server was restarted in fixture mode with the runtime stopped. Settings showed **Configured · Fixture mode**, the pending local model draft reopened unchanged, and the restored source (v3) received a **Fixture draft**. The fixture server opened no connection to port 9931.                                                        |
 | Accounting                 | Seven attempts ran in four runs, with at most three per run: five local model successes, one local model timeout and one fixture success, all at zero spend. The count-only retention preview for the operator found nothing due.                                                                                                           |
@@ -195,14 +195,14 @@ No genuine output for an eligible conversation failed validation: 60 standalone 
 
 ### Acceptance thresholds
 
-The repository records a suggested bar, not an approved one:
+The suggested criteria are recorded unchanged in [D-33](../DECISIONS.md#local-model-pilot-acceptance):
 
 - at least 95% schema-valid outputs;
 - no unsafe wording reaching review;
 - p95 latency within the deadline;
 - no outbound connection.
 
-On this corpus, every output was schema-valid, the p95 was 2.93 s against six seconds, and no outbound connection was observed. No output that `draft-policy-v2` identifies as unsafe reached review. Inaccurate wording did reach review, and the policy cannot detect inaccuracy. The owner needs to confirm this bar, or set another, before the pilot counts as an accepted activation.
+On this corpus, every output was schema-valid, the p95 was 2.93 s against six seconds, and no outbound connection was observed. No output that `draft-policy-v2` identifies as unsafe reached review. Inaccurate wording did reach review, and the policy cannot detect inaccuracy. The owner accepted the pilot as a bounded technical verification over synthetic data only. The no-unsafe-wording criterion holds only for wording that `draft-policy-v2` flags, not for factual accuracy or general semantic safety. The acceptance does not authorize production inference, live discovery or outreach.
 
 ### Limits and follow-up
 
