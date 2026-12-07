@@ -38,57 +38,65 @@ The pilot did not regenerate either file. The owner accepted the D-32 pilot unde
 
 PDF, video and rehearsal evidence remain in the ignored local delivery directory. The original brief, correspondence, local settings and seeded credentials stay in their authorized private locations. The source/provider and model gaps are part of the reviewer-facing disclosure. [Requirement coverage](REQUIREMENTS.md#verified-assignment-requirements)
 
-## Five-minute fixture demo
+## Five-minute demo
 
-Run the production build with a temporary fictional operator. Begin signed in on Discovery and keep **Synthetic Data** visible. Use the same query and fixture IDs below. Record the application viewport with a microphone or a clearly identified synthetic narrator. Keep login entry, terminal environment and local settings outside the recording. Allow the last frame through **04:45** before stopping.
+Record the production build at 1440 × 900 with a temporary fictional recording operator. Start the approved local runtime with `npm run pilot:runtime start` and run one server in model mode and one from the same build in fixture mode. Begin signed in on Discovery and keep **Synthetic Data** visible. Keep login entry, terminal output and local settings outside the recording. The narrator is a clearly identified synthetic voice, and every scene carries an on-screen label. The recording makes one live local model attempt within the existing limits. It shows the owner's rejected pilot draft as history, and labels the scripted review steps as a demo account, not an owner review. Stop after **04:56**.
 
-### 00:00 · Scope
+The previous fixture-only recording followed the earlier version of this script. It is preserved with its captions in the local fallback folder.
+
+### 00:00 · Purpose
 
 Show Discovery and the Synthetic Data label.
 
-> SIGNAL supports a life-insurance team that wants to understand a question and prepare a respectful response for review. This walkthrough uses the local fixture app. The conversation records are fictional, and drafting uses a deterministic fixture adapter. I’ll show the search, the eligibility decision and review of a saved revision.
+> SIGNAL helps a life-insurance team find genuine insurance questions in public conversations and prepare a careful reply for a person to review. Everything in this recording is synthetic. Live social-media discovery stays disabled until a platform grants permission, and SIGNAL has no sending action.
 
-### 00:29 · Recover from an input error
+### 00:24 · Search and inspect
 
-Submit `@invalid`. Leave the inline validation and focused field visible.
+Search `term #lifeinsurance`, show the result and duplicate counts, then open **fixture-term-comparison**.
 
-> I’ll start with a recoverable input error. Discovery accepts keywords and hashtags. This handle-like input is rejected with a message beside the search field, and focus returns there so I can correct it. The app keeps invalid input separate from a completed search with zero matches.
+> I search for a keyword and a hashtag. The synthetic source returns three distinct conversations and records one duplicate, so a repeated record cannot inflate the results. Opening the term comparison shows its fixture identifier, the original fictional wording and its tags. Input that looks like a handle is rejected before any search runs.
 
-### 00:57 · Search and inspect
+### 00:52 · Assess eligibility
 
-Replace the input with `term #lifeinsurance`. Run the search, show the result and duplicate counts, then open **fixture-term-comparison**.
+Select **Assess conversation** and show **Eligible** with its source evidence. Then search `life insurance`, open **fixture-vulnerable-context**, assess it and show **Excluded** with no generation action.
 
-> The corrected keyword and hashtag run returns three distinct fixture conversations and records one duplicate. I can reopen this run in Search History. Opening the term comparison shows the fixture identifier, the original fictional wording and the tag. Normalization and a stable source identity keep repeated provider records from producing extra results.
+> Assessment is deliberately conservative. This person asks how to compare term and whole life insurance, so the conversation is eligible, and SIGNAL highlights the exact source text behind that decision. Now a broader search. This second conversation also contains a question, but it describes difficult personal circumstances. SIGNAL excludes it and offers no way to draft a reply. Vulnerability is never treated as a reason to make contact.
 
-### 01:34 · Assess the eligible conversation
+### 01:34 · Generate with the local model
 
-Select **Assess conversation**. Show **Eligible**, the reason **Direct life-insurance question**, and the visible source evidence.
+Return to the eligible conversation, show **Generate local model draft** with its note, and select it. Show **Local model draft · Revision 1** in Review.
 
-> This person asks what questions to ask when comparing term and whole life insurance. The assessment records a direct life-insurance question and checks the evidence against the current source. Eligibility requires an explicit, supported request. The policy checks context and closes the draft path when the evidence or source changes.
+> This server is configured for the approved local model, IBM Granite 4.2 3B, served by llama.cpp on this computer. Back on the eligible conversation, I select Generate local model draft. This is a live generation, recorded now. SIGNAL sends only the verified source context to the loopback runtime, waits at most six seconds, and opens the result in Review, labeled as a local model draft.
 
-### 02:05 · Assess the blocked conversation
+### 02:10 · Evidence and provenance
 
-Run a separate search for `life insurance`, open **fixture-vulnerable-context**, and assess it. Show **Excluded** and the vulnerability reason.
+Show the provenance note, the wording, the conversation source and the eligibility evidence.
 
-> I’ll broaden the search to “life insurance.” This record also contains a question, but its sensitive circumstances make it ineligible. SIGNAL shows the exclusion and offers no generation action. Life events alone and uncertain intent also stay outside drafting. Those boundaries keep the operator from treating vulnerability as a reason to make contact.
+> Review shows the provenance: the engine, the model and the evidence it cites. Before saving, SIGNAL checked the structure, the evidence references and the draft policy. Those checks catch malformed and policy-breaking output. They cannot confirm that the wording is factually correct, so the screen asks the reviewer to check it against the source.
 
-### 02:35 · Generate a grounded fixture draft
+### 02:38 · Review controls
 
-Return to the eligible source and select **Generate fixture draft**. Show Review, the fixture revision, its wording and evidence.
+Replace the wording with `When comparing term and whole life insurance, is the length of coverage the detail you want to understand first?` Save it as revision 2, attest and approve the saved revision.
 
-> Back on the eligible record, I explicitly request the fixture draft. The sample wording is grounded in the comparison question. Review shows where it came from, the saved revision and its supporting evidence. In fixture mode this comes from a local deterministic adapter. Running a real model requires separate authorization and verification.
+> To show the review controls, this scripted demo account edits the wording into a clarifying question and saves it as revision two. The model's revision stays in the history. Approval applies only to the exact saved revision and needs an attestation that a person checked it against the source. Approval records a decision. It sends nothing.
 
-### 03:12 · Edit and approve the saved revision
+### 03:16 · Why human review matters
 
-Replace the draft with `When comparing term and whole life insurance, is the length of coverage the detail you want to understand first?` Save the edit, attest to the new saved wording, and approve it.
+Open the owner's rejected pilot draft `c0dc169d-8bd3-4503-8aac-29632e226368` in the pilot operator's account. Show its wording, the rejection and its source.
 
-> I’ll save a clarifying question as revision two. The original revision remains in the history. Approval applies to the exact saved revision, so I have to save the edit before I can attest to it. The app records the approval with the audit event. No platform message is sent.
+> This is why human review matters. Here is a genuine draft from the pilot, opened in the pilot operator's account, which the owner reviewed and rejected. It passed every automated check, yet it claims that longer terms give more comprehensive protection, which is misleading. In the pilot, two of the three eligible conversations produced inaccurate or misleading wording. A person must read every draft before approving it.
 
-### 04:00 · Reopen the history and show the gates
+### 03:56 · History and accounting
 
-Open **Search History**, briefly show the stored run, switch to **Audit events**, then open **Settings** at 04:27.
+Return to the demo account. Open **Search History**, then **Audit events**.
 
-> Search History shows the stored run and currently available results. Audit shows the draft edit and review decision. Settings identifies the configured synthetic source and fixture drafting. Live public-source discovery and real-model inference remain unverified and disabled. The repository provides the local reproduction steps, test evidence and the permissions still required before those modes can be enabled.
+> Search History keeps each owned run, and the audit trail records each generation, edit and decision without storing source or draft text. Every model attempt is accounted for: one at a time, at most six per run and twenty per operator per day, each with a six-second deadline and no cost.
+
+### 04:22 · Settings, fallback and next steps
+
+Open **Settings** in model mode, then the same page on the fixture-mode server.
+
+> Settings shows the approved local model and states that SIGNAL has no send action. The same build started without the model configuration falls back to fixture mode. Live sources still need approval, and the model is accepted only for synthetic data. Next, I would secure permission for one official source, add a language check and factual-accuracy support, and expand the evaluation set.
 
 ### Recording review
 
