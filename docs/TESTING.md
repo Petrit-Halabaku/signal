@@ -113,6 +113,33 @@ The `L6 evidence references` integration block checks the database side:
 
 `tests/e2e/disabled-generation.spec.ts` runs against the second server on port 3101. It checks that Settings shows **Disabled · Approval required** for draft generation, that generation is refused with no attempt or draft row, and that every browser request stays on that loopback origin. A control run with the second server set to fixture mode made the test fail at the disabled label. [Observed results](AI-DEVELOPMENT-LOG.md#l6-evidence-references-and-pilot-plan)
 
+## P2-04 local model pilot checkpoint
+
+Apply `20261207_002_local_model_identity.sql` with `npm run db:migrate`. Standard CI needs no weights, runtime or inference. [Decision D-32](../DECISIONS.md#local-model-pilot-decision)
+
+- **Unit.** `tests/unit/local-model.test.ts` drives the adapter through stub transports and loopback stub servers. It checks:
+  - the exact-ID gate and the fixture default, with the runtime probed only in model mode;
+  - one schema-constrained, thinking-off request with temperature 0 and no tools;
+  - no SDK telemetry;
+  - abstention, invalid, unsafe and oversized outputs, with no retries;
+  - the six-second abort and the loopback transport's refusals;
+  - the runtime status check and the draft's invalid-output message.
+
+  `tests/unit/draft-engine.test.ts` confines the AI SDK and the network transport to that one file.
+
+- **Integration.** The `D-32 approved local model identity` block records the model identity, evidence references and zero spend through local Supabase with a stub transport. It also records failures without drafts and enforces the six-per-run cap. Near-miss identities return `AI_DISABLED`, and forged identities fail on `ai_executions_identity_check`.
+- **Chromium.** `tests/e2e/local-model.spec.ts` runs on a third server at port 3102, configured for the approved model.
+  - With no runtime, Settings shows **Unavailable · Local model runtime is not running**. **Generate local model draft** is disabled and explains why. A submission forced past it records one failed `AI_FAILED` attempt and no draft.
+  - A loopback stub runtime then answers with truncated output, unsafe wording, a valid draft and a regenerated draft. Review must show the policy messages, **Local model draft · Revision 1** and **Regenerated local model draft · Revision 2**. The application must send no `Authorization` header, and the browser must stay on loopback.
+
+  `tests/e2e/disabled-generation.spec.ts` now expects a disabled **Generate draft** button with its explanation. Stop the local runtime before running Chromium. The spec fails with that instruction if anything listens on port 9931.
+
+- **Local genuine inference.** These checks run outside CI with `npm run pilot:runtime start|stop|status`, which verifies the pinned SHA-256 values on every start.
+  - `npm run pilot:eval -- standalone` writes labeled standalone results under `.local/pilot/eval/`.
+  - `npm run pilot:eval -- integrated` needs a fresh `npm run build`. It drives the production build with one dedicated synthetic pilot operator and stops first if that operator already has drafts or if seven more attempts would exceed today's limit.
+
+On December 7, 2026 the checkpoint passed with 541 unit, 50 integration and 14 Chromium tests, and the advisors reported no issues. [Pilot results](AI-PROCESSING.md#local-model-pilot) · [Observed results](AI-DEVELOPMENT-LOG.md#p2-04-local-model-pilot)
+
 ## Phase 2 test plan
 
 The foundation commands above apply to every checkpoint. The remaining checks are Phase 2 acceptance work. Use behavior-focused Vitest tests, local PostgreSQL integration and Chromium production journeys. Drive tests from public workflow functions and real SQL constraints. Do live-provider and model smoke checks only with separate authorization. Label all synthetic samples.

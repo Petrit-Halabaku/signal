@@ -52,6 +52,18 @@ it("reports draft generation as disabled when the configuration gate refuses it"
   });
 });
 
+it("reports the approved local model and whether its runtime is ready", async () => {
+  await expect(getSettings(async () => true, "model")).resolves.toMatchObject({
+    draftGeneration: "model",
+  });
+  await expect(
+    getSettings(async () => true, "model_unavailable"),
+  ).resolves.toMatchObject({ draftGeneration: "model_unavailable" });
+  await expect(getSettings(async () => false, "model")).resolves.toMatchObject({
+    draftGeneration: "unavailable",
+  });
+});
+
 it("binds the audit cursor to an entity filter and rejects a malformed cursor", () => {
   const id = "c8fd7b35-f382-4f17-900d-2ba6456d8323";
   const cursor = encodeCursor({ id, at: "2026-12-05T20:00:00Z", entityId: id });

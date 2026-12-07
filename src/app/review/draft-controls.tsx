@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useActionState, useState, type ReactNode } from "react";
 import type { Draft } from "../../domain/draft";
+import type { GenerationMode } from "../../server/ai/draft-engine";
 import { Feedback } from "../_components/feedback";
 import { submitReview } from "./actions";
 import { reasonLabels } from "./labels";
@@ -11,7 +12,7 @@ import { reasonLabels } from "./labels";
 type Intent = "edit" | "regenerate" | "approve" | "reject";
 const buttons: Record<Intent, { ready: string; working: string }> = {
   edit: { ready: "Save edit", working: "Saving…" },
-  regenerate: { ready: "Regenerate fixture draft", working: "Regenerating…" },
+  regenerate: { ready: "Regenerate draft", working: "Regenerating…" },
   approve: { ready: "Approve saved revision", working: "Recording approval…" },
   reject: { ready: "Reject saved revision", working: "Recording rejection…" },
 };
@@ -21,12 +22,16 @@ function ReviewForm({
   intent,
   operationKey,
   disabled,
+  label,
+  describedBy,
   children,
 }: {
   draft: Pick<Draft, "id" | "revision">;
   intent: Intent;
   operationKey: string;
   disabled?: boolean;
+  label?: string;
+  describedBy?: string;
   children?: ReactNode;
 }) {
   const router = useRouter();
@@ -45,8 +50,9 @@ function ReviewForm({
         className="signal-button"
         type="submit"
         disabled={disabled || pending}
+        aria-describedby={describedBy}
       >
-        {pending ? buttons[intent].working : buttons[intent].ready}
+        {pending ? buttons[intent].working : (label ?? buttons[intent].ready)}
       </button>
       {state.issue && (
         <>
@@ -67,15 +73,31 @@ function ReviewForm({
   );
 }
 
+const regenerateLabels: Record<GenerationMode, string> = {
+  fixture: "Regenerate fixture draft",
+  model: "Regenerate local model draft",
+  model_unavailable: "Regenerate local model draft",
+  disabled: "Regenerate draft",
+};
+
+const regenerateUnavailable: Partial<Record<GenerationMode, string>> = {
+  model_unavailable:
+    "The local model runtime is not running. Start it, then reload this page.",
+  disabled:
+    "Draft generation is disabled. A model needs owner approval before it can run.",
+};
+
 export function DraftControls({
   draft,
   runId,
   latest,
+  generation,
   operationKeys,
 }: {
   draft: Draft;
   runId: string | null;
   latest: Pick<Draft, "id" | "state"> | null;
+  generation: GenerationMode;
   operationKeys: Record<Intent, string>;
 }) {
   const [edit, setEdit] = useState<{ draftId: string; text: string } | null>(
@@ -122,7 +144,8 @@ export function DraftControls({
         individual advice, prices, urgency, contact invitations and personal
         details. They cannot confirm that wording is accurate, appropriate or
         suitable for this conversation. Read every revision against the source
-        before you approve it.
+        before you approve it. SIGNAL has no send action: approval records a
+        decision about this wording only.
       </p>
       <ReviewForm
         draft={draft}
@@ -166,9 +189,20 @@ export function DraftControls({
           draft={draft}
           intent="regenerate"
           operationKey={operationKeys.regenerate}
-          disabled={dirty}
+          disabled={dirty || generation in regenerateUnavailable}
+          label={regenerateLabels[generation]}
+          describedBy={
+            generation in regenerateUnavailable
+              ? "regenerate-unavailable"
+              : undefined
+          }
         >
           <input type="hidden" name="runId" value={runId} />
+          {regenerateUnavailable[generation] && (
+            <p id="regenerate-unavailable" className="text-sm text-muted">
+              {regenerateUnavailable[generation]}
+            </p>
+          )}
         </ReviewForm>
       )}
 

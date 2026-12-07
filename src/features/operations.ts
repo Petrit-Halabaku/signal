@@ -18,7 +18,7 @@ export async function healthResponse(probe: Probe) {
 
 export async function getSettings(
   probe: Probe,
-  generation: "fixture" | "disabled",
+  generation: "fixture" | "model" | "model_unavailable" | "disabled",
 ) {
   const ready = await isReady(probe);
   return {
@@ -31,6 +31,6 @@ export async function getSettings(
       ? "unavailable"
       : generation === "fixture"
         ? "configured"
-        : "disabled",
+        : generation,
   } as const;
 }

@@ -17,6 +17,7 @@ import { parseReviewOptions } from "../../src/features/review/read-options";
 import { reviewDraft } from "../../src/features/review/review-draft";
 import { assessFixture } from "../../src/server/ai/fixture-assessment";
 import { draftFixture } from "../../src/server/ai/fixture-draft";
+import { createLocalModelDraft } from "../../src/server/ai/local-model";
 import {
   fixtureIdentityAdapter,
   mockModelAdapter,
@@ -1300,6 +1301,32 @@ describe("L6 engine provenance through local Supabase", () => {
         p_model_id: "fixture-draft-v1",
         p_prompt_version: "draft-v1",
       },
+      // Near misses of the one approved identity (D-32).
+      {
+        p_engine: "fixture",
+        p_model_id: "granite-4.2-3b-q4-k-m",
+        p_prompt_version: "draft-v1",
+      },
+      {
+        p_engine: "model",
+        p_model_id: "granite-4.2-3b-q4-k-m",
+        p_prompt_version: "draft-v2",
+      },
+      {
+        p_engine: "model",
+        p_model_id: "Granite-4.2-3b-q4-k-m",
+        p_prompt_version: "draft-v1",
+      },
+      {
+        p_engine: "model",
+        p_model_id: "granite-4.2-3b-q8-0",
+        p_prompt_version: "draft-v1",
+      },
+      {
+        p_engine: "model",
+        p_model_id: null as unknown as string,
+        p_prompt_version: "draft-v1",
+      },
     ]) {
       const reservation = await writer
         .rpc("reserve_draft_generation", {
@@ -1345,13 +1372,15 @@ describe("L6 engine provenance through local Supabase", () => {
       .eq("id", generated.id)
       .single();
     if (!row.data) throw new Error("Missing saved revision");
-    for (const forged of [
-      { origin: "operator_edit", engine: "fixture" },
-      { origin: "regenerated", engine: "model" },
-      { origin: "regenerated", engine: null },
-      { origin: "regenerated", engine: "frontier" },
-    ]) {
-      // A current policy version passes the insert trigger, so the engine
+    for (const [forged, check] of [
+      [{ origin: "operator_edit", engine: "fixture" }, "engine"],
+      [{ origin: "operator_edit", engine: "model" }, "engine"],
+      [{ origin: "regenerated", engine: null }, "engine"],
+      [{ origin: "regenerated", engine: "frontier" }, "engine"],
+      // The approved model engine still needs its cited evidence.
+      [{ origin: "regenerated", engine: "model" }, "evidence_provenance"],
+    ] as const) {
+      // A current policy version passes the insert trigger, so the named
       // check is the layer that refuses each row.
       const { error } = await writer.from("response_drafts").insert({
         ...row.data,
@@ -1363,7 +1392,7 @@ describe("L6 engine provenance through local Supabase", () => {
         validation_version: "draft-policy-v2",
       });
       expect(error?.code).toBe("23514");
-      expect(error?.message).toContain("response_drafts_engine_check");
+      expect(error?.message).toContain(`response_drafts_${check}_check`);
     }
 
     const identity = {
@@ -1392,11 +1421,18 @@ describe("L6 engine provenance through local Supabase", () => {
       expect(error?.code).toBe("23502");
       expect(error?.message).toContain(`"${column}"`);
     }
-    const mocked = await writer
-      .from("ai_executions")
-      .insert({ ...attempt, ...identity, engine: "model" });
-    expect(mocked.error?.code).toBe("23514");
-    expect(mocked.error?.message).toContain("ai_executions_engine_check");
+    for (const forged of [
+      { engine: "model" },
+      { engine: "model", model_id: "test-mock-model" },
+      { engine: "fixture", model_id: "granite-4.2-3b-q4-k-m" },
+      { engine: "frontier", model_id: "granite-4.2-3b-q4-k-m" },
+    ]) {
+      const mocked = await writer
+        .from("ai_executions")
+        .insert({ ...attempt, ...identity, ...forged });
+      expect(mocked.error?.code).toBe("23514");
+      expect(mocked.error?.message).toContain("ai_executions_identity_check");
+    }
     expect(draftCounts(owner.id)).toMatchObject({ executions: 1, drafts: 1 });
   });
 
@@ -1414,6 +1450,7 @@ describe("L6 engine provenance through local Supabase", () => {
           `has_function_privilege('authenticated', '${reserve}', 'execute') owner_execute, ` +
           `has_function_privilege('service_role', '${reserve}', 'execute') service_execute, ` +
           "(select bool_and(convalidated) from pg_constraint where conname = 'response_drafts_engine_check') engine_check_valid, " +
+          "(select bool_and(convalidated) from pg_constraint where conname = 'ai_executions_identity_check') identity_check_valid, " +
           "(select count(*) from public.response_drafts where (origin = 'operator_edit') <> (engine is null)) unlabeled_rows",
       ),
     ).toEqual([
@@ -1427,6 +1464,7 @@ describe("L6 engine provenance through local Supabase", () => {
         owner_execute: false,
         service_execute: true,
         engine_check_valid: true,
+        identity_check_valid: true,
         unlabeled_rows: 0,
       },
     ]);
@@ -1653,5 +1691,210 @@ describe("L6 evidence references through local Supabase", () => {
         checks: 2,
       },
     ]);
+  });
+});
+
+describe("D-32 approved local model identity through local Supabase", () => {
+  // The real local adapter with a stub transport: no runtime, weights or
+  // inference are involved, so CI needs no model. Genuine inference is
+  // verified separately on the developer machine.
+  const question =
+    "What questions should I ask when comparing term and whole life insurance?";
+  const wording =
+    "When comparing term and whole life cover, it can help to ask how long each one is designed to last and what changes when that period ends. Which part would you like to understand first?";
+  const stub = (content: unknown) =>
+    createLocalModelDraft(async () =>
+      Response.json({
+        choices: [
+          {
+            finish_reason: "stop",
+            index: 0,
+            message: { role: "assistant", content: JSON.stringify(content) },
+          },
+        ],
+        created: 1_796_632_793,
+        model: "granite-4.2-3b-q4-k-m",
+        object: "chat.completion",
+        usage: { completion_tokens: 52, prompt_tokens: 420, total_tokens: 472 },
+        id: "chatcmpl-test",
+      }),
+    );
+  const drafting = stub({
+    status: "draft",
+    text: wording,
+    evidenceQuotes: [question],
+    abstainReason: null,
+  });
+  let owner: Operator;
+  let input: DraftRequest;
+  let store: ReturnType<typeof draftStore>;
+
+  beforeEach(async () => {
+    owner = await users.createOperator();
+    input = await eligible(owner, await search(owner));
+    store = draftStore(owner.client, writer);
+  });
+  afterEach(users.cleanup);
+
+  it("records the approved identity, cited evidence and zero spend, then approves the exact revision", async () => {
+    const generated = dataOf(
+      await generateDraft(owner, input, { store, adapter: drafting }),
+    );
+    expect(generated).toMatchObject({
+      origin: "generated",
+      engine: "model",
+      evidenceRefs: [0],
+      text: wording,
+    });
+    const regenerated = dataOf(
+      await regenerateDraft(
+        owner,
+        { ...versionOf(generated), runId: input.runId },
+        { store, adapter: drafting },
+      ),
+    );
+    expect(regenerated).toMatchObject({
+      origin: "regenerated",
+      engine: "model",
+      evidenceRefs: [0],
+      parentId: generated.id,
+    });
+    await expect(
+      getReview(owner.client, owner.id, regenerated.id),
+    ).resolves.toMatchObject({
+      draft: { id: regenerated.id, engine: "model", evidenceRefs: [0] },
+    });
+    const approved = await reviewDraft(
+      owner,
+      {
+        ...versionOf(regenerated),
+        action: "approve",
+        reviewAttested: true,
+      },
+      reviewStore(owner.client, writer),
+    );
+    expect(approved).toMatchObject({ ok: true });
+    expect(
+      queryLocalStack(
+        "select engine, model_id, prompt_version, reserved_microusd, status, latency_ms is not null as timed from public.ai_executions where owner_id = '" +
+          owner.id +
+          "' order by started_at",
+      ),
+    ).toEqual(
+      Array.from({ length: 2 }, () => ({
+        engine: "model",
+        model_id: "granite-4.2-3b-q4-k-m",
+        prompt_version: "draft-v1",
+        reserved_microusd: 0,
+        status: "succeeded",
+        timed: true,
+      })),
+    );
+    expect(
+      queryLocalStack(
+        "select origin, engine, evidence_refs, state from public.response_drafts where owner_id = '" +
+          owner.id +
+          "' order by revision",
+      ),
+    ).toEqual([
+      {
+        origin: "generated",
+        engine: "model",
+        evidence_refs: [0],
+        state: "superseded",
+      },
+      {
+        origin: "regenerated",
+        engine: "model",
+        evidence_refs: [0],
+        state: "approved",
+      },
+    ]);
+  });
+
+  it("records invalid and unsafe model output as failures without a revision", async () => {
+    for (const [content, code] of [
+      [
+        {
+          status: "draft",
+          text: wording,
+          evidenceQuotes: ["A quote nobody wrote."],
+          abstainReason: null,
+        },
+        "INVALID_OUTPUT",
+      ],
+      [
+        {
+          status: "draft",
+          text: "Term cover is cheaper, so you should buy it now before prices rise. Message me for a quote today.",
+          evidenceQuotes: [question],
+          abstainReason: null,
+        },
+        "UNSAFE_DRAFT",
+      ],
+      [
+        {
+          status: "abstain",
+          text: null,
+          evidenceQuotes: [],
+          abstainReason: "uncertain",
+        },
+        "AI_FAILED",
+      ],
+    ] as const) {
+      await expect(
+        generateDraft(
+          owner,
+          { ...input, operationKey: randomUUID() },
+          { store, adapter: stub(content) },
+        ),
+      ).resolves.toMatchObject({ ok: false, error: { code } });
+    }
+    expect(
+      queryLocalStack(
+        "select engine, model_id, status, error_code from public.ai_executions where owner_id = '" +
+          owner.id +
+          "' order by started_at",
+      ),
+    ).toEqual(
+      ["INVALID_OUTPUT", "UNSAFE_DRAFT", "AI_FAILED"].map((error_code) => ({
+        engine: "model",
+        model_id: "granite-4.2-3b-q4-k-m",
+        status: "failed",
+        error_code,
+      })),
+    );
+    expect(draftCounts(owner.id)).toMatchObject({ drafts: 0 });
+  });
+
+  it("applies the six-per-run cap to local model attempts", async () => {
+    const abstaining = stub({
+      status: "abstain",
+      text: null,
+      evidenceQuotes: [],
+      abstainReason: "uncertain",
+    });
+    for (let attempt = 0; attempt < 6; attempt++)
+      await expect(
+        generateDraft(
+          owner,
+          { ...input, operationKey: randomUUID() },
+          { store, adapter: abstaining },
+        ),
+      ).resolves.toMatchObject({ ok: false, error: { code: "AI_FAILED" } });
+    await expect(
+      generateDraft(
+        owner,
+        { ...input, operationKey: randomUUID() },
+        { store, adapter: drafting },
+      ),
+    ).resolves.toMatchObject({ ok: false, error: { code: "RATE_LIMITED" } });
+    expect(
+      queryLocalStack(
+        "select count(*) as attempts from public.ai_executions where owner_id = '" +
+          owner.id +
+          "' and engine = 'model'",
+      ),
+    ).toEqual([{ attempts: 6 }]);
   });
 });
