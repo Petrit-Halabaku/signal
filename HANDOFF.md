@@ -40,21 +40,21 @@ Search `life insurance` and assess the term-comparison, class-project and vulner
 
 ## Next implementation action
 
-**P2-08 delivery access is verified; P2-08 stays open.** Application development is frozen at the verified baseline `1192622`. No further canonical ticket was started.
+**P2-08 artifacts are final and frozen; P2-08 stays open.** Application development is frozen at the verified baseline `1192622`. No further canonical ticket was started.
 
-- **Baseline.** Commit `1192622` passed CI run [47839238634](https://github.com/Petrit-Halabaku/signal/actions/runs/47839238634). The refresh documentation commit `17e9fca` passed CI run [47844988703](https://github.com/Petrit-Halabaku/signal/actions/runs/47844988703): 541 unit, 50 integration and 14 Chromium tests, all 12 migrations on a fresh disposable database, a fresh build before Chromium, clean advisors and all 22 job steps, with no failures, skips or retries. It resolved the Prettier failure of the intermediate commit `ce66a7b`.
+- **Baseline.** Commit `1192622` passed CI run [47839238634](https://github.com/Petrit-Halabaku/signal/actions/runs/47839238634). Later commits change documentation only. The latest verified one, `052ced8`, passed CI run [47850382799](https://github.com/Petrit-Halabaku/signal/actions/runs/47850382799): 541 unit, 50 integration and 14 Chromium tests, all 12 migrations on a fresh disposable database, a fresh build before Chromium, clean advisors and all 22 job steps, with no failures, skips or retries.
 - **P2-04.** Accepted under [D-33](DECISIONS.md#local-model-pilot-acceptance) as a bounded technical verification over synthetic data only.
-- **Repository.** Public by owner decision [D-34](DECISIONS.md#public-repository-delivery), which supersedes the private strategy. An anonymous, non-shallow clone of `17e9fca` with 22 commits and a local exposure review are recorded. [Public access verification](docs/DELIVERY.md#public-access-verification)
-- **Artifacts.** The owner provisionally accepted the refreshed write-up and recording in `.local/delivery/` as usable fallbacks, pending presentation improvements. The fixture-only versions in `.local/delivery/fallback-fixture-2026-12-06/` are unchanged.
+- **Repository.** Public by owner decision [D-34](DECISIONS.md#public-repository-delivery). Anonymous full-history cloning is verified. [Public access verification](docs/DELIVERY.md#public-access-verification)
+- **Final artifacts.** On December 7 the owner accepted `.local/delivery/SIGNAL-demo-final.mp4` (8,690,065 bytes, SHA-256 `5d96c068…ca81`) and `.local/delivery/SIGNAL-technical-write-up-final.pdf` (6,368 bytes, SHA-256 `e5610a1d…441f`) as final. Both are frozen. The final video supersedes the natural-voice version, and every earlier version and the fixture-only fallback are retained unchanged. [Submission package](docs/DELIVERY.md#submission-package)
 - **Owner decisions.** The remaining P2-08 steps are the owner's:
-  1. Define the presentation improvements and authorize the [artifact improvement checkpoint](docs/DELIVERY.md#artifact-improvement-checkpoint), then give final artifact acceptance.
+  1. Authorize and run the [final rehearsal](docs/DELIVERY.md#final-rehearsal-plan) on the final commit.
   2. Confirm the recipient, the submission channel, and the PDF and MP4 delivery locations.
   3. Confirm the December 12 cutoff time and time zone, and whether Amanet expects a hosted application or local reproduction.
   4. Meet any separate identity or access requirement from Amanet.
-  5. Run the final rehearsal on the final commit, then authorize the submission.
+  5. Authorize the submission. External communication and submission are handled by the owner.
 
   Model mode needs `npm run pilot:runtime start` and the two `SIGNAL_DRAFT_*` variables. Rollback is unsetting them and running `npm run pilot:runtime stop`. [Path B](README.md#path-b--optional-local-model-mode)
 
-**P2-08 · Rehearse and package submission** remains open until final artifact acceptance, delivery logistics, the final rehearsal and submission authorization. L2-01 remains the next conditional backlog ticket, and its external prerequisites are outstanding. [Delivery access review](docs/DELIVERY.md#owner-delivery-access-review)
+**P2-08 · Rehearse and package submission** remains open until the final rehearsal with its required checks, delivery logistics and submission authorization. L2-01 remains the next conditional backlog ticket, and its external prerequisites are outstanding. [Delivery access review](docs/DELIVERY.md#owner-delivery-access-review)
 
 Codex is unavailable until December 11, 2026. Claude Code continues as the implementation agent under the owner's handoff authorization. The final P2-08 preparation commit `c73050a` passed CI run [47678422395](https://github.com/Petrit-Halabaku/signal/actions/runs/47678422395). [Handoff reconciliation](docs/AI-DEVELOPMENT-LOG.md#december-6-2026--claude-code-handoff-reconciliation)

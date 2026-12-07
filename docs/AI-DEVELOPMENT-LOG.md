@@ -994,4 +994,83 @@ Claude Code ran the checks and drafted these records. The README told reviewers 
 
 ### Git checkpoint
 
-On `main` with parent `17e9fca`. The checkpoint is the commit containing this entry, and its CI run is verified after the push.
+On `main` with parent `17e9fca`. The checkpoint is `052ced8622cfad86efec18c885582c6a918de0f3`, pushed by the owner. It passed CI run [47850382799](https://github.com/Petrit-Halabaku/signal/actions/runs/47850382799) with all 22 job steps, 541 unit, 50 integration and 14 Chromium tests, 12 migrations on a fresh disposable database, a fresh build before Chromium and clean advisors, with no failures, skips or retries.
+
+## P2-08 final artifact refinement
+
+On December 7, 2026 the owner asked for a more natural narration and a better-presented write-up. The owner chose Siri Voice 4 from three local samples, authorized regenerating the narration, then watched and listened to the complete natural-voice video and accepted it as the final submission video. The owner then authorized refining the write-up into a new candidate file. No application code, test, dependency, migration, policy, model inference, visibility or access setting changed. Nothing was uploaded, sent or submitted.
+
+### Artifacts
+
+| Artifact                                                              |               Bytes | SHA-256                                                            | State                                     |
+| --------------------------------------------------------------------- | ------------------: | ------------------------------------------------------------------ | ----------------------------------------- |
+| `.local/delivery/SIGNAL-demo-natural-voice.mp4`                       |           8,728,911 | `c75e1a2dacacc1118833cefeedc3221b07076ad46a10fd15e8cc27be7f0083a2` | Accepted by the owner as the final video. |
+| `.local/delivery/SIGNAL-technical-write-up-final.pdf`                 |               6,368 | `e5610a1d5561ac368ad3b4cd5c2ee893f2d89ba513380fc7942f4bae8a7a441f` | Candidate, awaiting owner acceptance.     |
+| `.local/delivery/SIGNAL-demo.mp4` and `SIGNAL-technical-write-up.pdf` | 7,168,418 and 4,763 | `9fca1e85…2dce` and `014c669e…e597`                                | Unchanged, retained.                      |
+
+### Checks
+
+| Check               | Observed result                                                                                                                                                                                         |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Voice samples       | Daniel, Aman and Siri Voice 4 were rendered locally. No enhanced or premium male English voice was installed, and none was installed.                                                                   |
+| Video stream        | Copied without re-encoding. All 7,377 frames match the first 4:55 of the previous recording.                                                                                                            |
+| Decode and playback | No decode errors. Playwright's Chromium and Google Chrome played the file, including after a seek.                                                                                                      |
+| Captions and timing | 66 captions read back unchanged. Each sentence's speech begins within 0.08 s of its caption. Speech runs from 0.8 s to 292.9 s.                                                                         |
+| Audio level         | −16.4 LUFS integrated, −1.0 dBFS peak, fixed gain with a peak limiter, no music.                                                                                                                        |
+| Write-up page       | One A4 page (595.28 × 841.89 pt), author Petrit Halabaku, 812 extracted words, all required topics and figures present in the extracted text. The rendered page was inspected for clipping and overlap. |
+| Write-up claims     | Figures were checked against this log and D-32 to D-34. `git diff --name-only 1192622 052ced8` lists only Markdown files, which supports the statement that later commits change documentation only.    |
+
+### AI contributions and corrections
+
+Claude Code wrote the conversational narration, the synthesis, placement and encoding scripts, the write-up layout and copy, and these records. The owner listened to the video; Claude Code did not.
+
+- **Ignored speaking rate.** Neither Aman nor Siri Voice 4 followed the requested rate consistently, so timing was controlled with inserted pauses instead.
+- **Lost leading silence.** The first encode played every sentence about 0.8 s before its caption, because the audio mixer started at the first clip. A silent base track fixed it, and the offset check above confirms it.
+- **Compression fallback.** One-pass loudness normalization would have compressed the speech dynamically. A fixed gain with a peak limiter replaced it.
+- **Overflow.** The first write-up layout overflowed by up to 85 pt. The copy was tightened instead of shrinking the type.
+
+### Changed files
+
+`HANDOFF.md`, `TASKS.md`, and in `docs/`: `DELIVERY.md`, `REQUIREMENTS.md` and this log. Ignored local files: the two new artifacts, the local inventory, and the scripts in `.local/p208-work/` (`make-narration-natural.py`, `encode-demo-natural.py`, `render-write-up-final.py`).
+
+### Git checkpoint
+
+On `main` with parent `052ced8`. This entry is committed together with the final artifact acceptance entry below.
+
+## P2-08 final artifact acceptance and freeze
+
+On December 7, 2026 the owner asked for one targeted correction to the accepted natural-voice video: replace the opening “Hi, I'm Petrit, and this is SIGNAL.” with “This is SIGNAL.” in the same Siri Voice 4. After reviewing the result and the refined write-up, the owner accepted both as the final submission artifacts and froze them. No application code, test, dependency, migration, policy, model inference, visibility or access setting changed. Nothing was uploaded, sent or submitted.
+
+### Final artifacts
+
+| Artifact                                              |     Bytes | SHA-256                                                            |
+| ----------------------------------------------------- | --------: | ------------------------------------------------------------------ |
+| `.local/delivery/SIGNAL-demo-final.mp4`               | 8,690,065 | `5d96c06871280cfa67c136eec5ec681a85def86a093e876063f18dfe80c1ca81` |
+| `.local/delivery/SIGNAL-technical-write-up-final.pdf` |     6,368 | `e5610a1d5561ac368ad3b4cd5c2ee893f2d89ba513380fc7942f4bae8a7a441f` |
+
+Recomputed before this record, both match the owner's acceptance. The superseded natural-voice video (`c75e1a2d…83a2`), the previous recording (`9fca1e85…2dce`), the previous write-up (`014c669e…e597`) and all five files in the fixture-only fallback also match their recorded hashes.
+
+### Checks
+
+| Check                      | Observed result                                                                                                                                                                            |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Opening correction         | Only the first sentence was synthesized again, at 1.7 s. The second sentence keeps its 3.79 s start.                                                                                       |
+| Unchanged content          | All 7,377 video frames match the natural-voice version. The narration mix is bit-identical from 3.4 s to the end, and the same 3.54 dB gain was applied. Captions 2–66 are byte-identical. |
+| Decode, playback and level | No decode errors, Chromium and Chrome playback with a seek, −16.4 LUFS and a −1.0 dBFS peak, 295.08 s.                                                                                     |
+| Caption sync               | The new opening speech begins within 0.05 s of its caption, and the second sentence within 0.01 s.                                                                                         |
+
+### Rehearsal preparation
+
+The [final rehearsal plan](DELIVERY.md#final-rehearsal-plan) covers the P2-08 acceptance walkthrough on the local model baseline, with the `durationLabel` change as the live edit. It was prepared without starting the application, the runtime or the rehearsal. `durationLabel` still formats 90 seconds with `Intl.NumberFormat` minutes in `src/app/_components/run-display.tsx`, so the December 6 change remains valid.
+
+### AI contributions and corrections
+
+Claude Code made the correction, the checks and these records; the owner listened to the result. Ending the new short line where the old one ended would have left 2.6 s of opening silence, so it starts at 1.7 s instead, with a 1.3 s pause before the unchanged second sentence. A first byte comparison started at 3.0 s, inside the old opening line, and reported a difference; restarting it at 3.4 s, after that line ends, confirmed the rest is identical.
+
+### Changed files
+
+`HANDOFF.md`, `TASKS.md`, and in `docs/`: `DELIVERY.md`, `REQUIREMENTS.md` and this log. Ignored local files: `SIGNAL-demo-final.mp4`, the local inventory, and `make-narration-final.py`, `encode-demo-final.py` and `check-playback-final.mjs` in `.local/p208-work/`.
+
+### Git checkpoint
+
+On `main` with parent `052ced8`, together with the uncommitted final artifact refinement entry above. The checkpoint is the commit containing this entry, and its CI run is verified after the push.
