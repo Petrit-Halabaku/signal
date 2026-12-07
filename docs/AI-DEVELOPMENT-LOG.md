@@ -788,3 +788,18 @@ Claude Code implemented the adapter, migration, labels, tests, harnesses and the
 ### Git checkpoint
 
 The work is on `main` with parent `f6c8b19`. The checkpoint is the commit containing this entry, and its CI run is verified after the push.
+
+### December 7, 2026 · Pilot CI verification
+
+The owner pushed the pilot checkpoint `2c49f5b43a2d97a82f614ba4d051f7d530b7fc2a`. Claude Code then checked the remote state and the CI run. It changed no code, migration, test or artifact.
+
+- **Repository.** `git status --short --branch` reported a clean `main` with no divergence from `origin/main`, and `git rev-parse HEAD origin/main` returned `2c49f5b` for both.
+- **CI.** Push run [47796680931](https://github.com/Petrit-Halabaku/signal/actions/runs/47796680931) on `2c49f5b` completed successfully. `gh run watch 47796680931 --exit-status` exited 0, and `gh run view` reported all 18 workflow steps and all 22 job steps as successful. The log from `gh run view 47796680931 --log` shows:
+  - 541 unit tests in 11 files and 50 database integration tests in 4 files, all passed;
+  - all 12 migrations, including the D-32 identity migration, applied to a fresh disposable stack;
+  - zero advisor issues;
+  - a production build with no build cache, finished at 10:07:52 UTC, before the Chromium tests started at 10:08:27 UTC;
+  - 14 Chromium tests passed, including both local model tests and the disabled-generation test.
+- **Scope.** A log search found no skipped, failed, flaky or retried cases. The run downloaded no model weights and started no llama.cpp runtime. The model-mode Chromium test answered from its loopback stub, so no inference ran.
+
+P2-04 still waits on the owner's confirmation of the evaluation bar and review of the pending pilot draft. This records-only follow-up changes `HANDOFF.md`, `TASKS.md` and this log.

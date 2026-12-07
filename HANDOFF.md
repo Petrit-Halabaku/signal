@@ -40,14 +40,18 @@ Search `life insurance` and assess the term-comparison, class-project and vulner
 
 ## Next implementation action
 
-**The P2-04 local model pilot** is complete locally, and no further canonical ticket was started.
+**The P2-04 local model pilot** is complete and its commit passed CI. No further canonical ticket was started.
 
 - **L6 follow-up.** Commit `f6c8b19` passed CI run [47779446621](https://github.com/Petrit-Halabaku/signal/actions/runs/47779446621), which covered:
   - 497 unit, 47 integration and 12 Chromium tests, with no failures or skips;
   - all 11 migrations replayed on a fresh disposable database;
   - a fresh production build before Chromium;
   - clean advisors.
-- **Pilot results.** The pilot is recorded in [D-32](DECISIONS.md#local-model-pilot-decision) and the [pilot results](docs/AI-PROCESSING.md#local-model-pilot). Local verification passed 541 unit, 50 integration and 14 Chromium tests against a fresh build, with clean advisors. The commit containing this entry is pending its CI run.
+- **Pilot results.** The pilot is recorded in [D-32](DECISIONS.md#local-model-pilot-decision) and the [pilot results](docs/AI-PROCESSING.md#local-model-pilot). Commit `2c49f5b` passed CI run [47796680931](https://github.com/Petrit-Halabaku/signal/actions/runs/47796680931) without model weights or a runtime. The run covered:
+  - 541 unit, 50 integration and 14 Chromium tests, with no failures or skips;
+  - all 12 migrations replayed on a fresh disposable database;
+  - a fresh production build before Chromium;
+  - clean advisors.
 - **Owner decisions.** The next actions are the owner's:
   1. Confirm or replace the suggested evaluation bar.
   2. Review the pending pilot draft. Sign in with `.local/pilot/operator.env` while the server runs in model or fixture mode.
