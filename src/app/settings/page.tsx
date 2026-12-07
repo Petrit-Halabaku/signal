@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { getSettings } from "../../features/operations";
-import { draftGeneration } from "../../server/ai/draft-engine";
+import { generationMode } from "../../server/ai/draft-engine";
+import { localModelId } from "../../server/ai/local-model";
 import { requireOperator } from "../../server/auth/session";
 import { probeReadiness } from "../../server/persistence/readiness";
 import { Unavailable } from "../_components/feedback";
@@ -20,8 +21,10 @@ const providerLabels = {
 
 const generationStates = {
   configured: "Configured · Fixture mode",
+  model: "Configured · Approved local model",
+  model_unavailable: "Unavailable · Local model runtime is not running",
   disabled: "Disabled · Approval required",
-  unavailable: "Unavailable · Fixture mode",
+  unavailable: "Unavailable · Local storage",
 };
 
 const sourceStates = {
@@ -53,10 +56,10 @@ export default async function SettingsPage() {
 }
 
 async function SettingsContent() {
-  const settings = await getSettings(
-    probeReadiness,
-    draftGeneration(process.env).status,
-  );
+  const settings = await getSettings(probeReadiness, await generationMode());
+  const local =
+    settings.draftGeneration === "model" ||
+    settings.draftGeneration === "model_unavailable";
   return (
     <>
       <section
@@ -83,7 +86,17 @@ async function SettingsContent() {
           Draft generation
         </h2>
         <p>{generationStates[settings.draftGeneration]}</p>
+        {local && (
+          <p className="text-sm text-muted">
+            Model {localModelId} runs on this computer at 127.0.0.1 with
+            synthetic data only. Every revision needs human review.
+          </p>
+        )}
         <p className="text-sm text-muted">External model access is disabled.</p>
+        <p className="text-sm text-muted">
+          SIGNAL has no send action. Approval records a decision about wording
+          only.
+        </p>
         {settings.draftGeneration === "unavailable" && (
           <p role="status" className="text-muted">
             Local storage is unavailable. Try again shortly.

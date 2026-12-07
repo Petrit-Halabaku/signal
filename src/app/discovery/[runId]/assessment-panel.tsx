@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import Link from "next/link";
 import type { Assessment } from "../../../domain/assessment";
 import type { Conversation } from "../../../domain/discovery";
+import type { GenerationMode } from "../../../server/ai/draft-engine";
 import type { getSourceDraft } from "../../../server/persistence/draft";
 import { assessmentReasonLabels } from "../../_components/assessment-reason-labels";
 import { AssessmentForm } from "./assessment-form";
@@ -19,11 +20,13 @@ export function AssessmentPanel({
   assessment,
   runId,
   linkedDraft,
+  generation,
 }: {
   item: Conversation;
   assessment: Assessment | null;
   runId: string;
   linkedDraft: Awaited<ReturnType<typeof getSourceDraft>>;
+  generation: GenerationMode;
 }) {
   return (
     <section
@@ -84,6 +87,7 @@ export function AssessmentPanel({
                 assessmentId={assessment.id}
                 sourceVersion={assessment.sourceVersion}
                 operationKey={randomUUID()}
+                mode={generation}
               />
             ))}
         </>

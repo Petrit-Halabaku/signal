@@ -1065,7 +1065,7 @@ describe("L6 configuration and activation gate", () => {
       expect(read(file), file).not.toMatch(/fixture-draft|draftFixture/);
     }
     expect(read("src/app/settings/page.tsx")).toMatch(
-      /getSettings\(\s*probeReadiness,\s*draftGeneration\(process\.env\)\.status,?\s*\)/,
+      /getSettings\(\s*probeReadiness,\s*await generationMode\(\),?\s*\)/,
     );
   });
 
@@ -1145,7 +1145,7 @@ describe("L6 configuration and activation gate", () => {
     expect(review.record).not.toHaveBeenCalled();
   });
 
-  it("keeps network clients, AI SDKs and the mock out of application code", () => {
+  it("confines the AI SDK and the loopback transport to the approved local adapter", () => {
     const root = new URL("../../", import.meta.url);
     const sources = readdirSync(new URL("src/", root), { recursive: true })
       .map(String)
@@ -1160,11 +1160,31 @@ describe("L6 configuration and activation gate", () => {
       "server/ai/draft-engine.ts",
       "server/ai/fixture-assessment.ts",
       "server/ai/fixture-draft.ts",
+      "server/ai/local-model.ts",
     ]);
-    for (const [, text] of ai)
-      expect(text).not.toMatch(
-        /\bfetch\s*\(|["']node:(?:http|https|net|tls|dgram)["']|from\s+["'](?:ai|openai|ollama|@ai-sdk\/[^"']+|@anthropic-ai\/[^"']+)["']/,
-      );
+    const network =
+      /["']node:(?:http|https|net|tls|dgram)["']|from\s+["'](?:ai|openai|ollama|@ai-sdk\/[^"']+|@anthropic-ai\/[^"']+)["']/;
+    for (const [file, text] of sources) {
+      // No global fetch in the AI boundary, and only the local adapter may
+      // import the AI SDK or open a socket.
+      if (file.startsWith("server/ai/"))
+        expect(text, file).not.toMatch(/\bfetch\s*\(/);
+      if (file === "server/ai/local-model.ts") continue;
+      expect(text, file).not.toMatch(network);
+    }
+    const [, adapter] = sources.find(
+      ([file]) => file === "server/ai/local-model.ts",
+    )!;
+    expect(
+      [...adapter.matchAll(/from\s+["']([^"']+)["']/g)].map(([, name]) => name),
+    ).toEqual([
+      "node:http",
+      "@ai-sdk/openai-compatible",
+      "ai",
+      "zod",
+      "../../domain/draft",
+    ]);
+    expect(adapter).not.toMatch(/process\.env|gateway|createGateway/);
     for (const [file, text] of sources) {
       expect(text, file).not.toMatch(
         /mock-draft-adapter|test-mock-model|tests\//,
@@ -1183,6 +1203,8 @@ describe("L6 configuration and activation gate", () => {
           name,
         ),
       ),
-    ).toEqual([]);
+    ).toEqual(["@ai-sdk/openai-compatible", "ai"]);
+    expect(manifest.dependencies.ai).toBe("7.1.1");
+    expect(manifest.dependencies["@ai-sdk/openai-compatible"]).toBe("3.0.100");
   });
 });

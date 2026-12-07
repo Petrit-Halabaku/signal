@@ -10,6 +10,7 @@ import {
   reviewDraft,
   type ReviewStore,
 } from "../../src/features/review/review-draft";
+import { provenanceLabel } from "../../src/app/review/labels";
 import { assessmentProbes } from "../fixtures/draft-policy-corpus";
 import { fixtureIdentityAdapter } from "../fixtures/mock-draft-adapter";
 
@@ -299,4 +300,20 @@ describe("M1 draft-policy-v2 review", () => {
     expect(store.getTarget).not.toHaveBeenCalled();
     expect(store.record).not.toHaveBeenCalled();
   });
+});
+
+describe("D-32 review provenance labels", () => {
+  it.each([
+    ["generated", "fixture", "Fixture draft"],
+    ["regenerated", "fixture", "Regenerated fixture draft"],
+    ["generated", "model", "Local model draft"],
+    ["regenerated", "model", "Regenerated local model draft"],
+    ["operator_edit", null, "Operator edit · Synthetic Data"],
+    ["generated", null, "Generated draft · Provenance unavailable"],
+  ] as const)(
+    "labels a %s revision from engine %s",
+    (origin, engine, label) => {
+      expect(provenanceLabel({ origin, engine })).toBe(label);
+    },
+  );
 });

@@ -31,6 +31,9 @@ const baseURL = `http://127.0.0.1:${port}`;
 // A second server from the same build with a model engine configured but not
 // approved. It shows the disabled state; no model or endpoint exists.
 const disabledModelPort = 3101;
+// A third server configured for the approved local model (D-32). No runtime
+// or weights exist in CI, so it exercises the unavailable-runtime state.
+const localModelPort = 3102;
 
 export default defineConfig({
   testDir: "./tests/e2e",
@@ -57,6 +60,16 @@ export default defineConfig({
       env: {
         SIGNAL_DRAFT_ENGINE: "model",
         SIGNAL_DRAFT_MODEL: "unapproved-local-model",
+      },
+    },
+    {
+      command: `npm run start -- --hostname 127.0.0.1 --port ${localModelPort}`,
+      url: `http://127.0.0.1:${localModelPort}`,
+      reuseExistingServer: false,
+      timeout: 30_000,
+      env: {
+        SIGNAL_DRAFT_ENGINE: "model",
+        SIGNAL_DRAFT_MODEL: "granite-4.2-3b-q4-k-m",
       },
     },
   ],

@@ -53,7 +53,17 @@ test("shows the disabled model state in Settings and refuses generation without 
       .getByRole("region", { name: "Eligibility assessment" });
     await panel.getByRole("button", { name: "Assess conversation" }).click();
     await expect(panel.getByText("Eligible", { exact: true })).toBeVisible();
-    await panel.getByRole("button", { name: "Generate fixture draft" }).click();
+    const generate = panel.getByRole("button", { name: "Generate draft" });
+    await expect(generate).toBeDisabled();
+    await expect(generate).toHaveAccessibleDescription(
+      "Draft generation is disabled. A model needs owner approval before it can run.",
+    );
+    await expect(panel.getByText(/fixture draft/i)).toHaveCount(0);
+    // Submitting the form around the disabled button still reaches only the
+    // server gate, which refuses before any read or reservation.
+    await generate.evaluate((button) =>
+      (button as HTMLButtonElement).form?.requestSubmit(),
+    );
     await expect(
       panel.getByText("Draft generation is unavailable."),
     ).toBeVisible();

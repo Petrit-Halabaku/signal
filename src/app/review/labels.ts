@@ -8,11 +8,20 @@ export const stateLabels: Record<Draft["state"], string> = {
   withdrawn: "Withdrawn",
 };
 
-export const originLabels: Record<Draft["origin"], string> = {
-  generated: "Fixture draft",
-  regenerated: "Regenerated fixture draft",
-  operator_edit: "Operator edit · Synthetic Data",
-};
+// Each revision is labeled by the engine stored with it, never by the
+// current configuration, so fixture and local model history stay distinct.
+export function provenanceLabel({
+  origin,
+  engine,
+}: Pick<Draft, "origin" | "engine">) {
+  if (origin === "operator_edit") return "Operator edit · Synthetic Data";
+  const regenerated = origin === "regenerated";
+  if (engine === "fixture")
+    return regenerated ? "Regenerated fixture draft" : "Fixture draft";
+  if (engine === "model")
+    return regenerated ? "Regenerated local model draft" : "Local model draft";
+  return "Generated draft · Provenance unavailable";
+}
 
 export const reasonLabels: Record<
   NonNullable<ReviewDecision["reason"]>,

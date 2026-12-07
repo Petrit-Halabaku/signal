@@ -9,6 +9,10 @@ import {
   pageResults,
   parseResultOptions,
 } from "../../../features/discovery/read-options";
+import {
+  generationMode,
+  type GenerationMode,
+} from "../../../server/ai/draft-engine";
 import { requireOperator } from "../../../server/auth/session";
 import { getRun, listMemberships } from "../../../server/persistence/discovery";
 import { getSourceDraft } from "../../../server/persistence/draft";
@@ -31,12 +35,14 @@ function SourceDetail({
   assessment,
   runId,
   linkedDraft,
+  generation,
 }: {
   item: Conversation;
   closeHref: string;
   assessment: Assessment | null;
   runId: string;
   linkedDraft: Awaited<ReturnType<typeof getSourceDraft>>;
+  generation: GenerationMode;
 }) {
   return (
     <section
@@ -79,6 +85,7 @@ function SourceDetail({
         assessment={assessment}
         runId={runId}
         linkedDraft={linkedDraft}
+        generation={generation}
       />
     </section>
   );
@@ -145,6 +152,9 @@ export default async function DiscoveryRunPage({
   if (options.conversation && !selected) notFound();
 
   let linkedDraft: Awaited<ReturnType<typeof getSourceDraft>> = null;
+  // Only an eligible source without a linked draft shows a generation action,
+  // so only then does model mode ask the loopback runtime for its state.
+  let generation: GenerationMode = "disabled";
   if (selected?.assessment?.eligibility === "eligible") {
     try {
       linkedDraft = await getSourceDraft(
@@ -160,6 +170,8 @@ export default async function DiscoveryRunPage({
         </Workspace>
       );
     }
+    if (!linkedDraft && selected.conversation.text)
+      generation = await generationMode();
   }
 
   const linkTo = (updates: Record<string, string>) => {
@@ -259,6 +271,7 @@ export default async function DiscoveryRunPage({
               assessment={selected.assessment}
               runId={runId}
               linkedDraft={linkedDraft}
+              generation={generation}
               closeHref={`${linkTo({})}#results-heading`}
             />
           </div>

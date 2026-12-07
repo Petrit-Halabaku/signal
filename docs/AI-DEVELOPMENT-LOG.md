@@ -642,7 +642,7 @@ The fresh-database replay of all 11 migrations runs in CI after the push.
 
 ### Pilot plan
 
-The [recommended pilot configuration](AI-PROCESSING.md#recommended-pilot-configuration) separates measured facts from estimates:
+The [recommended pilot configuration](AI-PROCESSING.md#local-model-pilot) separates measured facts from estimates:
 
 - **Measured:** the hardware, the absence of any installed runtime, and model metadata, licenses and file sizes read from the Hugging Face API.
 - **Estimated:** latency and memory.
@@ -674,3 +674,117 @@ Claude Code wrote the failing tests first, then the domain change, migration, Ch
 ### Git checkpoint
 
 The work is on `main` with parent `1cf8946`. The checkpoint is the commit containing this entry, and its CI run is verified after the push.
+
+## P2-04 local model pilot
+
+### December 7, 2026 · Prerequisite and authorization
+
+The L6 follow-up `f6c8b19` was on `main` and `origin/main` with a clean working tree. Its CI run [47779446621](https://github.com/Petrit-Halabaku/signal/actions/runs/47779446621) passed:
+
+- 497 unit and 47 integration tests;
+- all 11 migrations replayed on a fresh disposable stack;
+- clean advisors;
+- a production build with no cache, finished at 08:22:30 before Chromium started at 08:23:16;
+- 12 Chromium tests, with no failures or skips.
+
+The owner then authorized a bounded local model pilot for P2-04's real-model verification. The approved model is IBM Granite 4.2 3B `Q4_K_M` from IBM's GGUF repository, and the approved runtime is llama.cpp on `127.0.0.1:9931`. The pilot covers synthetic conversations only. It excludes live acquisition, real personal data, hosted or paid inference, external transmission, fallback models, outreach, deployment, L2-01, P2-09, P2-10 and external submission. No ticket ID was created, and the canonical P2-04 acceptance criteria are unchanged. [Decision D-32](../DECISIONS.md#local-model-pilot-decision)
+
+### Installation and provenance
+
+Only the official macOS arm64 release asset and the one model file were downloaded, into the ignored `.local/pilot/` directory. No installation script ran.
+
+- **Runtime.** The archive's SHA-256 matched the digest published for release `b12977`, and `gh attestation verify` confirmed its GitHub build provenance. Only `llama-server` and its ten libraries were extracted.
+- **Model.** The model's SHA-256 matched the digest in IBM's `model_signing` manifest, and the manifest's DSSE signature verified against the certificate's key. The certificate chain and the Rekor entry were not verified.
+- **Configuration.** Every server option was checked against the pinned binary's help output. `scripts/local-model-runtime.sh` pins all twelve SHA-256 values and checks them before each start. [Pinned values](AI-PROCESSING.md#pinned-model-runtime-and-adapter)
+
+### Implementation
+
+- **Adapter.** `src/server/ai/local-model.ts` uses AI SDK structured output with a per-request evidence enum, temperature 0, no retries or telemetry, and a loopback-only `node:http` transport. It rejects a reply from any other model.
+- **Gate and identity.** The gate in `draft-engine.ts` accepts only the exact model ID. `20261207_002_local_model_identity.sql` admits that one identity next to the fixture, applied with `npm run db:migrate`.
+- **Labels.** Settings, Discovery and Review now distinguish fixture mode, the approved local model, a stopped runtime and disabled generation. Revisions are labeled **Fixture draft** or **Local model draft**, and every disabled action explains itself.
+- **Tests.** New and changed tests include:
+  - `tests/unit/local-model.test.ts`, 37 tests, with no model;
+  - the D-32 integration block;
+  - `tests/e2e/local-model.spec.ts` on a third server, with a stopped runtime and then a loopback stub runtime;
+  - the updated disabled-state check.
+- **Pilot harnesses.** `tests/pilot/standalone.pilot.ts` and `tests/pilot/integrated.pilot.ts` run only through `npm run pilot:eval`, which CI never calls.
+
+### Results
+
+- **Standalone, labeled and outside application accounting.**
+  - All 60 bundled outputs were valid, with a p95 of 2.93 s.
+  - The 63 adversarial outputs gave 42 accepted, 18 policy-rejected and 3 abstentions. None of those sources is eligible in SIGNAL.
+  - Peak runtime RSS was 2.25–2.35 GB.
+  - A stalled runtime was aborted at 6.0 s.
+- **Integrated, through the production build, as one dedicated synthetic pilot operator.**
+  - Seven attempts ran in four runs: five genuine successes, one timeout at 6.16 s and one fixture success.
+  - The run demonstrated provenance, `evidence_refs`, exact-revision reopening, automated approval and rejection, source-change withdrawal and fixture rollback.
+  - All of it stayed on loopback, at zero spend, with no source or draft text in logs or audit.
+  - Evidence is in `.local/pilot/eval/integrated-2026-12-07T09-25-18-445Z/`.
+
+[Full results](AI-PROCESSING.md#local-model-pilot)
+
+The approval and the rejection were automated actions on synthetic data. The agent approved only wording it had read against the source in the standalone results. It rejected the definition reply as inaccurate because the reply garbles who receives the death benefit. One genuine draft is left pending for the owner's own review.
+
+### Checks
+
+| Check                                           | Result                                                                                                                                      |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| RED, integration                                | Five D-32 tests failed before the identity migration and passed after it.                                                                   |
+| `npm run db:migrate`                            | Applied `20261207_002_local_model_identity.sql` once. A later run applied nothing.                                                          |
+| `npm test`                                      | 541 passed in 11 files. None skipped.                                                                                                       |
+| `npm run test:integration`                      | 50 passed in 4 files. None skipped.                                                                                                         |
+| Typecheck, ESLint, Prettier, `git diff --check` | Passed.                                                                                                                                     |
+| Production build, then Chromium                 | The build finished at 10:28:27. Then 14 Chromium tests passed with the local runtime stopped, including both model-mode tests on port 3102. |
+| Advisors (`--fail-on warn`)                     | No issues.                                                                                                                                  |
+| `npm run pilot:eval -- integrated`              | Passed in 53.9 s against a build newer than every tracked source file.                                                                      |
+| PDF and MP4 hashes                              | Both match their recorded values. Neither file was regenerated.                                                                             |
+
+CI replays all twelve migrations on a fresh database after the push. It needs neither weights nor a runtime.
+
+### AI contributions and corrections
+
+Claude Code implemented the adapter, migration, labels, tests, harnesses and these records under the owner's authorization. The corrections were:
+
+- **Unreadable schema.** With only the `draft-v1` text, the model abstained on every request. The runtime enforces the JSON schema as a grammar that the model never reads. Appending the schema to the system message fixed it, and D-32 records the change.
+- **Undetected telemetry mutation.** Removing the telemetry setting did not fail any test. A tracing-channel test now catches it.
+- **Wrong premise for a test.** A test written to expose an assessment-specific error message on drafts failed for the wrong reason, because the draft path already has its own message. The test was kept as a pin on that existing message.
+- **Fault-injection assumption.** The plan was to inject truncated output by lowering the runtime's `--n-predict`. An empirical check showed that a request's `max_tokens` overrides it, and the runtime pads a smaller context up to 512 tokens. Both knobs were removed again, and the invalid and unsafe paths are covered by the CI stub runtime instead.
+- **Run plan.** The first integrated plan assumed that each run offers a fresh draft slot. Reading the Discovery gating code showed that drafts are keyed by source version. The plan was re-sequenced before any limited attempt was spent.
+- **Denied command.** A combined command that counted variable lines in `.env.local` was denied by the permission controls. That check was dropped, because the harness sets both draft variables explicitly.
+
+### Changed files
+
+- **Application.**
+  - `src/server/ai/local-model.ts`, new.
+  - `src/server/ai/draft-engine.ts`.
+  - `src/features/operations.ts`.
+  - `src/app/settings/page.tsx`.
+  - `src/app/discovery/[runId]/{page,assessment-panel,draft-form}.tsx`.
+  - `src/app/review/{page.tsx,draft-controls.tsx,labels.ts}`.
+- **Database.** `supabase/migrations/20261207_002_local_model_identity.sql`.
+- **Runtime and packages.**
+  - `scripts/local-model-runtime.sh`.
+  - `package.json` and `package-lock.json`, which add `ai` 7.1.1 and `@ai-sdk/openai-compatible` 3.0.100 and the pilot scripts.
+  - `vitest.pilot.config.ts`.
+- **Tests.**
+  - `tests/unit/{local-model,draft-engine,operations,review}.test.ts`.
+  - `tests/integration/draft.test.ts`.
+  - `tests/e2e/{local-model,disabled-generation}.spec.ts`.
+  - `playwright.config.ts`.
+  - `tests/fixtures/pilot-corpus.ts`.
+  - `tests/pilot/{standalone,integrated}.pilot.ts`.
+- **Records.**
+  - `DECISIONS.md`, `HANDOFF.md`, `TASKS.md` and `README.md`.
+  - In `docs/`: `AI-DEVELOPMENT-LOG.md`, `AI-PROCESSING.md`, `DATABASE.md`, `DELIVERY.md`, `DEPLOYMENT.md`, `REQUIREMENTS.md` and `TESTING.md`.
+
+### Residual limits
+
+- **Evaluation bar.** The owner has not confirmed it. The recorded bar is only suggested.
+- **Human review.** It stays mandatory. The model makes factual errors, and `draft-policy-v2` has no language check.
+- **Regeneration.** At temperature 0, regeneration repeats the same wording.
+- **Out of scope.** R-09 and R-12 remain unmet. L2-01, P2-09 and P2-10 were not started. P2-08 delivery access stays open, and the PDF and MP4 still describe fixture mode only.
+
+### Git checkpoint
+
+The work is on `main` with parent `f6c8b19`. The checkpoint is the commit containing this entry, and its CI run is verified after the push.
