@@ -62,6 +62,7 @@ function setup() {
         parentId: null,
         validationVersion: "draft-policy-v1",
         engine: "fixture",
+        evidenceRefs: output.evidenceRefs,
         updatedAt: "2026-12-05T15:00:00Z",
       };
       return { draft };
@@ -93,7 +94,10 @@ describe("P2-04 fixture draft workflow", () => {
       expect(deps.store.finish).toHaveBeenCalledExactlyOnceWith({
         ownerId: actor.id,
         executionId,
-        output: { text: expect.stringContaining(question.slice(41, -1)) },
+        output: {
+          text: expect.stringContaining(question.slice(41, -1)),
+          evidenceRefs: [0],
+        },
       });
       expect(network).not.toHaveBeenCalled();
     } finally {

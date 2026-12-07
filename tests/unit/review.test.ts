@@ -46,6 +46,7 @@ const draft: Draft = {
   parentId: randomUUID(),
   validationVersion: draftPolicyVersion,
   engine: null,
+  evidenceRefs: null,
   updatedAt: "2026-12-05T15:00:00Z",
 };
 const target = { draft, source, assessment };

@@ -113,8 +113,20 @@ export type Draft = {
   validationVersion: (typeof draftPolicyVersions)[number];
   // Trusted engine of a generated or regenerated revision. Operator edits have none.
   engine: (typeof draftEngines)[number] | null;
+  // Positions, in the assessment's evidence list, of the quotes a generated or
+  // regenerated revision cited, in citation order. Operator edits have none.
+  // Null on revisions saved before references were recorded.
+  evidenceRefs: number[] | null;
   updatedAt: string;
 };
+
+// One to three unique positions in an assessment's evidence list, which holds
+// at most three ranges. The references hold no source text.
+export const evidenceRefs = z
+  .array(z.number().int().min(0).max(2))
+  .min(1)
+  .max(3)
+  .refine((refs) => new Set(refs).size === refs.length);
 
 export type ReviewTarget = {
   draft: Draft;
@@ -200,10 +212,25 @@ function matchesFixtureReply(text: string, evidenceQuotes: string[]) {
   return evidenceQuotes.some((quote) => fixtureDraftReply(quote) === text);
 }
 
+// The verified quotes a saved revision cited, resolved against the current
+// evidence of its own source version. Null when any reference fails to resolve.
+function citedEvidence(refs: unknown, context: DraftContext) {
+  const parsed = evidenceRefs.safeParse(refs);
+  if (
+    !parsed.success ||
+    parsed.data.some((ref) => ref >= context.evidenceQuotes.length)
+  )
+    return null;
+  return parsed.data.map((ref) => context.evidenceQuotes[ref]);
+}
+
 // Approval follows how the saved revision was produced. Every origin needs
-// the current policy and verified source evidence. Fixture output must still
-// be an exact fixture reply. Operator edits are judged on the policy alone,
-// whatever engine produced their parent. Unknown provenance fails closed.
+// the current policy and verified source evidence. A model revision must
+// carry references that resolve to the verified evidence of its source
+// version. Fixture output must still be an exact fixture reply to the evidence
+// it cited; a fixture revision saved before references keeps the earlier
+// rule. Operator edits are judged on the policy alone, whatever engine
+// produced their parent. Unknown provenance fails closed.
 export function canApproveWording(draft: Draft, context: DraftContext) {
   if (
     draft.text === null ||
@@ -211,10 +238,18 @@ export function canApproveWording(draft: Draft, context: DraftContext) {
     context.evidenceQuotes.length === 0
   )
     return false;
-  if (draft.origin === "operator_edit") return draft.engine === null;
-  if (draft.engine === "fixture")
-    return matchesFixtureReply(draft.text, context.evidenceQuotes);
-  return draft.engine === "model";
+  if (draft.origin === "operator_edit")
+    return draft.engine === null && draft.evidenceRefs === null;
+  if (draft.engine === "fixture") {
+    if (draft.evidenceRefs === null)
+      return matchesFixtureReply(draft.text, context.evidenceQuotes);
+    const cited = citedEvidence(draft.evidenceRefs, context);
+    return cited !== null && matchesFixtureReply(draft.text, cited);
+  }
+  return (
+    draft.engine === "model" &&
+    citedEvidence(draft.evidenceRefs, context) !== null
+  );
 }
 
 export function reviewContext(
@@ -242,11 +277,13 @@ export function reviewContext(
 }
 
 export type ValidatedDraft =
-  { text: string } | { code: "INVALID_OUTPUT" | "UNSAFE_DRAFT" | "AI_FAILED" };
+  | { text: string; evidenceRefs: number[] }
+  | { code: "INVALID_OUTPUT" | "UNSAFE_DRAFT" | "AI_FAILED" };
 
 // Shared validation for every engine: strict structure, draft or abstain,
 // one to three unique quotes that exactly match verified source evidence, and
 // the current policy. Only fixture output must also equal a fixture reply.
+// A valid result names the cited evidence by position, never by its text.
 export function validateDraft(
   context: DraftContext,
   { output, ...identity }: DraftAttempt,
@@ -270,5 +307,10 @@ export function validateDraft(
   )
     return { code: "UNSAFE_DRAFT" };
 
-  return { text };
+  return {
+    text,
+    evidenceRefs: evidenceQuotes.map((quote) =>
+      context.evidenceQuotes.indexOf(quote),
+    ),
+  };
 }

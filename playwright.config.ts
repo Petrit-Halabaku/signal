@@ -28,6 +28,9 @@ if (process.env.SIGNAL_REQUIRE_LOCAL_FIXTURES === "1") {
 
 const port = 3100;
 const baseURL = `http://127.0.0.1:${port}`;
+// A second server from the same build with a model engine configured but not
+// approved. It shows the disabled state; no model or endpoint exists.
+const disabledModelPort = 3101;
 
 export default defineConfig({
   testDir: "./tests/e2e",
@@ -38,10 +41,23 @@ export default defineConfig({
     trace: "retain-on-failure",
   },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
-  webServer: {
-    command: `npm run start -- --hostname 127.0.0.1 --port ${port}`,
-    url: baseURL,
-    reuseExistingServer: false,
-    timeout: 30_000,
-  },
+  webServer: [
+    {
+      command: `npm run start -- --hostname 127.0.0.1 --port ${port}`,
+      url: baseURL,
+      reuseExistingServer: false,
+      timeout: 30_000,
+      env: { SIGNAL_DRAFT_ENGINE: "fixture", SIGNAL_DRAFT_MODEL: "" },
+    },
+    {
+      command: `npm run start -- --hostname 127.0.0.1 --port ${disabledModelPort}`,
+      url: `http://127.0.0.1:${disabledModelPort}`,
+      reuseExistingServer: false,
+      timeout: 30_000,
+      env: {
+        SIGNAL_DRAFT_ENGINE: "model",
+        SIGNAL_DRAFT_MODEL: "unapproved-local-model",
+      },
+    },
+  ],
 });

@@ -370,6 +370,7 @@ export type Database = {
           conversation_id: string;
           created_at: string;
           engine: string | null;
+          evidence_refs: number[] | null;
           id: string;
           origin: string;
           owner_id: string;
@@ -388,6 +389,7 @@ export type Database = {
           conversation_id: string;
           created_at?: string;
           engine?: string | null;
+          evidence_refs?: number[] | null;
           id?: string;
           origin?: string;
           owner_id: string;
@@ -405,6 +407,7 @@ export type Database = {
           conversation_id?: string;
           created_at?: string;
           engine?: string | null;
+          evidence_refs?: number[] | null;
           id?: string;
           origin?: string;
           owner_id?: string;
@@ -576,6 +579,7 @@ export type Database = {
         Args: {
           p_body?: string;
           p_error_code?: string;
+          p_evidence_refs?: number[];
           p_execution_id: string;
           p_owner_id: string;
         };

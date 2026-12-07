@@ -7,6 +7,7 @@ import {
   draftOrigins,
   draftPolicyVersions,
   draftStates,
+  evidenceRefs,
   reviewOutcomes,
   reviewReasons,
   type Draft,
@@ -32,7 +33,7 @@ import type { Database, Tables } from "./database.types";
 
 type Client = SupabaseClient<Database>;
 const draftColumns =
-  "id, conversation_id, assessment_id, source_version, revision, state, body, origin, engine, parent_id, validation_version, state_changed_at";
+  "id, conversation_id, assessment_id, source_version, revision, state, body, origin, engine, evidence_refs, parent_id, validation_version, state_changed_at";
 const decisionColumns = "id, draft_id, outcome, reason_code, created_at";
 
 type DraftRow = Pick<
@@ -46,6 +47,7 @@ type DraftRow = Pick<
   | "body"
   | "origin"
   | "engine"
+  | "evidence_refs"
   | "parent_id"
   | "validation_version"
   | "state_changed_at"
@@ -60,6 +62,8 @@ function readDraft(row: DraftRow): Draft {
   // Provenance is read as stored. An unknown engine stops the read.
   const engine = z.enum(draftEngines).nullable().safeParse(row.engine);
   if (!engine.success) throw new Error("Unexpected draft engine");
+  const refs = evidenceRefs.nullable().safeParse(row.evidence_refs);
+  if (!refs.success) throw new Error("Unexpected draft evidence references");
   return {
     id: row.id,
     conversationId: row.conversation_id,
@@ -72,6 +76,7 @@ function readDraft(row: DraftRow): Draft {
     parentId: row.parent_id,
     validationVersion: validationVersion.data,
     engine: engine.data,
+    evidenceRefs: refs.data,
     updatedAt: row.state_changed_at,
   };
 }
@@ -323,7 +328,7 @@ export function draftStore(
           p_execution_id: executionId,
           ...("code" in output
             ? { p_error_code: output.code }
-            : { p_body: output.text }),
+            : { p_body: output.text, p_evidence_refs: output.evidenceRefs }),
         })
         .single();
       if (error) throw new Error("Could not finish draft generation");

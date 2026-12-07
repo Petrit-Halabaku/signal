@@ -14,7 +14,7 @@ Use the Node.js version in `.nvmrc`. Install from the lockfile and use the repos
 | End to end    | `npm run test:e2e`                        | Chromium foundation checks and, with local operator fixtures, signed-in Discovery            |
 | Git           | `git status --short --branch`             | Reports the branch and remaining workspace changes                                           |
 
-Set `NEXT_TELEMETRY_DISABLED=1` in the shell for tooling runs. Build before running Playwright. The test server uses port 3100 on loopback and requires the port to be free.
+Set `NEXT_TELEMETRY_DISABLED=1` in the shell for tooling runs. Build before running Playwright. The test servers use ports 3100 and 3101 on loopback and require both ports to be free. Both serve the same production build. Port 3101 runs with an unapproved model engine configured, to show the disabled state.
 
 ## Scope
 
@@ -92,6 +92,26 @@ The `L6 engine provenance` integration block checks the database side:
 - The column and function privileges.
 
 To check the backfill on an existing database, create synthetic drafts with the pre-L6 build before applying the migration. Confirm their engine values afterwards, then delete the temporary operator. Record the observed totals, and run Chromium only against a production build made after the last code change. [Observed results](AI-DEVELOPMENT-LOG.md#l6-engine-independent-draft-remediation)
+
+## L6 evidence references and disabled-state checkpoint
+
+Apply `20261207_001_draft_evidence_refs.sql` with `npm run db:migrate` and update the schema types. The `L6 evidence references for generated revisions` unit block checks the following:
+
+- The positions of cited quotes are recorded in citation order for the model and fixture engines.
+- Generated and regenerated model revisions save their references, and edits have none.
+- Approval tables cover missing, empty, duplicate, out-of-range, negative and fractional references, legacy fixture revisions without references, fixture references that do not support the reply, and edits carrying references.
+- A reference that no longer resolves against the current evidence is refused.
+- A reloaded pending model revision is approved from its saved references and refused without them.
+
+The `L6 evidence references` integration block checks the database side:
+
+- References are recorded on generated and regenerated revisions, none on edits, and only the owner can read them.
+- A revision with null references, as saved before the migration, remains approvable under the fixture rule.
+- Completion refuses missing, empty, duplicate, out-of-range or negative references, and references sent with an error, as `INVALID_INPUT`. A position outside the assessment's evidence fails the attempt as `INVALID_OUTPUT` with no revision.
+- Forged references on edits and malformed stored arrays are refused by their named checks.
+- Column and function privileges.
+
+`tests/e2e/disabled-generation.spec.ts` runs against the second server on port 3101. It checks that Settings shows **Disabled · Approval required** for draft generation, that generation is refused with no attempt or draft row, and that every browser request stays on that loopback origin. A control run with the second server set to fixture mode made the test fail at the disabled label. [Observed results](AI-DEVELOPMENT-LOG.md#l6-evidence-references-and-pilot-plan)
 
 ## Phase 2 test plan
 
