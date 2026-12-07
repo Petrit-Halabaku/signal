@@ -99,7 +99,7 @@ Start the runtime, check it, and start SIGNAL in model mode. The start command c
 
 ```sh
 npm run pilot:runtime start      # Ready after N s (pid P, log L).
-npm run pilot:runtime status     # Running (pid P), listening on 127.0.0.1:9931
+npm run pilot:runtime status     # Running (pid P). Then the 127.0.0.1:9931 listener.
 curl -s http://127.0.0.1:9931/health   # {"status":"ok"}
 SIGNAL_DRAFT_ENGINE=model SIGNAL_DRAFT_MODEL=granite-4.2-3b-q4-k-m npm run start -- --hostname 127.0.0.1
 ```

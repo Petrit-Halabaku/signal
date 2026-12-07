@@ -217,7 +217,7 @@ On this corpus, every output was schema-valid, the p95 was 2.93 s against six se
 
 ### Activation and rollback
 
-To activate, run `npm run pilot:runtime start`, which verifies every pinned SHA-256 value. Then start SIGNAL with `SIGNAL_DRAFT_ENGINE=model` and `SIGNAL_DRAFT_MODEL=granite-4.2-3b-q4-k-m`. Settings must show **Configured · Approved local model**.
+To install the pinned runtime and weights, follow [Path B](../README.md#path-b--optional-local-model-mode). To activate, run `npm run pilot:runtime start`, which verifies every pinned SHA-256 value. Then start SIGNAL with `SIGNAL_DRAFT_ENGINE=model` and `SIGNAL_DRAFT_MODEL=granite-4.2-3b-q4-k-m`. Settings must show **Configured · Approved local model**.
 
 To roll back, unset both variables or set the engine to `fixture`, restart SIGNAL, and run `npm run pilot:runtime stop`. Recorded local model revisions and executions remain labeled history under the retention rules, which apply to every engine alike.
 
