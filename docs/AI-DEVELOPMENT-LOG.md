@@ -594,4 +594,83 @@ Claude Code wrote the contract tests before the implementation, then the domain 
 
 ### Git checkpoint
 
-The work is on `main` with parent `ffbf763`. The Phase B checkpoint is the commit containing this entry, and its CI run is verified after the push. No model was selected, downloaded or run. No runtime, endpoint or credential was configured, and no AI SDK was added. T-02, S-05, R-09, the real-model part of R-10, R-12 and P-04 remain open, and P2-08 delivery access remains open. No R-09, R-10 or R-12 claim is made. L2-01, P2-09 and P2-10 were not started.
+The work is on `main` with parent `ffbf763`. The Phase B checkpoint is commit `1cf8946`, pushed by the owner after the agent's commit was denied by the permission controls. CI run [47717384669](https://github.com/Petrit-Halabaku/signal/actions/runs/47717384669) passed: 481 unit tests in 10 files, 42 integration tests in 4 files and 11 Chromium tests, with no failures, skips or retries. A fresh disposable database applied all 10 migrations, the uncached production build finished before Chromium started, and advisors reported no issues. No model was selected, downloaded or run. No runtime, endpoint or credential was configured, and no AI SDK was added. T-02, S-05, R-09, the real-model part of R-10, R-12 and P-04 remain open, and P2-08 delivery access remains open. No R-09, R-10 or R-12 claim is made. L2-01, P2-09 and P2-10 were not started.
+
+## L6 evidence references and pilot plan
+
+December 7, 2026 · Claude Code · targeted L6 follow-up under the owner's authorization. Baseline: `main` at `1cf8946`, equal to `origin/main`, with a clean tree, and CI run 47717384669 passed for that commit.
+
+### Evidence grounding
+
+The L6 closeout left one partial requirement: a model revision's cited quotes were checked at generation but not stored, so approval could not tell which verified evidence supported the saved revision. The approved specifications already treat assessment evidence as immutable for its source version and scrub it when the source changes (DATABASE.md, `assessments`). So the smallest defensible record is the position of each cited quote in that list, with no source text. [Decision D-31](../DECISIONS.md#draft-evidence-reference-decision)
+
+- `validateDraft` returns `evidenceRefs` with the validated text, in citation order.
+- `finish_draft_generation` stores them. Migration `20261207_001_draft_evidence_refs.sql` adds `response_drafts.evidence_refs`, its two named checks, owner column read and the new completion signature.
+- `canApproveWording` requires a model revision's references to resolve against the current verified evidence of its source version. A fixture revision with references must equal the fixture reply for the evidence it cited. A fixture revision without references, as saved before the migration, keeps the earlier rule. Operator edits must carry none.
+- No historical reference was inferred. The existing development database had no draft rows when the migration was applied forward, without a reset.
+
+### Settings verification
+
+`playwright.config.ts` starts a second server from the same production build on port 3101, with `SIGNAL_DRAFT_ENGINE=model` and an unapproved model ID. The main server now pins fixture mode explicitly. `tests/e2e/disabled-generation.spec.ts` covers the following:
+
+- Settings shows **Disabled · Approval required** with no fixture label.
+- Generation is refused with "Draft generation is unavailable." and no attempt or draft row.
+- Every browser request stays on the loopback origin.
+
+The test passed on its first run because it verifies existing behavior. A control run with the second server in fixture mode made it fail at the disabled label, and the configuration was restored.
+
+### Checks
+
+| Check                                           | Result                                                                                                                                                                         |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| RED, unit                                       | 15 failed for the missing references before the domain change: 3 changed assertions on the validated output and 12 new cases. The other new cases passed as positive controls. |
+| RED, integration                                | All 5 new tests failed before the migration: the column and the new signature did not exist.                                                                                   |
+| `npm run db:migrate`                            | Applied `20261207000001_draft_evidence_refs.sql` to the existing development database. Eleven versions.                                                                        |
+| `npm test`                                      | 497 passed in 10 files: the 481 earlier tests and 16 new ones. None skipped.                                                                                                   |
+| `npm run test:integration`                      | 47 passed in 4 files: the 42 earlier tests and 5 new ones. None skipped.                                                                                                       |
+| Typecheck, ESLint, Prettier, `git diff --check` | Passed.                                                                                                                                                                        |
+| Production build, then Chromium                 | 12 passed against a build newer than every tracked file.                                                                                                                       |
+| Advisors (`--fail-on warn`)                     | No issues.                                                                                                                                                                     |
+
+The fresh-database replay of all 11 migrations runs in CI after the push.
+
+### Local cleanup assessment
+
+- **`stash@{0}`** is the interrupted M1 attempt on `ddc9459`. Its migration matches the committed `20261206_003` line for line. Its other changes are an earlier, superseded draft of M1. Its policy approach dropped the v1 patterns that the committed version keeps. Its review-screen note is covered by the committed limits note. Nothing in it needs keeping.
+- **`.local/m1-work`** holds the M1 harness scripts and their outputs. The results are recorded in the M1 entry above: held-out rounds, false positives, performance and cleanup. 115 of its 118 corpus texts are in `tests/fixtures/draft-policy-corpus.ts`. The other three are committed with fictional product names. `v1/` is a copy of `ddc9459` source, which Git already holds.
+- The owner can remove both. The agent removed nothing.
+
+### Pilot plan
+
+The [recommended pilot configuration](AI-PROCESSING.md#recommended-pilot-configuration) separates measured facts from estimates:
+
+- **Measured:** the hardware, the absence of any installed runtime, and model metadata, licenses and file sizes read from the Hugging Face API.
+- **Estimated:** latency and memory.
+
+No runtime was installed and no model was downloaded or run.
+
+### AI contributions and corrections
+
+Claude Code wrote the failing tests first, then the domain change, migration, Chromium check and these records. The corrections were:
+
+- **Stray test report.** A `--reporter=json` run wrote an untracked `.vitest/json/output.json`. It was deleted at once.
+- **Runaway probe.** An ad-hoc probe run with `vitest --root /` scanned the filesystem and hung. It was stopped, its scratch file removed, and the check answered by searching the committed corpus instead.
+- **Shell glob failures.** Two ad-hoc commands failed on zsh glob expansion and were rerun under bash.
+
+### Changed files
+
+- Domain and persistence. `src/domain/draft.ts`, `src/server/persistence/draft.ts`, `src/server/persistence/database.types.ts`.
+- Database. `supabase/migrations/20261207_001_draft_evidence_refs.sql`.
+- Tests and configuration. `tests/unit/draft-engine.test.ts`, `tests/unit/draft.test.ts`, `tests/unit/review.test.ts`, `tests/integration/draft.test.ts`, `tests/e2e/disabled-generation.spec.ts`, `playwright.config.ts`.
+- Records. `DECISIONS.md`, `HANDOFF.md`, `TASKS.md`, `docs/AI-DEVELOPMENT-LOG.md`, `docs/AI-PROCESSING.md`, `docs/DATABASE.md`, `docs/DELIVERY.md`, `docs/TESTING.md`.
+
+### Residual limits
+
+- R-10's real-model part, R-09 and R-12 remain unmet. L2-01, P2-09 and P2-10 were not started.
+- The database still allows only the fixture identity. Model revisions are therefore verified through the workflow with test doubles, not stored in Postgres.
+- Review labels still assume fixture provenance. The Discovery button reads "Generate fixture draft" even when generation is disabled, though the action refuses it.
+- The PDF and MP4 were not regenerated and still match their hashes. P2-08 delivery access remains open.
+
+### Git checkpoint
+
+The work is on `main` with parent `1cf8946`. The checkpoint is the commit containing this entry, and its CI run is verified after the push.

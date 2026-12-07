@@ -1,7 +1,11 @@
 import { randomUUID } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Result } from "../../src/domain/discovery";
-import type { Draft, DraftRequest } from "../../src/domain/draft";
+import {
+  fixtureDraftIdentity,
+  type Draft,
+  type DraftRequest,
+} from "../../src/domain/draft";
 import type { SearchProvider } from "../../src/domain/provider";
 import { assessConversation } from "../../src/features/assessment/assess-conversation";
 import { startDiscovery } from "../../src/features/discovery/start-discovery";
@@ -466,7 +470,7 @@ describe("P2-04 fixture drafts through local Supabase", () => {
       store.finish({
         ownerId: operator.id,
         executionId: abandoned.data.id,
-        output: { text: result.data.text },
+        output: { text: result.data.text, evidenceRefs: [0] },
       }),
     ).resolves.toMatchObject({ code: "AI_FAILED" });
     expect(
@@ -1424,6 +1428,229 @@ describe("L6 engine provenance through local Supabase", () => {
         service_execute: true,
         engine_check_valid: true,
         unlabeled_rows: 0,
+      },
+    ]);
+  });
+});
+
+describe("L6 evidence references through local Supabase", () => {
+  let owner: Operator;
+  let input: DraftRequest;
+  let store: ReturnType<typeof draftStore>;
+
+  beforeEach(async () => {
+    owner = await users.createOperator();
+    input = await eligible(owner, await search(owner));
+    store = draftStore(owner.client, writer);
+  });
+  afterEach(users.cleanup);
+
+  const refsOf = (ownerId: string) =>
+    queryLocalStack(
+      "select origin, evidence_refs from public.response_drafts where owner_id = '" +
+        ownerId +
+        "' order by revision",
+    );
+
+  it("records cited evidence positions on generated and regenerated revisions, none on edits, read only by the owner", async () => {
+    const generated = dataOf(
+      await generateDraft(owner, input, { store, adapter: draftFixture }),
+    );
+    expect(generated.evidenceRefs).toEqual([0]);
+    await expect(
+      getReview(owner.client, owner.id, generated.id),
+    ).resolves.toMatchObject({ draft: { evidenceRefs: [0] } });
+
+    const other = await users.createOperator();
+    await expect(
+      getReview(other.client, other.id, generated.id),
+    ).resolves.toBeNull();
+    const foreign = await other.client
+      .from("response_drafts")
+      .select("evidence_refs")
+      .eq("id", generated.id);
+    expect(foreign.error).toBeNull();
+    expect(foreign.data).toEqual([]);
+
+    const regenerated = dataOf(
+      await regenerateDraft(
+        owner,
+        { ...versionOf(generated), runId: input.runId },
+        { store, adapter: draftFixture },
+      ),
+    );
+    expect(regenerated.evidenceRefs).toEqual([0]);
+    const edited = dataOf(
+      await reviewDraft(
+        owner,
+        { ...versionOf(regenerated), action: "edit", text: safeEdit },
+        reviewStore(owner.client, writer),
+      ),
+    );
+    expect(edited).toMatchObject({
+      origin: "operator_edit",
+      evidenceRefs: null,
+    });
+    expect(refsOf(owner.id)).toEqual([
+      { origin: "generated", evidence_refs: [0] },
+      { origin: "regenerated", evidence_refs: [0] },
+      { origin: "operator_edit", evidence_refs: null },
+    ]);
+  });
+
+  it("approves a reloaded revision from its references and keeps legacy fixture revisions approvable", async () => {
+    const generated = dataOf(
+      await generateDraft(owner, input, { store, adapter: draftFixture }),
+    );
+    // A revision saved before references existed: no reference is inferred.
+    executeLocalSql(
+      "update public.response_drafts set evidence_refs = null where id = '" +
+        generated.id +
+        "'",
+    );
+    const reloaded = await getReview(owner.client, owner.id, generated.id);
+    expect(reloaded?.draft.evidenceRefs).toBeNull();
+    await expect(
+      reviewDraft(
+        owner,
+        { ...versionOf(generated), action: "approve", reviewAttested: true },
+        reviewStore(owner.client, writer),
+      ),
+    ).resolves.toMatchObject({ ok: true, data: { outcome: "approved" } });
+  });
+
+  it("refuses missing, malformed, duplicate or unresolvable references at completion", async () => {
+    const [{ ranges }] = queryLocalStack(
+      "select jsonb_array_length(evidence) ranges from public.assessments where id = '" +
+        input.assessmentId +
+        "'",
+    ) as [{ ranges: number }];
+    expect(ranges).toBeGreaterThan(0);
+    expect(ranges).toBeLessThan(3);
+    const reserved = await store.reserve({
+      ownerId: owner.id,
+      request: input,
+      requestId: randomUUID(),
+      inputHash: "0".repeat(64),
+      identity: fixtureDraftIdentity,
+    });
+    if (!("executionId" in reserved)) throw new Error("Expected a reservation");
+    const finish = (args: Record<string, unknown>) =>
+      writer
+        .rpc("finish_draft_generation", {
+          p_owner_id: owner.id,
+          p_execution_id: reserved.executionId,
+          ...args,
+        })
+        .single();
+    for (const args of [
+      { p_body: safeEdit },
+      { p_body: safeEdit, p_evidence_refs: [] },
+      { p_body: safeEdit, p_evidence_refs: [0, 0] },
+      { p_body: safeEdit, p_evidence_refs: [3] },
+      { p_body: safeEdit, p_evidence_refs: [-1] },
+      { p_body: safeEdit, p_evidence_refs: [0, 1, 2, 0] },
+      { p_error_code: "AI_FAILED", p_evidence_refs: [0] },
+    ]) {
+      const result = await finish(args);
+      expect(result.error).toBeNull();
+      expect(result.data).toMatchObject({
+        outcome: "INVALID_INPUT",
+        draft_id: null,
+      });
+    }
+    const unresolved = await finish({
+      p_body: safeEdit,
+      p_evidence_refs: [ranges],
+    });
+    expect(unresolved.data).toMatchObject({
+      outcome: "INVALID_OUTPUT",
+      draft_id: null,
+    });
+    expect(refsOf(owner.id)).toEqual([]);
+    expect(
+      queryLocalStack(
+        "select status, error_code from public.ai_executions where id = '" +
+          reserved.executionId +
+          "'",
+      ),
+    ).toEqual([{ status: "failed", error_code: "INVALID_OUTPUT" }]);
+  });
+
+  it("refuses forged references on edits and malformed reference arrays in stored rows", async () => {
+    const generated = dataOf(
+      await generateDraft(owner, input, { store, adapter: draftFixture }),
+    );
+    const row = await writer
+      .from("response_drafts")
+      .select("conversation_id, assessment_id, source_version")
+      .eq("id", generated.id)
+      .single();
+    if (!row.data) throw new Error("Missing saved revision");
+    for (const [forged, constraint] of [
+      [
+        { origin: "operator_edit", engine: null, evidence_refs: [0] },
+        "response_drafts_evidence_provenance_check",
+      ],
+      [
+        { origin: "regenerated", engine: "fixture", evidence_refs: [0, 0] },
+        "response_drafts_evidence_refs_check",
+      ],
+      [
+        { origin: "regenerated", engine: "fixture", evidence_refs: [3] },
+        "response_drafts_evidence_refs_check",
+      ],
+      [
+        { origin: "regenerated", engine: "fixture", evidence_refs: [] },
+        "response_drafts_evidence_refs_check",
+      ],
+    ] as const) {
+      const { error } = await writer.from("response_drafts").insert({
+        ...row.data,
+        ...forged,
+        evidence_refs: [...forged.evidence_refs],
+        owner_id: owner.id,
+        revision: 2,
+        parent_id: generated.id,
+        body: safeEdit,
+        validation_version: "draft-policy-v2",
+      });
+      expect(error?.code).toBe("23514");
+      expect(error?.message).toContain(constraint);
+    }
+    expect(refsOf(owner.id)).toEqual([
+      { origin: "generated", evidence_refs: [0] },
+    ]);
+  });
+
+  it("grants owners read-only access to references and completion to the service role only", () => {
+    const finish =
+      "public.finish_draft_generation(uuid, uuid, text, text, smallint[])";
+    expect(
+      queryLocalStack(
+        "select has_column_privilege('authenticated', 'public.response_drafts', 'evidence_refs', 'select') owner_select, " +
+          "has_column_privilege('authenticated', 'public.response_drafts', 'evidence_refs', 'update') owner_update, " +
+          "has_column_privilege('anon', 'public.response_drafts', 'evidence_refs', 'select') anon_select, " +
+          "has_column_privilege('service_role', 'public.response_drafts', 'evidence_refs', 'update') service_update, " +
+          "(select count(*) from pg_proc where proname = 'finish_draft_generation' and pronamespace = 'public'::regnamespace) finish_versions, " +
+          `has_function_privilege('anon', '${finish}', 'execute') anon_execute, ` +
+          `has_function_privilege('authenticated', '${finish}', 'execute') owner_execute, ` +
+          `has_function_privilege('service_role', '${finish}', 'execute') service_execute, ` +
+          "(select bool_and(convalidated) from pg_constraint where conname in ('response_drafts_evidence_refs_check', 'response_drafts_evidence_provenance_check')) checks_valid, " +
+          "(select count(*) from pg_constraint where conname in ('response_drafts_evidence_refs_check', 'response_drafts_evidence_provenance_check')) checks",
+      ),
+    ).toEqual([
+      {
+        owner_select: true,
+        owner_update: false,
+        anon_select: false,
+        service_update: false,
+        finish_versions: 1,
+        anon_execute: false,
+        owner_execute: false,
+        service_execute: true,
+        checks_valid: true,
+        checks: 2,
       },
     ]);
   });

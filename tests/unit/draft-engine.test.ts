@@ -148,6 +148,7 @@ function memory() {
         parentId: parent?.id ?? null,
         validationVersion: draftPolicyVersion,
         engine: reservation.identity.engine,
+        evidenceRefs: output.evidenceRefs,
         updatedAt: "2026-12-06T12:00:00Z",
       };
       drafts.set(draft.id, draft);
@@ -174,6 +175,7 @@ function memory() {
           origin: "operator_edit",
           parentId: saved.id,
           engine: null,
+          evidenceRefs: null,
         };
         drafts.set(edit.id, edit);
         return { draft: edit };
@@ -208,6 +210,7 @@ describe("L6 shared validation with a mocked model adapter", () => {
     const output = mockedDraft(modelWording, [question]);
     expect(validateDraft(context, { ...mockModelIdentity, output })).toEqual({
       text: modelWording,
+      evidenceRefs: [0],
     });
     expect(validateDraft(context, { ...fixtureDraftIdentity, output })).toEqual(
       { code: "UNSAFE_DRAFT" },
@@ -217,7 +220,7 @@ describe("L6 shared validation with a mocked model adapter", () => {
         ...fixtureDraftIdentity,
         output: mockedDraft(fixtureReply, [question]),
       }),
-    ).toEqual({ text: fixtureReply });
+    ).toEqual({ text: fixtureReply, evidenceRefs: [0] });
   });
 
   it("stores valid mocked wording through the generation workflow without a network call", async () => {
@@ -510,7 +513,9 @@ describe("L6 stale sources, regeneration and exact-revision approval", () => {
       generateDraft(actor, request, { store, adapter }),
     ).resolves.toMatchObject({ ok: false, error: { code: "STALE_SOURCE" } });
     expect(store.finish).toHaveBeenCalledExactlyOnceWith(
-      expect.objectContaining({ output: { text: modelWording } }),
+      expect.objectContaining({
+        output: { text: modelWording, evidenceRefs: [0] },
+      }),
     );
   });
 
@@ -726,6 +731,7 @@ describe("L6 stale sources, regeneration and exact-revision approval", () => {
       origin: "generated",
       parentId: null,
       validationVersion: draftPolicyVersion,
+      evidenceRefs: [0],
       updatedAt: "2026-12-06T12:00:00Z",
       ...patch,
     };
@@ -760,6 +766,7 @@ describe("L6 approval by trusted provenance", () => {
     parentId: null,
     validationVersion: draftPolicyVersion,
     engine: "model",
+    evidenceRefs: [0],
     updatedAt: "2026-12-06T12:00:00Z",
   };
   it.each([
@@ -787,13 +794,26 @@ describe("L6 approval by trusted provenance", () => {
       false,
     ],
     ["an unknown engine", { engine: "frontier", text: fixtureReply }, false],
-    ["an operator edit", { origin: "operator_edit", engine: null }, true],
+    [
+      "an operator edit",
+      { origin: "operator_edit", engine: null, evidenceRefs: null },
+      true,
+    ],
     [
       "an operator edit failing the current policy",
-      { origin: "operator_edit", engine: null, text: unsafeWording },
+      {
+        origin: "operator_edit",
+        engine: null,
+        evidenceRefs: null,
+        text: unsafeWording,
+      },
       false,
     ],
-    ["an operator edit carrying an engine", { origin: "operator_edit" }, false],
+    [
+      "an operator edit carrying an engine",
+      { origin: "operator_edit", evidenceRefs: null },
+      false,
+    ],
     ["a withdrawn body", { text: null }, false],
   ] as const)("%s → %s", (_name, patch, approvable) => {
     expect(canApproveWording({ ...base, ...patch } as Draft, context)).toBe(
@@ -806,9 +826,167 @@ describe("L6 approval by trusted provenance", () => {
     for (const patch of [
       { engine: "fixture", text: fixtureReply },
       {},
-      { origin: "operator_edit", engine: null },
+      { origin: "operator_edit", engine: null, evidenceRefs: null },
     ] as const)
       expect(canApproveWording({ ...base, ...patch }, empty)).toBe(false);
+  });
+});
+
+describe("L6 evidence references for generated revisions", () => {
+  // The same source with a second verified evidence range: the hashtag.
+  const hashtag = "#LifeInsurance";
+  const twoRanges: Assessment = {
+    ...current,
+    evidence: [
+      { start: 0, end: question.length },
+      { start: question.length + 1, end: body.length },
+    ],
+  };
+  const wider = verifiedDraftContext(source, twoRanges);
+  const saved: Draft = {
+    id: randomUUID(),
+    conversationId: request.conversationId,
+    assessmentId: request.assessmentId,
+    sourceVersion: 1,
+    revision: 1,
+    state: "pending",
+    text: modelWording,
+    origin: "generated",
+    parentId: null,
+    validationVersion: draftPolicyVersion,
+    engine: "model",
+    evidenceRefs: [0],
+    updatedAt: "2026-12-06T12:00:00Z",
+  };
+
+  it("records each cited quote by its position in the verified evidence, in citation order", () => {
+    expect(wider?.evidenceQuotes).toEqual([question, hashtag]);
+    expect(
+      validateDraft(wider!, {
+        ...mockModelIdentity,
+        output: mockedDraft(modelWording, [hashtag, question]),
+      }),
+    ).toEqual({ text: modelWording, evidenceRefs: [1, 0] });
+    expect(
+      validateDraft(wider!, {
+        ...fixtureDraftIdentity,
+        output: mockedDraft(fixtureReply, [question]),
+      }),
+    ).toEqual({ text: fixtureReply, evidenceRefs: [0] });
+  });
+
+  it("saves the references of a generated and a regenerated model revision", async () => {
+    const { store, review, draft } = await modelDraft();
+    expect(draft.evidenceRefs).toEqual([0]);
+    expect(store.finish).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        output: { text: modelWording, evidenceRefs: [0] },
+      }),
+    );
+    const replaced = draftOf(
+      await regenerateDraft(actor, regenerate(draft.id, 1), {
+        store,
+        adapter: mockModelAdapter(() => mockedDraft(otherWording, [question])),
+      }),
+    );
+    expect(replaced).toMatchObject({
+      origin: "regenerated",
+      engine: "model",
+      evidenceRefs: [0],
+    });
+    const edited = draftOf(
+      (await reviewDraft(
+        actor,
+        {
+          action: "edit",
+          draftId: replaced.id,
+          expectedRevision: 2,
+          operationKey: randomUUID(),
+          text: otherWording,
+        },
+        review,
+      )) as Result<Draft>,
+    );
+    expect(edited).toMatchObject({
+      origin: "operator_edit",
+      evidenceRefs: null,
+    });
+  });
+
+  it.each([
+    ["a model revision with resolving references", {}, true],
+    ["a model revision citing the second range", { evidenceRefs: [1] }, true],
+    ["a model revision without references", { evidenceRefs: null }, false],
+    ["a model revision with no references", { evidenceRefs: [] }, false],
+    [
+      "a model revision with a duplicate reference",
+      { evidenceRefs: [0, 0] },
+      false,
+    ],
+    ["a model revision citing missing evidence", { evidenceRefs: [2] }, false],
+    [
+      "a model revision with a negative reference",
+      { evidenceRefs: [-1] },
+      false,
+    ],
+    [
+      "a model revision with a fractional reference",
+      { evidenceRefs: [0.5] },
+      false,
+    ],
+    [
+      "a legacy fixture revision saved before references",
+      { engine: "fixture", text: fixtureReply, evidenceRefs: null },
+      true,
+    ],
+    [
+      "a fixture revision citing the evidence its reply answers",
+      { engine: "fixture", text: fixtureReply, evidenceRefs: [0] },
+      true,
+    ],
+    [
+      "a fixture revision citing evidence its reply does not answer",
+      { engine: "fixture", text: fixtureReply, evidenceRefs: [1] },
+      false,
+    ],
+    [
+      "an operator edit carrying references",
+      { origin: "operator_edit", engine: null, evidenceRefs: [0] },
+      false,
+    ],
+  ] as const)("%s → %s", (_name, patch, approvable) => {
+    expect(canApproveWording({ ...saved, ...patch } as Draft, wider!)).toBe(
+      approvable,
+    );
+  });
+
+  it("refuses a reference that no longer resolves against the current evidence", () => {
+    expect(canApproveWording({ ...saved, evidenceRefs: [1] }, context)).toBe(
+      false,
+    );
+  });
+
+  it("approves a reloaded pending model revision from its saved references and refuses one without them", async () => {
+    const { drafts, review, draft } = await modelDraft();
+    const approve = (expectedRevision: number) => ({
+      action: "approve" as const,
+      draftId: draft.id,
+      expectedRevision,
+      operationKey: randomUUID(),
+      reviewAttested: true as const,
+    });
+    drafts.set(draft.id, { ...draft, evidenceRefs: null });
+    await expect(reviewDraft(actor, approve(1), review)).resolves.toMatchObject(
+      { ok: false, error: { code: "UNSAFE_DRAFT" } },
+    );
+    expect(review.record).not.toHaveBeenCalled();
+    drafts.set(draft.id, draft);
+    await expect(reviewDraft(actor, approve(2), review)).resolves.toMatchObject(
+      { ok: false, error: { code: "CONFLICT" } },
+    );
+    await expect(reviewDraft(actor, approve(1), review)).resolves.toMatchObject(
+      { ok: true, data: { outcome: "approved" } },
+    );
   });
 });
 
