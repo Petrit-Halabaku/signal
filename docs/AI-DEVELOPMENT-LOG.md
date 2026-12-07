@@ -955,4 +955,43 @@ Claude Code wrote the write-up copy, the narration script, the capture, narratio
 
 ### Git checkpoint
 
-The work is on `main` with parent `ce66a7b`, whose CI failed at Prettier. The checkpoint is the commit containing this entry, and its CI run is verified after the push.
+The work is on `main` with parent `ce66a7b`, whose CI failed at Prettier. The checkpoint is `17e9fca10664896ffb8d77acbadf789676d94a57`, which passed CI run [47844988703](https://github.com/Petrit-Halabaku/signal/actions/runs/47844988703) with all 22 job steps, 541 unit, 50 integration and 14 Chromium tests, 12 migrations on a fresh disposable database, a fresh build before Chromium and clean advisors, with no failures, skips or retries. Its Prettier step passed, which resolved the failure of run 47843141809.
+
+## P2-08 public delivery access checkpoint
+
+On December 7, 2026 the owner reported reviewing the refreshed write-up and recording and provisionally accepted both as usable fallbacks that need presentation improvements before final acceptance. The owner authorized keeping the repository public, superseding the private strategy, and authorized documentation reconciliation, anonymous access verification, a read-only exposure review and a documentation commit. No application code, test, dependency, migration, policy, artifact, visibility or access setting changed. Nothing was uploaded or submitted.
+
+### Decision
+
+[D-34](../DECISIONS.md#public-repository-delivery) records the public delivery decision. The private reviewer-access strategy in the P2-08 delivery scope clarification is marked superseded in part. Full history and the fixture-only fallback stand.
+
+### Checks
+
+| Check                           | Command or method                                                                                                                       | Observed result                                                                                                                                                                                                              |
+| ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Baseline                        | `git fetch`, `git status --short --branch`, `gh repo view`                                                                              | `main` at `17e9fca` in sync with `origin/main`, clean tree, visibility `PUBLIC`.                                                                                                                                             |
+| Anonymous access                | `env -i` with an empty `HOME`, `GIT_CONFIG_NOSYSTEM=1`, `GIT_CONFIG_GLOBAL=/dev/null`, `GIT_TERMINAL_PROMPT=0` and `credential.helper=` | Repository page and raw README HTTP 200. The public API reports `visibility` public.                                                                                                                                         |
+| Clone                           | `git clone --no-local https://github.com/Petrit-Halabaku/signal.git` in a scratch directory                                             | Not shallow, HEAD `17e9fca`, 22 commits from one root, `main` only, no tags, clean `git fsck --full`, 159 files, 12 migrations, no submodules, npm registry only.                                                            |
+| Path A preparation in the clone | `npm ci --no-audit --no-fund`, `npm run typecheck`, `npm test`, `npm run db:bootstrap`                                                  | Installed 256 packages, type checking reported no errors, 541 unit tests passed, Supabase CLI 3.5.0 checksum verified. No database was started in the clone.                                                                 |
+| History exposure                | Local script over every blob from `git rev-list --objects --all`                                                                        | No key, token, private key, JWT, credential URL, home path or phone pattern. Three email addresses, all fictional or IBM's published signing address. No binary blob. Every path ever committed is in the current 159 files. |
+| Ignored paths                   | `git check-ignore -v`, `git ls-files`                                                                                                   | `.env.local`, `.local/pilot/` and `.local/delivery/` are ignored. Nothing under `.local/` and no `.env*` file except `.env.example` is tracked.                                                                              |
+| Brief overlap                   | 8-word sequences of the local brief compared with every blob                                                                            | 0 of 342 shared.                                                                                                                                                                                                             |
+| Artifact hashes                 | `shasum -a 256`                                                                                                                         | Write-up `014c669e…e597` and recording `9fca1e85…2dce` match the inventory. The four fallback files match `MANIFEST.md`.                                                                                                     |
+
+The scratch clone was deleted afterwards. A clean pattern scan does not prove that no secret exists.
+
+### Not run
+
+Comparing the values in `.env.local` and `.local/pilot/operator.env` with the public history was denied by the agent's permission controls, so it was not run. The owner can run it locally. No specific reviewer has confirmed a clone. The clone's database, build and Chromium checks were not repeated; CI run 47844988703 covers them.
+
+### AI contributions and corrections
+
+Claude Code ran the checks and drafted these records. The README told reviewers to authenticate as an authorized GitHub account, which no longer matched the public decision, so it now gives the public clone URL. The first anonymous clone attempt failed because zsh does not split a command held in a variable; it ran correctly from a bash script.
+
+### Changed files
+
+`DECISIONS.md`, `HANDOFF.md`, `TASKS.md`, `README.md`, and in `docs/`: `DELIVERY.md`, `PRIVACY.md`, `REQUIREMENTS.md` and this log.
+
+### Git checkpoint
+
+On `main` with parent `17e9fca`. The checkpoint is the commit containing this entry, and its CI run is verified after the push.

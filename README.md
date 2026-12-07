@@ -10,9 +10,9 @@ The app uses Next.js App Router, React, strict TypeScript and Tailwind CSS. Serv
 
 This is **Path A**, the default fixture mode. It downloads no model and needs no model configuration.
 
-Set `SIGNAL_REVIEWER_REPO_URL` to the approved repository URL before running the commands.
+The repository is public, so cloning needs no GitHub account. Set `SIGNAL_REVIEWER_REPO_URL=https://github.com/Petrit-Halabaku/signal.git` before running the commands.
 
-Use Git, Node.js **22.23.5** from `.nvmrc`, npm **10.9.9**, and the PostgreSQL client `psql`. For reviewer delivery, use the repository URL supplied through the approved channel and authenticate as the authorized GitHub account. Clone with full history. The checksum-pinned Supabase v3.5.0 bootstrap supports Apple silicon macOS and Linux x64 with the managed native runtime. Ports **55321** (API), **55322** (PostgreSQL), and **3000** (app) must be available on loopback. CI browser checks also use local ports **3100**, **3101**, **3102** and **3191**. [Native prerequisites and overrides](docs/DEPLOYMENT.md#local-supabase-for-discovery)
+Use Git, Node.js **22.23.5** from `.nvmrc`, npm **10.9.9**, and the PostgreSQL client `psql`. Clone with full history. The checksum-pinned Supabase v3.5.0 bootstrap supports Apple silicon macOS and Linux x64 with the managed native runtime. Ports **55321** (API), **55322** (PostgreSQL), and **3000** (app) must be available on loopback. CI browser checks also use local ports **3100**, **3101**, **3102** and **3191**. [Native prerequisites and overrides](docs/DEPLOYMENT.md#local-supabase-for-discovery)
 
 ```sh
 git clone "$SIGNAL_REVIEWER_REPO_URL" signal
