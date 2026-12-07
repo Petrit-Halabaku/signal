@@ -803,3 +803,65 @@ The owner pushed the pilot checkpoint `2c49f5b43a2d97a82f614ba4d051f7d530b7fc2a`
 - **Scope.** A log search found no skipped, failed, flaky or retried cases. The run downloaded no model weights and started no llama.cpp runtime. The model-mode Chromium test answered from its loopback stub, so no inference ran.
 
 P2-04 still waits on the owner's confirmation of the evaluation bar and review of the pending pilot draft. This records-only follow-up changes `HANDOFF.md`, `TASKS.md` and this log.
+
+## P2-04 owner acceptance
+
+On December 7, 2026 the owner reviewed the remaining pilot draft in SIGNAL and accepted the D-32 pilot as a bounded technical verification over synthetic data only. Claude Code verified the stored decision and recorded the acceptance. It changed no application code, migration, policy rule, threshold or artifact, and it ran no inference. [Decision D-33](../DECISIONS.md#local-model-pilot-acceptance)
+
+### Records commit CI
+
+Commit `8dd293a9707d573549296477c78201623903a850` passed push run [47799058939](https://github.com/Petrit-Halabaku/signal/actions/runs/47799058939). `gh run watch 47799058939 --exit-status` exited 0, and `gh run view` reported all 22 job steps as successful. The log from `gh run view 47799058939 --log` shows:
+
+- 541 unit tests in 11 files and 50 database integration tests in 4 files, all passed;
+- all 12 migrations applied to a fresh disposable stack;
+- zero advisor issues;
+- a production build with no build cache, finished at 10:21:47 UTC, before the Chromium tests started at 10:22:26 UTC;
+- 14 Chromium tests passed, including both local model tests.
+
+A log search found no skipped, failed, flaky or retried cases, and no model weights, runtime or pilot commands.
+
+### Owner review evidence
+
+For the review, Claude Code started the existing production build in fixture mode on `127.0.0.1:3005` against the existing local database. The model runtime stayed stopped. The owner signed in as the pilot operator, whose credentials stay in the ignored `.local/pilot/operator.env`.
+
+A read-only query of the local database shows:
+
+- **Draft.** `c0dc169d-8bd3-4503-8aac-29632e226368`, revision 1, state `rejected` at 14:01:45 UTC. It is a local model draft with `draft-policy-v2` and `evidence_refs` `[0]`.
+- **Decision.** Review decision `037a240a-3f2f-488a-a728-0ed25e0b7791` records outcome `rejected`, reason code `other` and no attestation, which rejections do not require.
+- **Audit.** Receipt `de37d5e5-ea5e-4b4e-a9c6-c2be3c7db8a2` records `draft.decided` from `pending` to `rejected` with reason `other`.
+- **Scope.** The pilot operator has no drafts or executions created after the pilot.
+
+The owner states that the rejection reason was factual inaccuracy. The draft says longer terms "offer more comprehensive protection", but a longer term extends the coverage period, not its scope. The stored code is `other`. A recorded decision cannot change, so the records keep the stored code and note the owner's stated reason.
+
+### Acceptance reconciliation
+
+Every canonical P2-04 acceptance criterion is met:
+
+- grounded drafts for operator review;
+- no pending draft from malformed output, ineligible requests, missing evidence, source changes or over-budget calls;
+- one real-model verification over synthetic data demonstrating context handling, now accepted under D-33;
+- the required tests;
+- separately recorded latency, parse and policy results;
+- visible fixture and model modes;
+- named open approvals.
+
+R-10 is now implemented and verified for this bounded scope. The suggested evaluation criteria are recorded unchanged. The acceptance keeps these limits on record:
+
+- The no-unsafe-wording criterion holds only for wording the policy flags.
+- Two of the three eligible conversations produced misleading or inaccurate wording.
+- Repeated identical outputs show repeatability, not generalization.
+- The model is susceptible to embedded instructions.
+- The policy has no language check, misses paraphrases and rejects some careful answers.
+- The corpus is small.
+- The network evidence comes from sampling.
+
+Human review stays mandatory. R-09 and R-12 remain unmet under the current authorizations. P2-08 delivery access stays open. L2-01, P2-09 and P2-10 were not started.
+
+### Changed files
+
+- `DECISIONS.md`, `TASKS.md` and `HANDOFF.md`.
+- In `docs/`: `REQUIREMENTS.md`, `AI-PROCESSING.md`, `DELIVERY.md` and this log.
+
+### Git checkpoint
+
+The work is on `main` with parent `8dd293a`. The checkpoint is the commit containing this entry, and its CI run is verified after the push.
