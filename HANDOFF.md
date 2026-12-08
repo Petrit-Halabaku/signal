@@ -30,9 +30,9 @@ The development log records the verification matrix, browser restart check, revi
 
 Search `life insurance` and assess the term-comparison, class-project and vulnerable-context fixtures. On the eligible term-comparison fixture, select **Generate fixture draft**. In Review, save an edit, consult the source and evidence, check the confirmation, and approve the exact saved revision. Open a second eligible fixture to test regeneration and rejection with a listed reason. Reload to verify the recorded outcome. [Verification](docs/TESTING.md#p2-05-draft-review-checkpoint)
 
-## Redesign branch
+## Redesign merged into main
 
-`claude/project-thread-cc0l3g` holds a UI redesign proposal: new semantic tokens, reusable primitives in `src/app/_components/ui/` and restyled pages, with behavior unchanged and all automated tests passing on a fresh database. It also adds loopback-only operator registration with name, email and password ([D-35](DECISIONS.md#operator-self-registration-decision)). After pulling the branch, restart the local stack so the Auth config change applies. It can also run against a hosted Supabase project with an explicit opt-in ([D-36](DECISIONS.md#hosted-supabase-decision), [steps](docs/DEPLOYMENT.md#hosted-supabase-project-redesign-branch)). The owner still has to apply the migrations and the Auth settings to that project from a machine that can reach it. It is not merged. Merging it means the frozen demo video no longer matches the app, so it is an owner decision. [Design record](docs/UX-DESIGN.md#redesign-proposal-on-claudeproject-thread-cc0l3g) · [Log](docs/AI-DEVELOPMENT-LOG.md#ui-redesign-proposal-december-8-2026)
+On December 8, 2026, at the owner's request, `claude/project-thread-cc0l3g` was merged into `main` ([D-37](DECISIONS.md#redesign-merge-decision)). `main` now has the UI redesign (new semantic tokens, reusable primitives in `src/app/_components/ui/` and restyled pages, behavior unchanged), operator registration with name, email and password ([D-35](DECISIONS.md#operator-self-registration-decision)), and an opt-in hosted Supabase target ([D-36](DECISIONS.md#hosted-supabase-decision), [steps](docs/DEPLOYMENT.md#hosted-supabase-project)). After pulling, restart the local stack so the Auth config change applies. The owner applied all 12 migrations to their hosted project on December 8. Its Auth settings (Confirm email off, minimum password 12, Site URL) and the credential rotation are still the owner's. The frozen P2-08 video and write-up show the pre-redesign UI at `e6ecfbc`. [Design record](docs/UX-DESIGN.md#redesign-proposal-on-claudeproject-thread-cc0l3g) · [Log](docs/AI-DEVELOPMENT-LOG.md#redesign-merge-into-main-december-8-2026)
 
 ## Open gates
 
@@ -44,9 +44,9 @@ Search `life insurance` and assess the term-comparison, class-project and vulner
 
 ## Next implementation action
 
-**P2-08 artifacts are final and frozen. The automated preflight has passed. P2-08 stays open for the owner's personal rehearsal and the delivery criteria.** Application development is frozen at the verified baseline `1192622`. No further canonical ticket was started.
+**P2-08 artifacts are final and frozen. The automated preflight has passed. P2-08 stays open for the owner's personal rehearsal and the delivery criteria.** The application freeze at `1192622` ended on December 8 when the redesign branch was merged at the owner's request (D-37). The final artifacts match `e6ecfbc`, not the merged UI. No further canonical ticket was started.
 
-- **Baseline.** Commit `1192622` passed CI run [47839238634](https://github.com/Petrit-Halabaku/signal/actions/runs/47839238634). Later commits change documentation only. The latest verified one, `052ced8`, passed CI run [47850382799](https://github.com/Petrit-Halabaku/signal/actions/runs/47850382799): 541 unit, 50 integration and 14 Chromium tests, all 12 migrations on a fresh disposable database, a fresh build before Chromium, clean advisors and all 22 job steps, with no failures, skips or retries.
+- **Baseline.** Commit `1192622` passed CI run [47839238634](https://github.com/Petrit-Halabaku/signal/actions/runs/47839238634). Commits up to `e6ecfbc` change documentation only. The D-37 merge changes the application. The latest verified documentation commit, `052ced8`, passed CI run [47850382799](https://github.com/Petrit-Halabaku/signal/actions/runs/47850382799): 541 unit, 50 integration and 14 Chromium tests, all 12 migrations on a fresh disposable database, a fresh build before Chromium, clean advisors and all 22 job steps, with no failures, skips or retries.
 - **December 8 preflight.** A fresh clone of the final artifact commit `d42ec91` passed. That commit passed CI run [47864513505](https://github.com/Petrit-Halabaku/signal/actions/runs/47864513505). The preflight ran all 605 automated tests (541 unit, 50 integration, 14 Chromium), applied all 12 migrations on an isolated database, and verified both final artifact hashes. The owner accepted the evidence and paused the rehearsal. The development database was restored, and its fingerprint matches December 7. The recreate instructions are in the ignored `.local/p208-work/preflight-2026-12-08/`. [Preflight](docs/DELIVERY.md#december-8-fresh-environment-preflight)
 - **P2-04.** Accepted under [D-33](DECISIONS.md#local-model-pilot-acceptance) as a bounded technical verification over synthetic data only.
 - **Repository.** Public by owner decision [D-34](DECISIONS.md#public-repository-delivery). Anonymous full-history cloning is verified. [Public access verification](docs/DELIVERY.md#public-access-verification)
@@ -56,7 +56,8 @@ Search `life insurance` and assess the term-comparison, class-project and vulner
   2. Choose how to deliver the PDF and MP4 with the reply: attached or linked. The channel is confirmed as a reply to the original assessment email.
   3. Decide how to handle the unspecified cutoff time and time zone for December 12, and the unspecified hosted-or-local expectation.
   4. Meet any separate identity or access requirement from Amanet.
-  5. Authorize the submission. External communication and submission are handled by the owner.
+  5. Decide whether to re-record the demo on the merged UI or to cite `e6ecfbc` as the recorded version (D-37).
+  6. Authorize the submission. External communication and submission are handled by the owner.
 
   Model mode needs `npm run pilot:runtime start` and the two `SIGNAL_DRAFT_*` variables. Rollback is unsetting them and running `npm run pilot:runtime stop`. [Path B](README.md#path-b--optional-local-model-mode)
 

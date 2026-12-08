@@ -216,6 +216,7 @@ On December 7, 2026 the owner reviewed the refreshed write-up and recording and 
 1. **Recording.** The owner chose Siri Voice 4 from three local samples, accepted the natural-voice version, then had the opening corrected to “This is SIGNAL.” and accepted `SIGNAL-demo-final.mp4` as final.
 2. **Write-up.** The owner accepted the restrained two-column `SIGNAL-technical-write-up-final.pdf` as final.
 3. Both final files are frozen. Every earlier version and the fixture-only fallback stay unchanged at the hashes above.
+4. On December 8 the redesign branch was merged into `main` at the owner's request ([D-37](../DECISIONS.md#redesign-merge-decision)). The final files show the UI at `e6ecfbc`, so they no longer match `main`. The owner decides whether to re-record or to cite `e6ecfbc` as the recorded version.
 
 ## Assignment gaps and minimum authorized path
 

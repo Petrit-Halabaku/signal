@@ -43,7 +43,7 @@ The skip link moves focus to main content. Search errors return focus to the inv
 
 ## Redesign proposal on `claude/project-thread-cc0l3g`
 
-Status: proposal on a branch, not merged and not in the frozen P2-08 artifacts. The demo video and write-up show the pre-redesign UI. Merging requires the owner's decision, and the video would need re-recording to match. Product behavior, routes, copy used by tests, roles, names and tab order are unchanged.
+Status: merged into `main` on December 8, 2026 by owner decision ([D-37](../DECISIONS.md#redesign-merge-decision)). It is not in the frozen P2-08 artifacts: the demo video and write-up show the pre-redesign UI at `e6ecfbc`. Product behavior, routes, copy used by tests, roles, names and tab order are unchanged.
 
 **Direction.** A calm, precise operations tool for a life insurer: one accent colour, quiet surfaces, technical metadata in monospace, and status shown by text plus tone. It keeps the D-03 palette and system sans. No web fonts, gradients, glass effects or new dependencies were added, so the page makes no external requests.
 
