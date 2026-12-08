@@ -32,7 +32,7 @@ Search `life insurance` and assess the term-comparison, class-project and vulner
 
 ## Redesign branch
 
-`claude/project-thread-cc0l3g` holds a UI redesign proposal: new semantic tokens, reusable primitives in `src/app/_components/ui/` and restyled pages, with behavior unchanged and all 639 automated tests passing on a fresh database. It is not merged. Merging it means the frozen demo video no longer matches the app, so it is an owner decision. [Design record](docs/UX-DESIGN.md#redesign-proposal-on-claudeproject-thread-cc0l3g) · [Log](docs/AI-DEVELOPMENT-LOG.md#ui-redesign-proposal-december-8-2026)
+`claude/project-thread-cc0l3g` holds a UI redesign proposal: new semantic tokens, reusable primitives in `src/app/_components/ui/` and restyled pages, with behavior unchanged and all automated tests passing on a fresh database. It also adds loopback-only operator registration with name, email and password ([D-35](DECISIONS.md#operator-self-registration-decision)). After pulling the branch, restart the local stack so the Auth config change applies. It is not merged. Merging it means the frozen demo video no longer matches the app, so it is an owner decision. [Design record](docs/UX-DESIGN.md#redesign-proposal-on-claudeproject-thread-cc0l3g) · [Log](docs/AI-DEVELOPMENT-LOG.md#ui-redesign-proposal-december-8-2026)
 
 ## Open gates
 

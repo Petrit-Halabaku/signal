@@ -66,3 +66,25 @@ export async function temporaryOperator() {
     },
   };
 }
+
+// Deletes an operator created through the registration form.
+export async function deleteOperatorByEmail(email: string) {
+  const config = parseEnv(readFileSync(".env.local", "utf8"));
+  if (
+    config.SUPABASE_URL !== "http://127.0.0.1:55321" ||
+    !config.SUPABASE_SECRET_KEY
+  )
+    throw new Error(
+      "Run browser workflow tests on the local SIGNAL Supabase stack.",
+    );
+  const admin = createClient(config.SUPABASE_URL, config.SUPABASE_SECRET_KEY, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+  const { data, error } = await admin.auth.admin.listUsers({ perPage: 1000 });
+  expect(error).toBeNull();
+  const user = data.users.find((candidate) => candidate.email === email);
+  if (user) {
+    const deletion = await admin.auth.admin.deleteUser(user.id);
+    expect(deletion.error).toBeNull();
+  }
+}

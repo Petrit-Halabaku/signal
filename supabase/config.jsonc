@@ -17,8 +17,11 @@
   },
   "auth": {
     "site_url": "http://127.0.0.1:3000",
-    "enable_signup": false,
+    // D-35: operators can register on this loopback-only stack. Email
+    // confirmation stays off because the local stack has no mail server.
+    "enable_signup": true,
     "enable_anonymous_sign_ins": false,
+    "minimum_password_length": 12,
   },
   "studio": { "enabled": false },
   "local_smtp": { "enabled": false },

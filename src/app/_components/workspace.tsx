@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ComponentType, ReactNode } from "react";
+import { getOperator } from "../../server/auth/session";
 import { signOut } from "../sign-in/actions";
 import {
   HistoryIcon,
@@ -21,13 +22,19 @@ const links: readonly {
   { href: "/settings", label: "Settings", icon: SlidersIcon },
 ];
 
-export function Workspace({
+export async function Workspace({
   current,
   children,
 }: {
   current: (typeof links)[number]["href"];
   children: ReactNode;
 }) {
+  // Cached per request: the page has already verified this session.
+  const session = await getOperator();
+  const operator =
+    session.status === "ready"
+      ? (session.actor.name ?? session.actor.email)
+      : null;
   return (
     <div className="min-h-dvh lg:grid lg:grid-cols-[15rem_minmax(0,1fr)]">
       <a
@@ -63,6 +70,16 @@ export function Workspace({
             </ul>
           </nav>
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-4 lg:mt-auto lg:flex-col lg:items-stretch">
+            {operator && (
+              <div className="grid min-w-0 gap-1 px-2">
+                <span className="font-mono text-[0.6875rem] tracking-[0.08em] text-on-chrome-muted uppercase">
+                  Signed in as
+                </span>
+                <span className="truncate text-sm font-medium" title={operator}>
+                  {operator}
+                </span>
+              </div>
+            )}
             <div className="grid gap-1 px-2">
               <span className="font-mono text-[0.6875rem] tracking-[0.08em] text-on-chrome-muted uppercase">
                 Environment

@@ -1157,3 +1157,19 @@ No hosted deployment, no new recording and no change to the frozen video or writ
 ### Git checkpoint
 
 Branch `claude/project-thread-cc0l3g`, not pushed at the time of writing. Pushing and any pull request wait for the owner.
+
+## Operator self-registration, December 8, 2026
+
+On the same branch, at the owner's request ([D-35](../DECISIONS.md#operator-self-registration-decision)). New files: `src/domain/registration.ts`, `src/app/sign-up/` (page, form, action), `src/app/_components/auth-layout.tsx`, `tests/unit/registration.test.ts` and `tests/e2e/registration.spec.ts`. Changed: `supabase/config.jsonc`, `src/server/auth/session.ts` (the actor now carries name and email), `src/proxy.ts` (`/sign-up` in the matcher), the sign-in page and the workspace sidebar.
+
+| Command                                                            | Result                                                                                                                                                                         |
+| ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| A direct Auth probe with the publishable key after a stack restart | Short password refused with `weak_password`, valid sign-up returned a session and the name metadata, duplicate refused with `user_already_exists`. The probe user was deleted. |
+| `db reset --no-seed`, `npm run db:migrate`, `npm run seed:local`   | Fresh stack, 12 migrations, both seeded operators verified.                                                                                                                    |
+| typecheck, lint, format check, build                               | All passed.                                                                                                                                                                    |
+| `npm test`                                                         | 593 passed, including 18 new registration tests.                                                                                                                               |
+| `npm run test:integration`                                         | 50 passed.                                                                                                                                                                     |
+| Chromium, all specs                                                | 19 passed: the existing 14, one registration flow and four axe runs of `/sign-up`.                                                                                             |
+| `supabase db advisors --fail-on warn`                              | No issues.                                                                                                                                                                     |
+
+Corrections: the first browser run found that React resets an uncontrolled form after an action, which wiped the name and email after a refused registration. The fields are now controlled, and the test checks that the name is kept. The first assertions also matched Next's route announcer, which has `role="alert"`, so the test scopes alerts to `main`.
