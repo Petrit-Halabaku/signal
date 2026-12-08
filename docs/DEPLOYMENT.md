@@ -54,3 +54,15 @@ For local diagnostics, open Settings while signed in and check `GET /api/health`
 ## Hosted preview decision
 
 Vercel and a hosted Supabase project are candidates after the owner approves account, spend, region, access and scope. Validate protected access, secure cookies, role grants, application/database region, timeout and daily quotas, local migration parity, backup retention, and a rollback from the reviewed commit. Keep the local fixture path as the reproducible assessment option. [Decisions P-04 and D-12](../DECISIONS.md)
+
+## Hosted Supabase project (redesign branch)
+
+The owner asked on December 8, 2026 to connect SIGNAL to a hosted Supabase project ([D-36](../DECISIONS.md#hosted-supabase-decision)). The app still runs on `127.0.0.1`. Only Auth and PostgreSQL move to the project, and only synthetic data goes there. Run these steps on a machine that can reach `*.supabase.co` and the Supabase pooler. The cloud agent container could not, because its network policy refused the host.
+
+1. In the Supabase dashboard, open **Connect** and copy the **Session pooler** connection string. Create `.local/hosted-db.env` from `scripts/hosted-db.env.example`, with the password removed from the URL and placed in `SIGNAL_HOSTED_DATABASE_PASSWORD`.
+2. Run `npm run db:migrate:hosted -- --list` to see what is pending, then `npm run db:migrate:hosted -- --yes`. Each file is applied in its own transaction and recorded in `supabase_migrations.schema_migrations` under the same versions the local CLI uses. A re-run applies nothing new.
+3. Under **Authentication**, allow new users to sign up. Set the minimum password length to 12, and either turn off **Confirm email** or confirm each account from its email. Set the Site URL to `http://127.0.0.1:3000`.
+4. Create `.local/hosted.env` from `scripts/hosted.env.example`, with `SIGNAL_SUPABASE_TARGET=hosted`, the project URL, the publishable key and the secret key.
+5. Run `NEXT_TELEMETRY_DISABLED=1 npm run build`, then `npm run start:hosted`, and open `http://127.0.0.1:3000/sign-up`.
+
+`npm run start` and every test command keep using the loopback stack from `.env.local`. `npm run db:retention` and `signal_maintenance.purge_expired` refuse remote connections by design. To roll back, stop `start:hosted` and delete `.local/hosted.env`. The hosted schema can be removed from the dashboard, or by deleting the project.

@@ -1,19 +1,29 @@
 import { type CookieOptions } from "@supabase/ssr";
 
+const loopbackHosts = new Set(["127.0.0.1", "localhost", "[::1]"]);
+// A Supabase project API origin: https://<20-character project ref>.supabase.co
+const hostedProject = /^https:\/\/[a-z0-9]{20}\.supabase\.co$/;
+
+// Returns the Supabase API origin and publishable key the app may use, or
+// null. The default is loopback only. A hosted project is accepted only when
+// SIGNAL_SUPABASE_TARGET=hosted is set explicitly (D-36), so a stray URL in
+// the environment can never send data off the machine.
 export function localSupabaseConfig() {
-  const { SUPABASE_URL: url, SUPABASE_PUBLISHABLE_KEY: key } = process.env;
+  const {
+    SUPABASE_URL: url,
+    SUPABASE_PUBLISHABLE_KEY: key,
+    SIGNAL_SUPABASE_TARGET: target,
+  } = process.env;
   if (!url || !key) return null;
 
   try {
     const endpoint = new URL(url);
-    if (
-      !new Set(["127.0.0.1", "localhost", "[::1]"]).has(endpoint.hostname) ||
-      endpoint.protocol !== "http:" ||
-      endpoint.origin !== url.replace(/\/$/, "")
-    ) {
-      return null;
-    }
-    return { url: endpoint.origin, key };
+    if (endpoint.origin !== url.replace(/\/$/, "")) return null;
+    if (loopbackHosts.has(endpoint.hostname) && endpoint.protocol === "http:")
+      return { url: endpoint.origin, key };
+    if (target === "hosted" && hostedProject.test(endpoint.origin))
+      return { url: endpoint.origin, key };
+    return null;
   } catch {
     return null;
   }

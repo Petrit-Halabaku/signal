@@ -1173,3 +1173,16 @@ On the same branch, at the owner's request ([D-35](../DECISIONS.md#operator-self
 | `supabase db advisors --fail-on warn`                              | No issues.                                                                                                                                                                     |
 
 Corrections: the first browser run found that React resets an uncontrolled form after an action, which wiped the name and email after a refused registration. The fields are now controlled, and the test checks that the name is kept. The first assertions also matched Next's route announcer, which has `role="alert"`, so the test scopes alerts to `main`.
+
+## Hosted Supabase connection, December 8, 2026
+
+On the same branch, at the owner's request ([D-36](../DECISIONS.md#hosted-supabase-decision)). Changed: `src/server/auth/config.ts`, `scripts/migrate-local.mjs` (the file listing moved to the new `scripts/migration-files.mjs`) and `package.json`. New: `scripts/migrate-hosted.mjs`, `scripts/hosted.env.example`, `scripts/hosted-db.env.example` and `tests/unit/supabase-config.test.ts`.
+
+| Check                                                                                     | Result                                                                                                                                                                                                |
+| ----------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `curl` to the project's JWKS and Auth settings endpoints from the cloud container         | Refused by the egress proxy with 403. The project was never reached, and nothing was applied to it.                                                                                                   |
+| A temporary copy of `migrate-hosted.mjs` limited to loopback, run against the local stack | `--list` matched all 12 versions recorded by the CLI. After `db reset --no-seed` it listed 12 pending, refused without `--yes`, applied all 12, then reported nothing to apply. The copy was deleted. |
+| Seed, typecheck, lint, format check, build                                                | All passed on the schema built by the hosted script.                                                                                                                                                  |
+| `npm test`, `npm run test:integration`, Chromium, advisors                                | 606 unit (13 new), 50 integration and 19 Chromium passed. Advisors reported no issues.                                                                                                                |
+
+The owner posted the project's secret key and database password in the project chat. They were kept only in an ignored file in the disposable container, which was deleted after the check, and they are not in Git. The records advise rotating both.
