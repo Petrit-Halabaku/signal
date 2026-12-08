@@ -29,7 +29,7 @@ npm run build
 npm run start -- --hostname 127.0.0.1
 ```
 
-Open [SIGNAL sign-in](http://127.0.0.1:3000/sign-in). The seed command creates two fictional operators, verifies both logins, and writes credentials to ignored `.local/operators.env` and local service settings to ignored `.env.local`. The app uses generated loopback keys. Keep these files on the machine that ran the seed.
+Open [SIGNAL sign-in](http://127.0.0.1:3000/sign-in). The seed command creates two fictional operators, verifies both logins, and writes credentials to ignored `.local/operators.env` and local service settings to ignored `.env.local`. You can also select **Create an account** to register with a name, email and password ([D-35](DECISIONS.md#operator-self-registration-decision)). The app uses generated loopback keys. Keep these files on the machine that ran the seed.
 
 ## Try the fixture workflow
 

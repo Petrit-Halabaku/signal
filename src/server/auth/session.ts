@@ -4,6 +4,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { cache } from "react";
+import { displayName } from "../../domain/registration";
 import type { Database } from "../persistence/database.types";
 import { localSupabaseConfig, sessionCookies, supabaseFetch } from "./config";
 
@@ -37,7 +38,15 @@ export const getOperator = cache(async () => {
 
     const { data, error } = await client.auth.getUser();
     if (data.user && !error && !data.user.is_anonymous) {
-      return { status: "ready", actor: { id: data.user.id }, client } as const;
+      return {
+        status: "ready",
+        actor: {
+          id: data.user.id,
+          name: displayName(data.user.user_metadata),
+          email: data.user.email ?? null,
+        },
+        client,
+      } as const;
     }
     return {
       status:
