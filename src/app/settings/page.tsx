@@ -6,6 +6,10 @@ import { localModelId } from "../../server/ai/local-model";
 import { requireOperator } from "../../server/auth/session";
 import { probeReadiness } from "../../server/persistence/readiness";
 import { Unavailable } from "../_components/feedback";
+import { Card } from "../_components/ui/card";
+import { Notice } from "../_components/ui/notice";
+import { PageHeader, SectionTitle } from "../_components/ui/page-header";
+import { cx, toneDot, type Tone } from "../_components/ui/tone";
 import { Workspace } from "../_components/workspace";
 
 export const metadata: Metadata = {
@@ -33,11 +37,35 @@ const sourceStates = {
   unavailable: "Unavailable · Local storage",
 };
 
+const stateTones: Record<
+  keyof typeof generationStates | keyof typeof sourceStates,
+  Tone
+> = {
+  configured: "positive",
+  model: "positive",
+  model_unavailable: "caution",
+  disabled: "neutral",
+  unavailable: "critical",
+};
+
+function StateDot({ state }: { state: keyof typeof stateTones }) {
+  return (
+    <span
+      aria-hidden="true"
+      className={cx("size-2 shrink-0 rounded-full", toneDot[stateTones[state]])}
+    />
+  );
+}
+
 export default async function SettingsPage() {
   const session = await requireOperator("/settings");
   return (
     <Workspace current="/settings">
-      <h1 className="text-3xl font-bold tracking-tight">Settings</h1>
+      <PageHeader
+        eyebrow="Configuration"
+        title="Settings"
+        description="Read-only view of what this workspace can reach. Enabling a source or model needs owner approval outside the app."
+      />
       {session.status === "ready" ? (
         <Suspense
           fallback={
@@ -62,30 +90,33 @@ async function SettingsContent() {
     settings.draftGeneration === "model_unavailable";
   return (
     <>
-      <section
+      <Card
+        as="section"
         aria-labelledby="sources-heading"
-        className="space-y-3 rounded-lg border border-border bg-surface p-5"
+        className="grid gap-4"
       >
-        <h2 id="sources-heading" className="text-lg font-semibold">
-          Discovery sources
-        </h2>
-        <dl className="space-y-2">
+        <SectionTitle id="sources-heading">Discovery sources</SectionTitle>
+        <dl className="divide-y divide-border rounded-signal-sm border border-border">
           {settings.providers.map(({ key, state }) => (
-            <div key={key} className="flex flex-wrap justify-between gap-2">
-              <dt>{providerLabels[key]}</dt>
-              <dd>{sourceStates[state]}</dd>
+            <div
+              key={key}
+              className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-3"
+            >
+              <dt className="font-medium">{providerLabels[key]}</dt>
+              <dd className="flex items-center gap-2 font-mono text-xs text-muted">
+                <StateDot state={state} />
+                {sourceStates[state]}
+              </dd>
             </div>
           ))}
         </dl>
-      </section>
-      <section
-        aria-labelledby="ai-heading"
-        className="space-y-2 rounded-lg border border-border bg-surface p-5"
-      >
-        <h2 id="ai-heading" className="text-lg font-semibold">
-          Draft generation
-        </h2>
-        <p>{generationStates[settings.draftGeneration]}</p>
+      </Card>
+      <Card as="section" aria-labelledby="ai-heading" className="grid gap-4">
+        <SectionTitle id="ai-heading">Draft generation</SectionTitle>
+        <p className="flex items-center gap-2 font-medium">
+          <StateDot state={settings.draftGeneration} />
+          {generationStates[settings.draftGeneration]}
+        </p>
         {local && (
           <p className="text-sm text-muted">
             Model {localModelId} runs on this computer at 127.0.0.1 with
@@ -93,16 +124,16 @@ async function SettingsContent() {
           </p>
         )}
         <p className="text-sm text-muted">External model access is disabled.</p>
-        <p className="text-sm text-muted">
+        <Notice tone="positive" icon="shield">
           SIGNAL has no send action. Approval records a decision about wording
           only.
-        </p>
+        </Notice>
         {settings.draftGeneration === "unavailable" && (
           <p role="status" className="text-muted">
             Local storage is unavailable. Try again shortly.
           </p>
         )}
-      </section>
+      </Card>
     </>
   );
 }

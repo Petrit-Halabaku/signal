@@ -1126,3 +1126,34 @@ Claude Code ran the preflight, the restoration and these records. It found the l
 ### Git checkpoint
 
 On `main` with parent `d42ec91`. The checkpoint is the commit containing this entry, and its CI run is verified after the push.
+
+## UI redesign proposal, December 8, 2026
+
+Branch `claude/project-thread-cc0l3g` from `main` at `e6ecfbc`. The owner asked for an acceptance audit against the brief and a redesign that looks senior-designed and fits a life insurer. The redesign is a proposal: `main` and the frozen P2-08 artifacts are untouched. [Design record](UX-DESIGN.md#redesign-proposal-on-claudeproject-thread-cc0l3g)
+
+### Audit result
+
+Reported to the owner in the project thread. Met: keyword and hashtag input, suggested replies for eligible conversations, no automatic sending, human review of every message, public repository with history, demo of 4:55, one-page write-up and questions within 48 hours. Partial: finding real people (R-09, synthetic provider only) and a working app (local only, no hosted URL). The email also asks the write-up to cover where the solution can go wrong and how that is caught. The owner should confirm the final PDF covers it.
+
+### Commands and results
+
+| Command                                                                                            | Result                                                                                                                          |
+| -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `npm ci`                                                                                           | Installed.                                                                                                                      |
+| `npm run typecheck`, `npm run lint`, `npm run format:check`, `npm run build`                       | All passed.                                                                                                                     |
+| `npm test`                                                                                         | 575 passed. The 34 new tests are contrast checks for the new tokens.                                                            |
+| Supabase CLI v3.5.0 native stack, `db reset --no-seed`, `npm run db:migrate`, `npm run seed:local` | Fresh disposable stack. The container runs as root, so PostgreSQL ran as a system user through `SUPABASE_NATIVE_POSTGRES_USER`. |
+| `npm run test:integration`                                                                         | 50 passed.                                                                                                                      |
+| `SIGNAL_REQUIRE_LOCAL_FIXTURES=1 npx playwright test -c .local/pw.config.ts --trace off`           | 14 passed. The ignored local config only points Playwright at the container's pre-installed Chromium.                           |
+
+### AI contributions and corrections
+
+Claude Code wrote the audit, tokens, primitives, page changes and these records. It preserved every string, role and accessible name that the end-to-end suite relies on. Three corrections: the first draft put a live character count inside the textarea label, which changed the field's accessible name as the operator typed, so the count moved outside the label and is `aria-hidden`. The first screenshots showed grey buttons, which turned out to be a colour transition captured mid-way after switching schemes, not a style bug. One Chromium run failed because the screenshot script had already assessed a fixture as the seeded operator. After a database reset all 14 passed.
+
+### Not done
+
+No hosted deployment, no new recording and no change to the frozen video or write-up. The local model runtime was not started, so its states were covered by the existing Chromium stubs only.
+
+### Git checkpoint
+
+Branch `claude/project-thread-cc0l3g`, not pushed at the time of writing. Pushing and any pull request wait for the owner.

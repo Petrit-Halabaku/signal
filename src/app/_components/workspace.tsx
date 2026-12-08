@@ -1,13 +1,25 @@
 import Link from "next/link";
-import type { ReactNode } from "react";
+import type { ComponentType, ReactNode } from "react";
 import { signOut } from "../sign-in/actions";
+import {
+  HistoryIcon,
+  InboxIcon,
+  SearchIcon,
+  SignalMark,
+  SignOutIcon,
+  SlidersIcon,
+} from "./ui/icons";
 
-const links = [
-  { href: "/discovery", label: "Discovery" },
-  { href: "/review", label: "Review" },
-  { href: "/history", label: "Search History" },
-  { href: "/settings", label: "Settings" },
-] as const;
+const links: readonly {
+  href: "/discovery" | "/review" | "/history" | "/settings";
+  label: string;
+  icon: ComponentType<{ className?: string }>;
+}[] = [
+  { href: "/discovery", label: "Discovery", icon: SearchIcon },
+  { href: "/review", label: "Review", icon: InboxIcon },
+  { href: "/history", label: "Search History", icon: HistoryIcon },
+  { href: "/settings", label: "Settings", icon: SlidersIcon },
+];
 
 export function Workspace({
   current,
@@ -17,47 +29,68 @@ export function Workspace({
   children: ReactNode;
 }) {
   return (
-    <div className="min-h-dvh lg:grid lg:grid-cols-[14rem_minmax(0,1fr)]">
+    <div className="min-h-dvh lg:grid lg:grid-cols-[15rem_minmax(0,1fr)]">
       <a
         href="#main-content"
-        className="sr-only z-10 focus:not-sr-only focus:absolute focus:top-4 focus:left-4 focus:rounded-md focus:bg-surface focus:p-3"
+        className="sr-only z-20 focus:not-sr-only focus:absolute focus:top-4 focus:left-4 focus:rounded-signal-sm focus:bg-surface focus:px-4 focus:py-3 focus:font-medium focus:shadow-raised"
       >
         Skip to content
       </a>
-      <header className="grid gap-4 bg-[var(--palette-brand-black)] px-5 py-4 text-white lg:content-start lg:gap-7 lg:px-5 lg:py-8 [&_:focus-visible]:outline-[#ff7770]">
-        <Link href="/" className="w-fit text-xl font-bold tracking-tight">
-          SIGNAL
-        </Link>
-        <nav aria-label="Workspace" className="flex flex-wrap gap-2 lg:grid">
-          {links.map(({ href, label }) => (
-            <Link
-              key={href}
-              href={href}
-              aria-current={current === href ? "page" : undefined}
-              className="rounded-md px-3 py-2 hover:bg-white/10 aria-[current=page]:bg-white/15 aria-[current=page]:font-semibold"
-            >
-              {label}
-            </Link>
-          ))}
-        </nav>
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-3 lg:items-start lg:flex-col">
-          <span className="whitespace-nowrap text-sm text-neutral-300">
-            Synthetic Data
-          </span>
-          <form action={signOut}>
-            <button
-              type="submit"
-              className="rounded-sm text-sm underline underline-offset-4 hover:text-neutral-300"
-            >
-              Sign out
-            </button>
-          </form>
+      {/* The header fills the grid row; its content sticks while the page scrolls. */}
+      <header className="border-b border-white/10 bg-chrome text-on-chrome lg:border-r lg:border-b-0 [&_:focus-visible]:outline-chrome-accent">
+        <div className="flex flex-col gap-4 px-4 py-4 lg:sticky lg:top-0 lg:h-dvh lg:gap-8 lg:overflow-y-auto lg:py-6">
+          <Link
+            href="/"
+            className="flex w-fit items-center gap-2.5 rounded-signal-sm px-2 py-1 text-lg font-semibold tracking-[0.04em]"
+          >
+            <SignalMark className="size-6 text-on-chrome" />
+            SIGNAL
+          </Link>
+          <nav aria-label="Workspace">
+            <ul className="flex flex-wrap gap-1 lg:flex-col">
+              {links.map(({ href, label, icon: Icon }) => (
+                <li key={href}>
+                  <Link
+                    href={href}
+                    aria-current={current === href ? "page" : undefined}
+                    className="relative flex min-h-10 items-center gap-3 rounded-signal-sm px-3 py-2 text-sm font-medium text-on-chrome-muted transition-colors duration-(--signal-duration-fast) hover:bg-chrome-raised hover:text-on-chrome aria-[current=page]:bg-chrome-raised aria-[current=page]:text-on-chrome lg:before:absolute lg:before:inset-y-2 lg:before:-left-4 lg:before:w-0.5 lg:before:rounded-r-full lg:before:bg-transparent lg:aria-[current=page]:before:bg-chrome-accent"
+                  >
+                    <Icon className="size-4.5 shrink-0" />
+                    {label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-4 lg:mt-auto lg:flex-col lg:items-stretch">
+            <div className="grid gap-1 px-2">
+              <span className="font-mono text-[0.6875rem] tracking-[0.08em] text-on-chrome-muted uppercase">
+                Environment
+              </span>
+              <span className="flex items-center gap-2 text-sm font-medium whitespace-nowrap">
+                <span
+                  aria-hidden="true"
+                  className="size-2 rounded-full bg-chrome-caution"
+                />
+                Synthetic Data
+              </span>
+            </div>
+            <form action={signOut}>
+              <button
+                type="submit"
+                className="flex min-h-10 items-center gap-3 rounded-signal-sm px-3 py-2 text-sm text-on-chrome-muted transition-colors duration-(--signal-duration-fast) hover:bg-chrome-raised hover:text-on-chrome lg:w-full"
+              >
+                <SignOutIcon className="size-4.5 shrink-0" />
+                Sign out
+              </button>
+            </form>
+          </div>
         </div>
       </header>
       <main
         id="main-content"
         tabIndex={-1}
-        className="mx-auto w-full min-w-0 max-w-6xl space-y-7 px-5 py-8 sm:px-8 lg:px-10 lg:py-10"
+        className="signal-enter mx-auto w-full min-w-0 max-w-6xl space-y-8 px-5 py-8 outline-none sm:px-8 lg:px-12 lg:py-12"
       >
         {children}
       </main>

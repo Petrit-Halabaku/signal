@@ -4,28 +4,72 @@
 @theme inline {
   --color-canvas: var(--signal-canvas);
   --color-surface: var(--signal-surface);
+  --color-surface-sunken: var(--signal-surface-sunken);
   --color-foreground: var(--signal-foreground);
   --color-muted: var(--signal-muted);
   --color-border: var(--signal-border);
+  --color-control-border: var(--signal-control-border);
   --color-brand-text: var(--signal-brand-text);
   --color-action: var(--signal-action);
   --color-action-hover: var(--signal-action-hover);
   --color-on-action: var(--signal-on-action);
   --color-focus: var(--signal-focus);
+  --color-chrome: var(--signal-chrome);
+  --color-chrome-raised: var(--signal-chrome-raised);
+  --color-on-chrome: var(--signal-on-chrome);
+  --color-on-chrome-muted: var(--signal-on-chrome-muted);
+  --color-chrome-accent: var(--signal-chrome-accent);
+  --color-chrome-caution: var(--signal-chrome-caution);
+  --color-positive: var(--signal-positive);
+  --color-positive-tint: var(--signal-positive-tint);
+  --color-caution: var(--signal-caution);
+  --color-caution-tint: var(--signal-caution-tint);
+  --color-critical: var(--signal-critical);
+  --color-critical-tint: var(--signal-critical-tint);
+  --color-neutral: var(--signal-neutral);
+  --color-neutral-tint: var(--signal-neutral-tint);
   --font-sans: var(--signal-font-sans);
+  --font-mono: var(--signal-font-mono);
+  --radius-signal: var(--signal-radius);
+  --radius-signal-sm: var(--signal-radius-sm);
+  --shadow-raised: var(--signal-shadow-raised);
+  --ease-signal: var(--signal-ease-out);
 }
 
+/*
+ * Primitive classes. React components in app/_components/ui compose these, so
+ * a style change lands in one place. Native elements that cannot use a
+ * component (for example <select> inside a server form) use them directly.
+ */
 @layer components {
   .signal-input {
-    @apply min-h-11 w-full rounded-md border border-muted bg-surface px-3 py-2 text-foreground;
+    @apply min-h-11 w-full rounded-signal-sm border border-control-border bg-surface px-3 py-2 text-foreground transition-[border-color,box-shadow] duration-(--signal-duration-fast) ease-signal placeholder:text-muted hover:border-foreground aria-invalid:border-critical disabled:cursor-not-allowed disabled:opacity-60;
   }
 
   .signal-button {
-    @apply inline-flex min-h-11 items-center justify-center rounded-md bg-action px-4 py-2 font-semibold text-on-action hover:bg-action-hover disabled:cursor-wait disabled:opacity-75;
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-signal-sm bg-action px-4 py-2 font-semibold text-on-action transition-[background-color,transform] duration-(--signal-duration-fast) ease-signal hover:bg-action-hover active:translate-y-px disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:bg-action disabled:active:translate-y-0;
+  }
+
+  .signal-button-secondary {
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-signal-sm border border-control-border bg-surface px-4 py-2 font-medium text-foreground transition-[border-color,background-color] duration-(--signal-duration-fast) ease-signal hover:border-foreground hover:bg-surface-sunken disabled:cursor-not-allowed disabled:opacity-60;
   }
 
   .signal-link {
-    @apply font-medium underline decoration-muted underline-offset-4 hover:decoration-current;
+    @apply rounded-[2px] font-medium underline decoration-control-border decoration-1 underline-offset-4 transition-[text-decoration-color] duration-(--signal-duration-fast) hover:decoration-current;
+  }
+
+  /* Small technical label: monospace, uppercase, tracked. */
+  .signal-eyebrow {
+    @apply font-mono text-[0.6875rem] font-medium tracking-[0.08em] text-muted uppercase;
+  }
+
+  .signal-card {
+    @apply rounded-signal border border-border bg-surface shadow-raised;
+  }
+
+  /* Quoted source text: the operator's primary evidence. */
+  .signal-quote {
+    @apply border-l-2 border-control-border pl-4 wrap-anywhere whitespace-pre-wrap;
   }
 }
 
@@ -34,6 +78,9 @@
     background-color: var(--signal-canvas);
     color: var(--signal-foreground);
     font-family: var(--signal-font-sans);
+    font-feature-settings: "ss01", "cv11";
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
   }
 
   :focus-visible {
@@ -44,5 +91,53 @@
   ::selection {
     background-color: var(--signal-action);
     color: var(--signal-on-action);
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+}
+
+/*
+ * Motion. Every animation is opt-in through prefers-reduced-motion, so the
+ * default (and the axe runs, which emulate reduced motion) is static.
+ */
+@keyframes signal-enter {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+@keyframes signal-pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+@keyframes signal-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .signal-enter {
+    animation: signal-enter var(--signal-duration-base) var(--signal-ease-out)
+      both;
+  }
+
+  .signal-pulse {
+    animation: signal-pulse 1.6s ease-in-out infinite;
+  }
+
+  .signal-spin {
+    animation: signal-spin 0.8s linear infinite;
   }
 }

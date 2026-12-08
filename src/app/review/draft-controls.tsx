@@ -6,6 +6,8 @@ import { useActionState, useState, type ReactNode } from "react";
 import type { Draft } from "../../domain/draft";
 import type { GenerationMode } from "../../server/ai/draft-engine";
 import { Feedback } from "../_components/feedback";
+import { Button } from "../_components/ui/button";
+import { ShieldIcon } from "../_components/ui/icons";
 import { submitReview } from "./actions";
 import { reasonLabels } from "./labels";
 
@@ -24,6 +26,7 @@ function ReviewForm({
   disabled,
   label,
   describedBy,
+  variant = "secondary",
   children,
 }: {
   draft: Pick<Draft, "id" | "revision">;
@@ -32,6 +35,7 @@ function ReviewForm({
   disabled?: boolean;
   label?: string;
   describedBy?: string;
+  variant?: "primary" | "secondary";
   children?: ReactNode;
 }) {
   const router = useRouter();
@@ -40,20 +44,21 @@ function ReviewForm({
     operationKey,
   });
   return (
-    <form action={submit} className="space-y-3">
+    <form action={submit} className="grid gap-3">
       <input type="hidden" name="draftId" value={draft.id} />
       <input type="hidden" name="expectedRevision" value={draft.revision} />
       <input type="hidden" name="action" value={intent} />
       <input type="hidden" name="operationKey" value={state.operationKey} />
       {children}
-      <button
-        className="signal-button"
-        type="submit"
+      <Button
+        variant={variant}
+        className="w-fit"
         disabled={disabled || pending}
+        pending={pending}
         aria-describedby={describedBy}
       >
         {pending ? buttons[intent].working : (label ?? buttons[intent].ready)}
-      </button>
+      </Button>
       {state.issue && (
         <>
           <Feedback issue={state.issue} />
@@ -61,7 +66,7 @@ function ReviewForm({
             state.issue.code === "STALE_SOURCE") && (
             <button
               type="button"
-              className="signal-link"
+              className="signal-link w-fit"
               onClick={() => router.refresh()}
             >
               Refresh review
@@ -110,12 +115,12 @@ export function DraftControls({
   if (draft.state !== "pending") {
     if (!dirty && !latest) return null;
     return (
-      <div className="space-y-3">
+      <div className="grid gap-3 border-t border-border pt-5">
         {dirty && (
-          <label className="grid gap-1 text-sm">
+          <label className="grid gap-1.5 text-sm font-medium">
             Unsaved draft wording
             <textarea
-              className="signal-input w-full"
+              className="signal-input w-full font-normal"
               value={text}
               readOnly
               rows={4}
@@ -124,7 +129,7 @@ export function DraftControls({
         )}
         {latest && (
           <Link
-            className="signal-link"
+            className="signal-link w-fit"
             href={`/review?${new URLSearchParams({ draft: latest.id, state: latest.state })}`}
             onClick={() => {
               if (dirty) setEdit({ draftId: latest.id, text });
@@ -138,26 +143,38 @@ export function DraftControls({
   }
 
   return (
-    <div className="space-y-5 border-t border-border pt-4" key={draft.id}>
-      <p id="draft-policy-note" className="text-sm text-muted">
-        Automated checks reject known risky wording, such as assurances,
-        individual advice, prices, urgency, contact invitations and personal
-        details. They cannot confirm that wording is accurate, appropriate or
-        suitable for this conversation. Read every revision against the source
-        before you approve it. SIGNAL has no send action: approval records a
-        decision about this wording only.
-      </p>
+    <div className="grid gap-6 border-t border-border pt-5" key={draft.id}>
+      <div className="flex gap-3 rounded-signal-sm border border-border bg-surface-sunken px-3.5 py-3 text-sm">
+        <ShieldIcon className="mt-px size-4 shrink-0 text-caution" />
+        <p id="draft-policy-note" className="text-muted">
+          Automated checks reject known risky wording, such as assurances,
+          individual advice, prices, urgency, contact invitations and personal
+          details. They cannot confirm that wording is accurate, appropriate or
+          suitable for this conversation. Read every revision against the source
+          before you approve it. SIGNAL has no send action: approval records a
+          decision about this wording only.
+        </p>
+      </div>
       <ReviewForm
         draft={draft}
         intent="edit"
         operationKey={operationKeys.edit}
         disabled={!dirty}
       >
-        <label className="grid gap-1 font-medium">
-          Edit draft wording
+        <div className="grid gap-1.5">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <label htmlFor="draft-wording" className="text-sm font-medium">
+              Edit draft wording
+            </label>
+            {/* The limit is enforced by maxLength; the count is a visual aid. */}
+            <span aria-hidden="true" className="font-mono text-xs text-muted">
+              {text.length} / 1200
+            </span>
+          </div>
           <textarea
+            id="draft-wording"
             name="text"
-            className="signal-input w-full font-normal"
+            className="signal-input w-full text-base leading-relaxed"
             rows={5}
             maxLength={1200}
             value={text}
@@ -167,10 +184,10 @@ export function DraftControls({
               setEdit({ draftId: draft.id, text: event.target.value })
             }
           />
-        </label>
+        </div>
         {dirty && (
-          <div className="space-y-1">
-            <p className="text-sm text-muted">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+            <p className="text-sm text-caution">
               Save or discard your edit before regenerating or approving.
             </p>
             <button
@@ -206,53 +223,58 @@ export function DraftControls({
         </ReviewForm>
       )}
 
-      <ReviewForm
-        draft={draft}
-        intent="approve"
-        operationKey={operationKeys.approve}
-        disabled={dirty}
-      >
-        <label className="flex items-start gap-2 text-sm">
-          <input
-            className="mt-1"
-            type="checkbox"
-            name="reviewAttested"
-            value="true"
-            required
-            disabled={dirty}
-            aria-describedby="draft-policy-note"
-          />
-          <span>
-            I reviewed this saved revision against the source and confirmed it
-            provides general information or a respectful clarifying question.
-          </span>
-        </label>
-      </ReviewForm>
+      <div className="grid gap-4 border-t border-border pt-5 sm:grid-cols-2 sm:gap-6">
+        <ReviewForm
+          draft={draft}
+          intent="approve"
+          operationKey={operationKeys.approve}
+          disabled={dirty}
+          variant="primary"
+        >
+          <span className="signal-eyebrow">Approve</span>
+          <label className="flex items-start gap-3 text-sm">
+            <input
+              className="mt-0.5 size-4 shrink-0 accent-action"
+              type="checkbox"
+              name="reviewAttested"
+              value="true"
+              required
+              disabled={dirty}
+              aria-describedby="draft-policy-note"
+            />
+            <span>
+              I reviewed this saved revision against the source and confirmed it
+              provides general information or a respectful clarifying question.
+            </span>
+          </label>
+        </ReviewForm>
 
-      <ReviewForm
-        draft={draft}
-        intent="reject"
-        operationKey={operationKeys.reject}
-      >
-        <label className="grid gap-1 text-sm font-medium">
-          Rejection reason
-          <select
-            name="reason"
-            className="signal-input w-fit"
-            defaultValue=""
-            required
-          >
-            <option value="" disabled>
-              Select a reason
-            </option>
-            {Object.entries(reasonLabels).map(([reason, label]) => (
-              <option key={reason} value={reason}>
-                {label}
+        <ReviewForm
+          draft={draft}
+          intent="reject"
+          operationKey={operationKeys.reject}
+        >
+          <span className="signal-eyebrow">Reject</span>
+          <label className="grid gap-1.5 text-sm font-medium">
+            Rejection reason
+            <select
+              name="reason"
+              className="signal-input font-normal"
+              defaultValue=""
+              required
+            >
+              <option value="" disabled>
+                Select a reason
               </option>
-            ))}
-          </select>
-        </label>
-      </ReviewForm>
+              {Object.entries(reasonLabels).map(([reason, label]) => (
+                <option key={reason} value={reason}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </label>
+        </ReviewForm>
+      </div>
     </div>
   );
 }

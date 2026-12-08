@@ -30,6 +30,10 @@ The development log records the verification matrix, browser restart check, revi
 
 Search `life insurance` and assess the term-comparison, class-project and vulnerable-context fixtures. On the eligible term-comparison fixture, select **Generate fixture draft**. In Review, save an edit, consult the source and evidence, check the confirmation, and approve the exact saved revision. Open a second eligible fixture to test regeneration and rejection with a listed reason. Reload to verify the recorded outcome. [Verification](docs/TESTING.md#p2-05-draft-review-checkpoint)
 
+## Redesign branch
+
+`claude/project-thread-cc0l3g` holds a UI redesign proposal: new semantic tokens, reusable primitives in `src/app/_components/ui/` and restyled pages, with behavior unchanged and all 639 automated tests passing on a fresh database. It is not merged. Merging it means the frozen demo video no longer matches the app, so it is an owner decision. [Design record](docs/UX-DESIGN.md#redesign-proposal-on-claudeproject-thread-cc0l3g) · [Log](docs/AI-DEVELOPMENT-LOG.md#ui-redesign-proposal-december-8-2026)
+
 ## Open gates
 
 | Gate                                 | Current state                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |

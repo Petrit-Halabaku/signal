@@ -16,6 +16,23 @@ const contrasts = [
   ["on-action", "action-hover", 4.5],
   ["focus", "canvas", 3],
   ["focus", "surface", 3],
+  ["foreground", "surface-sunken", 4.5],
+  ["muted", "surface-sunken", 4.5],
+  ["control-border", "surface", 3],
+  ["control-border", "canvas", 3],
+  ["on-chrome", "chrome", 4.5],
+  ["on-chrome", "chrome-raised", 4.5],
+  ["on-chrome-muted", "chrome", 4.5],
+  ["on-chrome-muted", "chrome-raised", 4.5],
+  ["chrome-accent", "chrome", 3],
+  ["positive", "positive-tint", 4.5],
+  ["positive", "surface", 4.5],
+  ["caution", "caution-tint", 4.5],
+  ["caution", "surface", 4.5],
+  ["critical", "critical-tint", 4.5],
+  ["critical", "surface", 4.5],
+  ["neutral", "neutral-tint", 4.5],
+  ["neutral", "surface", 4.5],
 ] as const;
 
 function themeTokens(scheme: "light" | "dark") {

@@ -2,6 +2,8 @@
 
 import { useActionState, useEffect, useRef, useState } from "react";
 import { Feedback } from "../_components/feedback";
+import { Button } from "../_components/ui/button";
+import { SearchIcon } from "../_components/ui/icons";
 import { submitDiscovery } from "./actions";
 
 export function SearchForm({
@@ -20,10 +22,7 @@ export function SearchForm({
   }, [issue]);
 
   return (
-    <form
-      action={action}
-      className="grid gap-4 rounded-lg border border-border bg-surface p-5"
-    >
+    <form action={action} className="signal-card grid gap-5 p-5 sm:p-6">
       <input type="hidden" name="operationKey" value={operationKey} />
       {retry ? (
         <>
@@ -32,41 +31,44 @@ export function SearchForm({
           <input type="hidden" name="provider" value="synthetic" />
         </>
       ) : (
-        <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_12rem]">
+        <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_13rem]">
           <label className="grid content-start gap-2 text-sm font-medium">
             Keywords or hashtags
-            <input
-              ref={queryField}
-              name="query"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              autoComplete="off"
-              spellCheck={false}
-              className="signal-input"
-              placeholder="term #lifeinsurance"
-              aria-describedby={
-                issue?.field === "query" ? "query-error" : "query-help"
-              }
-              aria-invalid={issue?.field === "query" || undefined}
-              maxLength={320}
-              required
-            />
+            <span className="relative">
+              <SearchIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" />
+              <input
+                ref={queryField}
+                name="query"
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                autoComplete="off"
+                spellCheck={false}
+                className="signal-input pl-9 font-normal"
+                placeholder="term #lifeinsurance"
+                aria-describedby={
+                  issue?.field === "query" ? "query-error" : "query-help"
+                }
+                aria-invalid={issue?.field === "query" || undefined}
+                maxLength={320}
+                required
+              />
+            </span>
             <span id="query-help" className="font-normal text-muted">
               Enter up to five words or hashtags.
             </span>
           </label>
           <label className="grid content-start gap-2 text-sm font-medium">
             Source
-            <select name="provider" className="signal-input">
+            <select name="provider" className="signal-input font-normal">
               <option value="synthetic">Synthetic Data</option>
             </select>
           </label>
         </div>
       )}
       <div className="flex flex-wrap items-center gap-3">
-        <button type="submit" className="signal-button" disabled={pending}>
+        <Button disabled={pending} pending={pending}>
           {pending ? "Searching…" : retry ? "Retry search" : "Run search"}
-        </button>
+        </Button>
         <span role="status" className="text-sm text-muted">
           {pending ? "Search running" : ""}
         </span>

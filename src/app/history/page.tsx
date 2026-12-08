@@ -19,6 +19,11 @@ import { assessmentReasonLabels } from "../_components/assessment-reason-labels"
 import { reasonLabels as reviewReasonLabels } from "../review/labels";
 import { Unavailable } from "../_components/feedback";
 import { durationLabel, runLabels, Time } from "../_components/run-display";
+import { Badge } from "../_components/ui/badge";
+import { EmptyState } from "../_components/ui/empty-state";
+import { PageHeader, SectionTitle } from "../_components/ui/page-header";
+import { TabNav } from "../_components/ui/tab-nav";
+import type { Tone } from "../_components/ui/tone";
 import { Workspace } from "../_components/workspace";
 
 export const metadata: Metadata = {
@@ -38,6 +43,14 @@ const eventLabels: Record<string, string> = {
   "draft.decided": "Review decision recorded",
   "draft.withdrawn": "Draft withdrawn",
   "retention.purged": "Expired data purged",
+};
+
+const runTones: Record<keyof typeof runLabels, Tone> = {
+  running: "neutral",
+  succeeded: "positive",
+  partial: "caution",
+  failed: "critical",
+  expired: "caution",
 };
 
 const auditReasons: Record<string, string> = {
@@ -60,13 +73,16 @@ function RunHistory({
 }) {
   return (
     <>
-      <form action="/history" className="flex flex-wrap items-end gap-3">
-        <label className="grid gap-1 text-sm">
+      <form
+        action="/history"
+        className="flex w-fit max-w-full flex-wrap items-end gap-3 rounded-signal border border-border bg-surface-sunken p-3"
+      >
+        <label className="grid gap-1 text-xs font-medium text-muted">
           Search status
           <select
             name="status"
             defaultValue={options.status ?? ""}
-            className="signal-input"
+            className="signal-input text-sm text-foreground"
           >
             <option value="">All statuses</option>
             {runStatuses.map((status) => (
@@ -76,67 +92,81 @@ function RunHistory({
             ))}
           </select>
         </label>
-        <button className="signal-button">Apply status</button>
+        <button className="signal-button-secondary text-sm">
+          Apply status
+        </button>
       </form>
       {data.items.length === 0 ? (
-        <p className="text-muted">
-          {options.status
-            ? "No saved searches match this status."
-            : "Your saved searches will appear here."}{" "}
-          <Link href="/discovery" className="signal-link">
-            Open Discovery
-          </Link>
-        </p>
+        <EmptyState>
+          <p>
+            {options.status
+              ? "No saved searches match this status."
+              : "Your saved searches will appear here."}{" "}
+            <Link href="/discovery" className="signal-link text-foreground">
+              Open Discovery
+            </Link>
+          </p>
+        </EmptyState>
       ) : (
-        <ul className="grid gap-3" aria-label="Saved searches">
+        <ul
+          className="divide-y divide-border overflow-hidden rounded-signal border border-border bg-surface shadow-raised"
+          aria-label="Saved searches"
+        >
           {data.items.map((run) => (
             <li
               key={run.id}
-              className="space-y-1 rounded-lg border border-border bg-surface p-4"
+              className="grid gap-x-6 gap-y-2 p-4 transition-colors duration-(--signal-duration-fast) hover:bg-surface-sunken sm:grid-cols-[minmax(0,1fr)_auto] sm:px-5"
             >
-              <Link
-                href={`/discovery/${run.id}`}
-                prefetch={false}
-                className="signal-link wrap-anywhere"
-              >
-                {run.query}
-              </Link>
-              <p className="text-sm text-muted">
-                Synthetic Data · <Time value={run.startedAt} />
-              </p>
-              <p className="text-sm">
-                {runLabels[run.status]} · {run.resultCount} stored ·{" "}
-                {run.availableCount} currently available
-              </p>
-              {run.finishedAt && (
-                <p className="text-sm text-muted">
-                  Duration {durationLabel(run.startedAt, run.finishedAt)}
+              <div className="grid min-w-0 gap-1">
+                <Link
+                  href={`/discovery/${run.id}`}
+                  prefetch={false}
+                  className="signal-link w-fit font-semibold wrap-anywhere"
+                >
+                  {run.query}
+                </Link>
+                <p className="font-mono text-xs text-muted">
+                  Synthetic Data · <Time value={run.startedAt} />
                 </p>
-              )}
-              {run.expiredSourceCount === null ? (
-                <p className="text-sm text-muted">
-                  Expired sources skipped · Not recorded
-                </p>
-              ) : (
-                run.expiredSourceCount > 0 && (
+                {run.expiredSourceCount === null ? (
                   <p className="text-sm text-muted">
-                    {run.expiredSourceCount} expired sources skipped at search
-                    time
+                    Expired sources skipped · Not recorded
                   </p>
-                )
-              )}
-              {run.errorCode && (
-                <p className="text-sm text-muted">
-                  {issueMessages[run.errorCode]}
+                ) : (
+                  run.expiredSourceCount > 0 && (
+                    <p className="text-sm text-muted">
+                      {run.expiredSourceCount} expired sources skipped at search
+                      time
+                    </p>
+                  )
+                )}
+                {run.errorCode && (
+                  <p className="text-sm text-muted">
+                    {issueMessages[run.errorCode]}
+                  </p>
+                )}
+              </div>
+              <div className="grid content-start gap-1.5 sm:justify-items-end sm:text-right">
+                <Badge tone={runTones[run.status]}>
+                  {runLabels[run.status]}
+                </Badge>
+                <p className="font-mono text-xs">
+                  {run.resultCount} stored · {run.availableCount} currently
+                  available
                 </p>
-              )}
+                {run.finishedAt && (
+                  <p className="font-mono text-xs text-muted">
+                    Duration {durationLabel(run.startedAt, run.finishedAt)}
+                  </p>
+                )}
+              </div>
             </li>
           ))}
         </ul>
       )}
       {data.nextCursor && (
         <Link
-          className="signal-link"
+          className="signal-button-secondary w-fit text-sm"
           href={`/history?${new URLSearchParams({
             cursor: data.nextCursor,
             ...(options.status && { status: options.status }),
@@ -159,20 +189,26 @@ function AuditHistory({
 }) {
   return (
     <>
-      <h2 className="text-lg font-semibold">Audit history</h2>
+      <SectionTitle>Audit history</SectionTitle>
       {data.items.length === 0 ? (
-        <p className="text-muted">No audit events to display.</p>
+        <EmptyState>
+          <p>No audit events to display.</p>
+        </EmptyState>
       ) : (
-        <ol className="grid gap-3" aria-label="Audit events">
+        <ol className="relative grid gap-0" aria-label="Audit events">
           {data.items.map((event) => (
             <li
               key={event.id}
-              className="space-y-1 rounded-lg border border-border bg-surface p-4"
+              className="relative grid gap-1 border-l border-border pb-6 pl-6 last:pb-0"
             >
+              <span
+                aria-hidden="true"
+                className="absolute top-1.5 -left-[5px] size-2.5 rounded-full border-2 border-canvas bg-control-border"
+              />
               <p className="font-medium">
                 {eventLabels[event.action] ?? "Recorded event"}
               </p>
-              <p className="text-sm">
+              <p className="font-mono text-xs">
                 {event.previousState &&
                   `${event.previousState.replaceAll("_", " ")} → `}
                 {event.nextState.replaceAll("_", " ")}
@@ -182,7 +218,7 @@ function AuditHistory({
                 {event.reason && ` · ${auditReason(event.reason)}`}
               </p>
               {event.reason && (
-                <p className="break-all text-xs text-muted">
+                <p className="font-mono text-xs break-all text-muted">
                   Reference {event.requestId}
                 </p>
               )}
@@ -192,7 +228,7 @@ function AuditHistory({
       )}
       {data.nextCursor && (
         <Link
-          className="signal-link"
+          className="signal-button-secondary w-fit text-sm"
           href={`/history?${new URLSearchParams({
             tab: "audit",
             cursor: data.nextCursor,
@@ -217,23 +253,22 @@ export default async function HistoryPage({
   );
   return (
     <Workspace current="/history">
-      <h1 className="text-3xl font-bold tracking-tight">Search History</h1>
-      <nav aria-label="History views" className="flex flex-wrap gap-4">
-        <Link
-          className="signal-link"
-          href="/history"
-          aria-current={isAudit ? undefined : "page"}
-        >
-          Search runs
-        </Link>
-        <Link
-          className="signal-link"
-          href="/history?tab=audit"
-          aria-current={isAudit ? "page" : undefined}
-        >
-          Audit events
-        </Link>
-      </nav>
+      <PageHeader
+        eyebrow="Records"
+        title="Search History"
+        description="Reopen stored searches and follow every recorded action. Stored results and currently available sources are counted separately."
+      />
+      <TabNav
+        label="History views"
+        items={[
+          { href: "/history", label: "Search runs", current: !isAudit },
+          {
+            href: "/history?tab=audit",
+            label: "Audit events",
+            current: isAudit,
+          },
+        ]}
+      />
       <Suspense
         fallback={
           <p role="status" className="text-muted">

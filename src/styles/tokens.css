@@ -1,3 +1,10 @@
+/*
+ * SIGNAL design tokens.
+ *
+ * Layer 1 is the approved Amanet palette (D-03). Layer 2 maps it to semantic
+ * roles, which components use exclusively. Every text/background pair is
+ * contrast-tested in tests/unit/theme.test.ts for both colour schemes.
+ */
 :root {
   --palette-primary-red: #d50202;
   --palette-accent-red: #e10600;
@@ -9,18 +16,56 @@
   --palette-light-border: #e4e4e7;
 
   color-scheme: light;
+
+  /* Surfaces */
   --signal-canvas: var(--palette-light-canvas);
   --signal-surface: var(--palette-white);
+  --signal-surface-sunken: #efeff1;
   --signal-foreground: var(--palette-charcoal);
   --signal-muted: var(--palette-muted-gray);
   --signal-border: var(--palette-light-border);
+  /* Form-control boundaries need 3:1 against their background (WCAG 1.4.11). */
+  --signal-control-border: #8a8a93;
+
+  /* Brand and action */
   --signal-brand-text: var(--palette-primary-red);
   --signal-action: var(--palette-primary-red);
   --signal-action-hover: var(--palette-accent-red);
   --signal-on-action: var(--palette-white);
   --signal-focus: var(--signal-brand-text);
+
+  /* Application chrome: the sidebar stays dark in both schemes. */
+  --signal-chrome: var(--palette-brand-black);
+  --signal-chrome-raised: #141416;
+  --signal-on-chrome: var(--palette-light-canvas);
+  --signal-on-chrome-muted: #a1a1aa;
+  --signal-chrome-accent: #ff7770;
+  --signal-chrome-caution: #f2c063;
+
+  /* Status tones: text colour on its tint. */
+  --signal-positive: #166534;
+  --signal-positive-tint: #e9f6ee;
+  --signal-caution: #8a4b00;
+  --signal-caution-tint: #fcf3e2;
+  --signal-critical: #b42318;
+  --signal-critical-tint: #fdeceb;
+  --signal-neutral: #55555b;
+  --signal-neutral-tint: #efeff1;
+
+  /* Type */
   --signal-font-sans:
     system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --signal-font-mono:
+    ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* Shape, depth and motion */
+  --signal-radius: 0.5rem;
+  --signal-radius-sm: 0.375rem;
+  --signal-shadow-raised:
+    0 1px 2px rgb(11 11 11 / 0.04), 0 1px 1px rgb(11 11 11 / 0.03);
+  --signal-ease-out: cubic-bezier(0.2, 0, 0, 1);
+  --signal-duration-fast: 120ms;
+  --signal-duration-base: 200ms;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -28,9 +73,22 @@
     color-scheme: dark;
     --signal-canvas: var(--palette-brand-black);
     --signal-surface: var(--palette-charcoal);
+    --signal-surface-sunken: #141416;
     --signal-foreground: var(--palette-light-canvas);
     --signal-muted: #a1a1aa;
     --signal-border: #3f3f46;
+    --signal-control-border: #71717a;
     --signal-brand-text: #ff7770;
+
+    --signal-positive: #5ee59a;
+    --signal-positive-tint: #10261a;
+    --signal-caution: #f2c063;
+    --signal-caution-tint: #2a2113;
+    --signal-critical: #ff8f87;
+    --signal-critical-tint: #331614;
+    --signal-neutral: #a1a1aa;
+    --signal-neutral-tint: #27272a;
+
+    --signal-shadow-raised: 0 0 0 1px rgb(255 255 255 / 0.02);
   }
 }
