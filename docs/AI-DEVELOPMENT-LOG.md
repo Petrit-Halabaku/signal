@@ -1074,3 +1074,55 @@ Claude Code made the correction, the checks and these records; the owner listene
 ### Git checkpoint
 
 On `main` with parent `052ced8`, together with the uncommitted final artifact refinement entry above. The checkpoint is the commit containing this entry, and its CI run is verified after the push.
+
+## P2-08 final preflight, December 8, 2026
+
+The owner asked to resume the authorized P2-08 preflight and later accepted its evidence. Claude Code ran it on a fresh clone of the final artifact commit `d42ec91fd60aa65c597a548e9e0b8ca5f66b8270`, which passed CI run [47864513505](https://github.com/Petrit-Halabaku/signal/actions/runs/47864513505). The owner then paused the interactive rehearsal to complete it personally. No application code, test, dependency, migration, artifact, visibility or access setting changed. No inference ran, and nothing was uploaded, sent or submitted. [Preflight summary](DELIVERY.md#december-8-fresh-environment-preflight)
+
+### Starting state
+
+The December 7 preflight had stopped at the first rehearsal question without cleanup, leaving three things in place:
+
+- its disposable stack still held ports 55321 and 55322;
+- the development stack `c8248e64…` was stopped, with its data on disk;
+- the model runtime had been running since December 7, 17:23.
+
+The runtime log showed no requests. The runtime and the old stack, after its identity check, were stopped. Nothing was deleted.
+
+### Checks
+
+| Command or check                                                                                                 | Observed result                                                                                                                                                                                         |
+| ---------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `git clone --no-local https://github.com/Petrit-Halabaku/signal.git`, `git rev-parse --is-shallow-repository`    | HEAD `d42ec91`, 24 commits, not shallow, 159 tracked files, no `.env.local` or `.local/operators.env`.                                                                                                  |
+| `npm ci --no-audit --no-fund`, `npm run db:bootstrap`                                                            | 256 packages on Node.js 22.23.5 and npm 10.9.9. The Supabase CLI 3.5.0 release checksum was verified.                                                                                                   |
+| `supabase start` with the clone's own `SUPABASE_HOME`, then `supabase db reset --no-seed` on that stack only     | Isolated stack `f307a160…`. Its project root is the clone and its storage is separate from `c8248e64…`.                                                                                                 |
+| `npm run db:migrate`, `npm run db:migrate -- --list`, `npm run seed:local`                                       | All 12 migrations applied and listed. Both synthetic operators were seeded and verified.                                                                                                                |
+| `npm run typecheck`, `npm run lint`, `npm run format:check`, `npm run build`                                     | All passed.                                                                                                                                                                                             |
+| `npm test`, `npm run test:integration`, `SIGNAL_REQUIRE_LOCAL_FIXTURES=1 npm run test:e2e -- --project=chromium` | 541 unit, 50 integration and 14 Chromium tests passed, 605 in total, with none failing or skipped. Chromium ran with port 9931 free for its stub runtime.                                               |
+| `supabase db advisors --fail-on warn`                                                                            | No issues.                                                                                                                                                                                              |
+| `npm run pilot:runtime start`, then `/health` and `/v1/models` on loopback                                       | The 12 pinned SHA-256 values were verified. The runtime listened only on `127.0.0.1:9931` and refused the LAN address. Alias `granite-4.2-3b-q4-k-m`. No completion request appears in the runtime log. |
+| `shasum -a 256`, an ffmpeg full decode, `pdfinfo`, `pdftotext`                                                   | The MP4 has 8,690,065 bytes and SHA-256 `5d96c068…ca81`, runs 4:55.08 and decodes without errors. The PDF has 6,368 bytes and SHA-256 `e5610a1d…441f`, and is one A4 page with readable text.           |
+| A read-only development database fingerprint (row count and md5 per table), compared with December 7             | Identical after both restorations: eight application tables, five auth users and 12 migrations.                                                                                                         |
+| The rehearsal app on `127.0.0.1:3005` in fixture mode                                                            | `/sign-in` and `/api/health` returned 200. The owner signed in. The app, runtime and rehearsal stack were later stopped, and the development stack was restored.                                        |
+
+Reading the code confirmed the 6 s attempt deadline (`src/features/review/generate-draft.ts`), the 12 s lease, and the per-run and daily caps of 6 and 20 in the migrations. A failed, late or invalid model attempt returns `AI_FAILED` with no draft. There is no automatic fixture fallback.
+
+### Not run
+
+The owner's personal rehearsal did not take place. No answer was given on the owner's behalf. The owner paused the rehearsal to study first.
+
+### Records
+
+The owner's Gmail check confirmed a reply to the original December 4 assessment email, due December 12, 2026. The cutoff time, time zone and hosted-deployment expectation are unspecified. The delivery records now give the final MP4 size as 8,690,065 bytes, replacing the earlier 7.2 MB figure. They also state that “falls back to fixture mode” in the video describes configuration, not recovery from failed inference. The sender's name is left out of the public repository, under the rule on real personal data.
+
+### AI contributions and corrections
+
+Claude Code ran the preflight, the restoration and these records. It found the leftover December 7 environment before starting and stopped it without deleting anything. It moved the model runtime off port 9931 before Chromium, because the end-to-end suite runs a stub runtime there. Its first attempt to start the app failed because `env` cannot run the shell's `exec`, and the start was repeated with the variables unset. The owner's first sign-in failed with a password from a different `operators.env`. Three copies share the same operator email but have different passwords. A direct auth check and a headless sign-in on the clone's credentials both succeeded, so the clone's file was identified as the correct one. The recreate instructions now name the file.
+
+### Changed files
+
+`HANDOFF.md`, `TASKS.md`, and in `docs/`: `DELIVERY.md`, `REQUIREMENTS.md` and this log. Ignored local files: `.local/p208-work/preflight-2026-12-08/` holds the log, the scripts, three fingerprints and `RECREATE.md`.
+
+### Git checkpoint
+
+On `main` with parent `d42ec91`. The checkpoint is the commit containing this entry, and its CI run is verified after the push.
