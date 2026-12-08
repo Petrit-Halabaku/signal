@@ -18,15 +18,34 @@ import { getRun, listMemberships } from "../../../server/persistence/discovery";
 import { getSourceDraft } from "../../../server/persistence/draft";
 import { Unavailable } from "../../_components/feedback";
 import { runLabels, Time } from "../../_components/run-display";
+import { Badge } from "../../_components/ui/badge";
+import { Card } from "../../_components/ui/card";
+import { EmptyState } from "../../_components/ui/empty-state";
+import { ArrowLeftIcon, CloseIcon } from "../../_components/ui/icons";
+import { MetaList } from "../../_components/ui/meta-list";
+import { PageHeader, SectionTitle } from "../../_components/ui/page-header";
+import type { Tone } from "../../_components/ui/tone";
 import { Workspace } from "../../_components/workspace";
 import { SearchForm } from "../search-form";
 import { SourceHeading } from "./source-heading";
-import { AssessmentPanel, eligibilityLabels } from "./assessment-panel";
+import {
+  AssessmentPanel,
+  eligibilityLabels,
+  eligibilityTones,
+} from "./assessment-panel";
 import { RefreshWhileRunning } from "./progress";
 
 export const metadata: Metadata = {
   title: "Search results | SIGNAL",
   robots: { index: false, follow: false },
+};
+
+const runTones: Record<keyof typeof runLabels, Tone> = {
+  running: "neutral",
+  succeeded: "positive",
+  partial: "caution",
+  failed: "critical",
+  expired: "caution",
 };
 
 function SourceDetail({
@@ -45,39 +64,49 @@ function SourceDetail({
   generation: GenerationMode;
 }) {
   return (
-    <section
+    <Card
+      as="section"
       id="source-detail"
       aria-labelledby="source-heading"
-      className="space-y-4 rounded-lg border border-border bg-surface p-5"
+      className="grid gap-5 xl:sticky xl:top-8"
     >
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <SourceHeading conversationId={item.id} />
-        <Link href={closeHref} className="signal-link text-sm">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="grid gap-1">
+          <span className="signal-eyebrow">Selected conversation</span>
+          <SourceHeading conversationId={item.id} />
+        </div>
+        <Link
+          href={closeHref}
+          className="signal-link inline-flex items-center gap-1.5 text-sm"
+        >
+          <CloseIcon className="size-4" />
           Close source
         </Link>
       </div>
-      <dl className="grid gap-x-4 gap-y-2 text-sm sm:grid-cols-[auto_1fr]">
-        <dt className="font-medium">Source</dt>
-        <dd>{item.source.label}</dd>
-        <dt className="font-medium">Fixture ID</dt>
-        <dd className="break-all">{item.source.fixtureId}</dd>
-        <dt className="font-medium">Published</dt>
-        <dd>{item.postedAt ? <Time value={item.postedAt} /> : "Unknown"}</dd>
-        {item.tags.length > 0 && (
-          <>
-            <dt className="font-medium">Hashtags</dt>
-            <dd className="wrap-anywhere">
-              {item.tags.map((tag) => `#${tag}`).join(" · ")}
-            </dd>
-          </>
-        )}
-      </dl>
+      <MetaList
+        items={[
+          { term: "Source", value: item.source.label },
+          { term: "Fixture ID", value: item.source.fixtureId, mono: true },
+          {
+            term: "Published",
+            value: item.postedAt ? <Time value={item.postedAt} /> : "Unknown",
+          },
+          ...(item.tags.length > 0
+            ? [
+                {
+                  term: "Hashtags",
+                  value: item.tags.map((tag) => `#${tag}`).join(" · "),
+                },
+              ]
+            : []),
+        ]}
+      />
       {item.seenVersion !== item.version && (
-        <p className="text-sm text-muted">
+        <p className="text-sm text-caution">
           The source was updated after this search.
         </p>
       )}
-      <blockquote className="wrap-anywhere border-l-2 border-muted pl-4 whitespace-pre-wrap">
+      <blockquote className="signal-quote text-[1.0625rem] leading-relaxed">
         {item.text ?? "Source text is unavailable."}
       </blockquote>
       <AssessmentPanel
@@ -87,7 +116,7 @@ function SourceDetail({
         linkedDraft={linkedDraft}
         generation={generation}
       />
-    </section>
+    </Card>
   );
 }
 
@@ -114,7 +143,7 @@ export default async function DiscoveryRunPage({
   if (!options) {
     return (
       <Workspace current="/discovery">
-        <h1 className="text-2xl font-bold">Search results</h1>
+        <PageHeader title="Search results" />
         <p role="alert">The result filters or page link are invalid.</p>
         <Link className="signal-link" href={path}>
           Reset result filters
@@ -192,70 +221,78 @@ export default async function DiscoveryRunPage({
       run.status === "failed");
   return (
     <Workspace current="/discovery">
-      <div className="space-y-3">
-        <Link href="/discovery" className="signal-link text-sm">
-          New search
-        </Link>
-        <h1 className="wrap-anywhere text-3xl font-bold tracking-tight">
-          {run.query}
-        </h1>
-        <p className="text-sm text-muted">
-          Synthetic Data · <Time value={run.startedAt} />
-        </p>
-      </div>
-      <section
+      <PageHeader
+        eyebrow={
+          <Link
+            href="/discovery"
+            className="signal-link inline-flex items-center gap-1.5 font-sans text-sm tracking-normal normal-case"
+          >
+            <ArrowLeftIcon className="size-4" />
+            New search
+          </Link>
+        }
+        title={run.query}
+        titleClassName="wrap-anywhere"
+        description={
+          <p className="font-mono text-xs">
+            Synthetic Data · <Time value={run.startedAt} />
+          </p>
+        }
+      />
+      <Card
+        as="section"
         aria-label="Search status"
-        className="grid gap-3 rounded-lg border border-border bg-surface p-5"
+        className="grid gap-3 sm:grid-cols-[auto_minmax(0,1fr)] sm:items-start sm:gap-x-6"
       >
-        <p role="status" className="font-semibold">
+        <Badge
+          as="p"
+          role="status"
+          tone={runTones[run.status]}
+          pulse={run.status === "running"}
+          className="text-sm"
+        >
           {runLabels[run.status]}
-        </p>
-        <p className="text-sm text-muted">
-          {run.resultCount} stored · {run.duplicateCount} duplicate
-          {run.duplicateCount === 1 ? "" : "s"} · {run.invalidCount} invalid
-        </p>
-        {run.resultCount > 0 && (
-          <p className="text-sm text-muted">
-            {
-              memberships.filter(
-                ({ conversation }) => conversation.text !== null,
-              ).length
-            }{" "}
-            currently available
+        </Badge>
+        <div className="grid gap-1.5 text-sm text-muted">
+          <p className="font-mono text-[0.8125rem] text-foreground">
+            {run.resultCount} stored · {run.duplicateCount} duplicate
+            {run.duplicateCount === 1 ? "" : "s"} · {run.invalidCount} invalid
           </p>
-        )}
-        {run.expiredSourceCount === null ? (
-          <p className="text-sm text-muted">
-            Expired sources skipped · Not recorded
-          </p>
-        ) : (
-          run.expiredSourceCount > 0 && (
-            <p className="text-sm text-muted">
-              {run.expiredSourceCount} expired sources skipped at search time.
+          {run.resultCount > 0 && (
+            <p>
+              {
+                memberships.filter(
+                  ({ conversation }) => conversation.text !== null,
+                ).length
+              }{" "}
+              currently available
             </p>
-          )
-        )}
-        {run.errorCode && <p>{issueMessages[run.errorCode]}</p>}
-        {run.retryOf && (
-          <Link
-            href={`/discovery/${run.retryOf}`}
-            className="signal-link text-sm"
-          >
-            Previous run
-          </Link>
-        )}
-        {run.status === "running" && (
-          <RefreshWhileRunning leaseExpiresAt={run.leaseExpiresAt} />
-        )}
-        {run.retryOf && (
-          <Link
-            className="signal-link w-fit text-sm"
-            href={`/discovery/${run.retryOf}`}
-          >
-            Previous attempt
-          </Link>
-        )}
-      </section>
+          )}
+          {run.expiredSourceCount === null ? (
+            <p>Expired sources skipped · Not recorded</p>
+          ) : (
+            run.expiredSourceCount > 0 && (
+              <p>
+                {run.expiredSourceCount} expired sources skipped at search time.
+              </p>
+            )
+          )}
+          {run.errorCode && (
+            <p className="text-foreground">{issueMessages[run.errorCode]}</p>
+          )}
+          {run.retryOf && (
+            <Link
+              href={`/discovery/${run.retryOf}`}
+              className="signal-link w-fit"
+            >
+              Previous run
+            </Link>
+          )}
+          {run.status === "running" && (
+            <RefreshWhileRunning leaseExpiresAt={run.leaseExpiresAt} />
+          )}
+        </div>
+      </Card>
       {terminalRetry && (
         <SearchForm
           operationKey={randomUUID()}
@@ -263,7 +300,12 @@ export default async function DiscoveryRunPage({
         />
       )}
 
-      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
+        {!selected && items.length > 0 && (
+          <p className="hidden rounded-signal border border-dashed border-control-border/60 px-6 py-10 text-center text-sm text-muted xl:col-start-2 xl:row-start-1 xl:block">
+            Open a conversation to read its source and assess eligibility.
+          </p>
+        )}
         {selected && (
           <div className="xl:col-start-2 xl:row-start-1">
             <SourceDetail
@@ -278,23 +320,32 @@ export default async function DiscoveryRunPage({
         )}
         <section
           aria-labelledby="results-heading"
-          className="min-w-0 space-y-4 xl:col-start-1 xl:row-start-1"
+          className="grid min-w-0 gap-4 xl:col-start-1 xl:row-start-1"
         >
-          <h2
+          <SectionTitle
             id="results-heading"
             tabIndex={-1}
-            className="text-lg font-semibold"
+            aside={
+              run.resultCount > 0 && (
+                <span className="font-mono text-xs text-muted">
+                  {items.length} shown
+                </span>
+              )
+            }
           >
             Results
-          </h2>
+          </SectionTitle>
           {run.resultCount > 0 && (
-            <form action={path} className="flex flex-wrap items-end gap-3">
-              <label className="grid gap-1 text-sm">
+            <form
+              action={path}
+              className="flex flex-wrap items-end gap-3 rounded-signal border border-border bg-surface-sunken p-3"
+            >
+              <label className="grid gap-1 text-xs font-medium text-muted">
                 Eligibility
                 <select
                   name="filter"
                   defaultValue={options.filter}
-                  className="signal-input"
+                  className="signal-input text-sm text-foreground"
                 >
                   <option value="all">All</option>
                   <option value="unassessed">Unassessed</option>
@@ -303,51 +354,54 @@ export default async function DiscoveryRunPage({
                   <option value="excluded">Excluded</option>
                 </select>
               </label>
-              <label className="grid gap-1 text-sm">
+              <label className="grid gap-1 text-xs font-medium text-muted">
                 Sort
                 <select
                   name="sort"
                   defaultValue={options.sort}
-                  className="signal-input"
+                  className="signal-input text-sm text-foreground"
                 >
                   <option value="returned">Returned order</option>
                   <option value="newest">Newest first</option>
                 </select>
               </label>
-              <button
-                type="submit"
-                className="min-h-11 rounded-md border border-muted px-3 py-2 text-sm hover:bg-surface"
-              >
+              <button type="submit" className="signal-button-secondary text-sm">
                 Apply filters
               </button>
             </form>
           )}
           {items.length === 0 ? (
-            <p className="text-muted">
-              {run.status === "running"
-                ? "Results will appear when the search finishes."
-                : options.filter !== "all" && memberships.length > 0
-                  ? "No results match these filters."
-                  : run.resultCount > 0
-                    ? "No saved conversations are available on this page."
-                    : (run.expiredSourceCount ?? 0) > 0
-                      ? "Matching sources expired before they could be saved."
-                      : run.status === "succeeded"
-                        ? "No conversations matched your search."
-                        : "This search has no stored results."}
-            </p>
+            <EmptyState>
+              <p>
+                {run.status === "running"
+                  ? "Results will appear when the search finishes."
+                  : options.filter !== "all" && memberships.length > 0
+                    ? "No results match these filters."
+                    : run.resultCount > 0
+                      ? "No saved conversations are available on this page."
+                      : (run.expiredSourceCount ?? 0) > 0
+                        ? "Matching sources expired before they could be saved."
+                        : run.status === "succeeded"
+                          ? "No conversations matched your search."
+                          : "This search has no stored results."}
+              </p>
+            </EmptyState>
           ) : (
-            <ol className="grid gap-3" aria-label="Conversations">
+            <ol className="grid gap-2.5" aria-label="Conversations">
               {items.map((item) => (
                 <li
                   key={item.id}
-                  className="grid min-w-0 gap-2 rounded-lg border border-border bg-surface p-4"
+                  className="signal-card grid min-w-0 gap-3 p-4 transition-[border-color] duration-(--signal-duration-fast) hover:border-control-border has-[a[aria-current=true]]:border-l-2 has-[a[aria-current=true]]:border-l-action"
                 >
-                  <p className="text-xs font-medium text-muted">
-                    <span>{item.source.label}</span> ·{" "}
-                    {eligibilityLabels[item.eligibility]}
-                  </p>
-                  <p className="wrap-anywhere line-clamp-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <span className="font-medium text-muted">
+                      {item.source.label}
+                    </span>
+                    <Badge tone={eligibilityTones[item.eligibility]}>
+                      {eligibilityLabels[item.eligibility]}
+                    </Badge>
+                  </div>
+                  <p className="line-clamp-3 wrap-anywhere">
                     {item.text ?? "Source text is unavailable."}
                   </p>
                   <Link
@@ -368,7 +422,10 @@ export default async function DiscoveryRunPage({
             </ol>
           )}
           {nextCursor && (
-            <Link href={linkTo({ cursor: nextCursor })} className="signal-link">
+            <Link
+              href={linkTo({ cursor: nextCursor })}
+              className="signal-button-secondary w-fit text-sm"
+            >
               Next results
             </Link>
           )}

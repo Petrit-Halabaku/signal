@@ -14,7 +14,7 @@ export function SourceHeading({ conversationId }: { conversationId: string }) {
       id="source-heading"
       ref={heading}
       tabIndex={-1}
-      className="text-lg font-semibold"
+      className="text-base font-semibold tracking-[-0.01em]"
     >
       Conversation source
     </h2>

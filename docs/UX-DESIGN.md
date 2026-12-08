@@ -40,3 +40,21 @@ Include a skip link, native buttons for actions and links for navigation, visibl
 ## P2-07 accessibility and recovery
 
 The skip link moves focus to main content. Search errors return focus to the invalid field, route and action loading provide status announcements, and source links target the opened heading. An unexpected route failure offers a keyboard-reachable retry. Settings distinguishes a configured fixture, a disabled external component, draft generation refused by the configuration gate and unavailable local storage. Keep the T-02 prototype and separate specification pending in the source register. Automated axe checks and keyboard/reflow validation cover the fixture UI. [Verification](TESTING.md#p2-07-retention-accessibility-and-recovery)
+
+## Redesign proposal on `claude/project-thread-cc0l3g`
+
+Status: proposal on a branch, not merged and not in the frozen P2-08 artifacts. The demo video and write-up show the pre-redesign UI. Merging requires the owner's decision, and the video would need re-recording to match. Product behavior, routes, copy used by tests, roles, names and tab order are unchanged.
+
+**Direction.** A calm, precise operations tool for a life insurer: one accent colour, quiet surfaces, technical metadata in monospace, and status shown by text plus tone. It keeps the D-03 palette and system sans. No web fonts, gradients, glass effects or new dependencies were added, so the page makes no external requests.
+
+**Tokens** (`src/styles/tokens.css`). New semantic roles: `surface-sunken`, `control-border` (3:1 for form controls), chrome roles for the always-dark sidebar, and four status tones (`positive`, `caution`, `critical`, `neutral`), each a text colour on its own tint. `tests/unit/theme.test.ts` checks 27 pairs per scheme, 54 tests in place of the previous 20. Radius, shadow, easing and duration are tokens too.
+
+**Primitives** (`src/app/_components/ui/`). `Button` (primary and secondary, with a decorative pending spinner), `Badge`, `Card`, `PageHeader` and `SectionTitle`, `Notice`, `EmptyState`, `TabNav` (segmented navigation with `aria-current`), `MetaList` and a 20 px stroke icon set. All icons are `aria-hidden`. Pages compose these instead of repeating class strings.
+
+**Tone mapping.** Eligibility: Unassessed neutral, Eligible positive, View-only caution, Excluded critical. Run status: Completed positive, Partial and Expired caution, Failed critical, Running neutral with a pulsing dot. Draft state: Pending caution, Approved positive, Rejected critical, Superseded and Withdrawn neutral.
+
+**Motion.** A 200 ms entrance on page content, a pulse on running status and a spinner on pending buttons. All three run only under `prefers-reduced-motion: no-preference`. Colour and border transitions are 120 ms.
+
+**Layout changes.** Sticky sidebar content with an accent bar on the current route. Discovery results and Review keep the list/detail split at `xl`, with a sticky detail card and a placeholder when nothing is selected. History runs are a single bordered list with status and counts aligned right, and audit events are a timeline. Sign-in has a brand panel at `lg`. The home page states the three steps and the no-send rule. The duplicate "Previous attempt" link on a retried run was removed, because "Previous run" points to the same URL.
+
+**Verification.** Fresh local database: 575 unit, 50 integration and 14 Chromium tests passed, including axe WCAG 2.1 A/AA in both schemes at 375 and 1440 px, at 200% zoom and at 320 px. Screenshots of every page in both schemes are in the project files under `redesign/`.

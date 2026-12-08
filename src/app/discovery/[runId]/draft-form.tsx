@@ -4,6 +4,8 @@ import { useActionState } from "react";
 import type { DraftRequest } from "../../../domain/draft";
 import type { GenerationMode } from "../../../server/ai/draft-engine";
 import { Feedback } from "../../_components/feedback";
+import { Button } from "../../_components/ui/button";
+import { Notice } from "../../_components/ui/notice";
 import { submitDraft } from "../actions";
 
 const labels: Record<GenerationMode, string> = {
@@ -37,30 +39,30 @@ export function DraftForm({
   const reason = unavailable[mode];
 
   return (
-    <form action={action} className="space-y-3">
+    <form action={action} className="grid gap-3">
       <input type="hidden" name="runId" value={runId} />
       <input type="hidden" name="conversationId" value={conversationId} />
       <input type="hidden" name="assessmentId" value={assessmentId} />
       <input type="hidden" name="sourceVersion" value={sourceVersion} />
       <input type="hidden" name="operationKey" value={state.operationKey} />
-      <button
-        type="submit"
-        className="signal-button"
+      <Button
+        className="w-fit"
         disabled={pending || reason !== undefined}
+        pending={pending}
         aria-describedby={reason ? "draft-unavailable" : undefined}
       >
         {pending ? "Generating draft…" : labels[mode]}
-      </button>
+      </Button>
       {reason && (
-        <p id="draft-unavailable" className="text-sm text-muted">
+        <Notice id="draft-unavailable" tone="caution" icon="alert">
           {reason}
-        </p>
+        </Notice>
       )}
       {mode === "model" && (
-        <p className="text-sm text-muted">
+        <Notice tone="neutral">
           The approved local model drafts from synthetic data on this computer.
           Review every revision before approving it.
-        </p>
+        </Notice>
       )}
       {state.issue && <Feedback issue={state.issue} />}
     </form>
