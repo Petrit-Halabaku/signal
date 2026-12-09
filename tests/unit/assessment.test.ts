@@ -275,6 +275,21 @@ describe("eligibility-v1 question rules for live posts (D-45)", () => {
       "Does anyone know if lifeinsurance pays out for accidents?",
     ],
     [
+      "a dotted joiner",
+      "Is life.insurance worth it for a family of four?",
+      "Is life.insurance worth it for a family of four?",
+    ],
+    [
+      "an underscore joiner",
+      "Should I get #life_insurance before the mortgage?",
+      "Should I get #life_insurance before the mortgage?",
+    ],
+    [
+      "a hyphen joiner",
+      "How much life-insurance does a new parent need?",
+      "How much life-insurance does a new parent need?",
+    ],
+    [
       "a swapped pair of letters",
       "How does life insruance work for couples?",
       "How does life insruance work for couples?",
@@ -352,6 +367,7 @@ describe("eligibility-v1 question rules for live posts (D-45)", () => {
       "ambiguous",
     ],
     ["a longer word", "Is wildlife insurance a thing?", "irrelevant"],
+    ["a joined prefix", "Is halflife insurance a real product?", "irrelevant"],
   ])("keeps %s view-only", async (_, body, reasonCode) => {
     await expect(rules(body)).resolves.toMatchObject({
       eligibility: "view_only",
