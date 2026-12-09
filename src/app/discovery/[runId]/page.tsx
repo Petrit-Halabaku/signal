@@ -370,12 +370,12 @@ export default async function DiscoveryRunPage({
           </SectionTitle>
           {run.resultCount > 0 && (
             <form action={path} className="flex flex-wrap items-end gap-3">
-              <label className="grid gap-1 text-xs font-medium text-muted">
+              <label className="signal-field">
                 Eligibility
                 <select
                   name="filter"
                   defaultValue={options.filter}
-                  className="signal-input text-sm text-foreground"
+                  className="signal-input"
                 >
                   <option value="all">All</option>
                   <option value="unassessed">Unassessed</option>
@@ -384,12 +384,12 @@ export default async function DiscoveryRunPage({
                   <option value="excluded">Excluded</option>
                 </select>
               </label>
-              <label className="grid gap-1 text-xs font-medium text-muted">
+              <label className="signal-field">
                 Sort
                 <select
                   name="sort"
                   defaultValue={options.sort}
-                  className="signal-input text-sm text-foreground"
+                  className="signal-input"
                 >
                   <option value="returned">Returned order</option>
                   <option value="newest">Newest first</option>
