@@ -35,6 +35,13 @@ const sections = [
     ],
   },
   {
+    title: "Voice dictation",
+    body: [
+      "The microphone in the search field turns speech into search words inside your browser. Audio is never uploaded or stored, and only the resulting words are searched, as if you had typed them.",
+      "Where the browser offers on-device recognition (current Chrome, Edge and Firefox on desktop), SIGNAL requires it and never switches to the browser's cloud service. Elsewhere it runs the open-source Moonshine model in your browser; the first use downloads the model from Hugging Face and its runtime from jsDelivr, and no audio goes with those downloads. Where neither is possible, there is no microphone button.",
+    ],
+  },
+  {
     title: "Posts SIGNAL leaves alone",
     body: [
       "Posts that mention grief, illness, money trouble or a minor, posts that try to give instructions to the system, and posts that contain links, handles, emails or phone numbers are never drafted for.",
