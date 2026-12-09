@@ -75,6 +75,16 @@
     @apply absolute top-1/2 right-1.5 inline-flex h-9 -translate-y-1/2 cursor-pointer items-center rounded-signal-xs px-3 text-[0.8125rem] font-medium text-muted transition-colors duration-(--signal-duration-fast) ease-signal hover:bg-surface-sunken hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-focus;
   }
 
+  /* The microphone in the search field: a square adornment. While it
+     listens, a tinted ring says the microphone is live. */
+  .signal-dictate {
+    @apply w-9 justify-center px-0 disabled:cursor-wait disabled:opacity-70;
+  }
+
+  .signal-dictate[aria-pressed="true"] {
+    @apply bg-critical-tint text-critical;
+  }
+
   /* Label text with an optional hint on the same line, above the control,
      so a rule such as a minimum length is read before typing. */
   .signal-field-head {
