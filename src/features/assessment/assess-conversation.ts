@@ -10,6 +10,7 @@ import {
   type AssessmentDecision,
   type AssessmentRequest,
   type AssessmentSource,
+  type DraftKind,
 } from "../../domain/assessment";
 import {
   issueMessages,
@@ -64,7 +65,8 @@ export async function assessConversation(
     // passed only in model mode.
     liveReview?: (input: {
       text: string;
-      question: string;
+      kind: DraftKind;
+      evidence: string;
     }) => Promise<"request" | "not_request" | "unavailable">;
   },
 ): Promise<Result<Assessment>> {
@@ -110,7 +112,11 @@ export async function assessConversation(
         decision,
         await liveReview({
           text: subject.source.text,
-          question: subject.source.text.slice(start, end),
+          kind:
+            decision.reasonCodes[0] === "life_event_signal"
+              ? "life_event"
+              : "question",
+          evidence: subject.source.text.slice(start, end),
         }),
       );
     }

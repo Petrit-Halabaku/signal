@@ -485,3 +485,62 @@ test("shows minimal readiness, protects Settings and pages an owned audit histor
     await cleanup();
   }
 });
+
+test("drafts a warm opener for a synthetic life event and excludes grief (D-47)", async ({
+  page,
+}) => {
+  test.skip(
+    !operators,
+    "Seed the disposable loopback Supabase stack with npm run seed:local.",
+  );
+
+  const { credentials, cleanup } = await temporaryOperator();
+
+  try {
+    await page.goto("/sign-in");
+    await signIn(page, credentials);
+    const query = page.getByRole("textbox", { name: "Keywords or hashtags" });
+    const results = page.getByRole("list", { name: "Conversations" });
+    const source = page.getByRole("region", { name: "Conversation source" });
+    const panel = source.getByRole("region", {
+      name: "Eligibility assessment",
+    });
+
+    await query.fill("#LifeEvents");
+    await page.getByRole("button", { name: "Run search" }).click();
+    await results.getByRole("link", { name: /fixture-lost-parent/ }).click();
+    await panel.getByRole("button", { name: "Assess conversation" }).click();
+    await expect(panel.getByText("Excluded", { exact: true })).toBeVisible();
+    await expect(
+      panel.getByText("Sensitive or vulnerable circumstances"),
+    ).toBeVisible();
+
+    await page.goto("/discovery");
+    await query.fill("#NewBaby");
+    await page.getByRole("button", { name: "Run search" }).click();
+    await results.getByRole("link", { name: /fixture-new-baby/ }).click();
+    await panel.getByRole("button", { name: "Assess conversation" }).click();
+    await expect(panel.getByText("Eligible", { exact: true })).toBeVisible();
+    await expect(panel.getByText("The author's own life event")).toBeVisible();
+    await expect(
+      panel.getByText("We just welcomed our first baby last week.", {
+        exact: true,
+      }),
+    ).toBeVisible();
+
+    await panel.getByRole("button", { name: "Generate fixture draft" }).click();
+    await expect(page).toHaveURL(/\/review\?draft=/);
+    const wording = page
+      .getByRole("region", { name: "Pending draft", exact: true })
+      .getByRole("textbox", { name: "Edit draft wording" });
+    await expect(wording).toHaveValue(/Congratulations on the new arrival!/);
+    await expect(wording).not.toHaveValue(/insurance/i);
+    await expect(
+      page.getByRole("checkbox", {
+        name: /account that identifies the business/,
+      }),
+    ).toBeVisible();
+  } finally {
+    await cleanup();
+  }
+});

@@ -20,6 +20,7 @@ type DraftState =
 type Query = { text: string; terms: string[]; tags: string[] };
 type ReasonCode =
   | "explicit_request"
+  | "life_event_signal"
   | "education_only"
   | "life_event_only"
   | "irrelevant"

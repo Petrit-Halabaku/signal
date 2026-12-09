@@ -144,7 +144,7 @@ export function Playground({ samples }: { samples: Sample[] }) {
             maxLength={500}
             value={text}
             aria-describedby={noteId}
-            placeholder="How much life insurance does a new parent usually need?"
+            placeholder="We just closed on our first home!"
             onFocus={() => setSelected(custom)}
             onChange={(event) => {
               setSelected(custom);

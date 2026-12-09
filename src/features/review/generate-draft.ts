@@ -16,6 +16,7 @@ import {
   draftIdentity,
   draftPolicyVersion,
   draftRequest,
+  promptVersionFor,
   regenerateRequest,
   reviewContext,
   validateDraft,
@@ -152,6 +153,12 @@ async function requestDraft<Input>(
     const prepared = await prepare(actor.id, parsed.data);
     if ("code" in prepared) return result(prepared);
     const { request, context, parent } = prepared;
+    // The configured engine and model, with the prompt for this post's
+    // kind (D-47).
+    const used: DraftIdentity = {
+      ...identity.data,
+      promptVersion: promptVersionFor(context),
+    };
 
     const inputHash = createHash("sha256")
       .update(
@@ -163,8 +170,8 @@ async function requestDraft<Input>(
           policyVersion,
           // Fixture hashes keep their pre-L6 composition. Model IDs cannot
           // reuse the fixture namespace, so engines never share a hash.
-          identity.data.modelId,
-          identity.data.promptVersion,
+          used.modelId,
+          used.promptVersion,
           draftPolicyVersion,
           ...(parent ? [parent.draftId, parent.expectedRevision] : []),
         ]),
@@ -175,12 +182,12 @@ async function requestDraft<Input>(
       request,
       requestId,
       inputHash,
-      identity: identity.data,
+      identity: used,
       ...(parent && { parent }),
     });
     if (!("executionId" in reservation)) return result(reservation);
 
-    const output = await proposeDraft(adapter, identity.data, context);
+    const output = await proposeDraft(adapter, used, context);
     return result(
       await store.finish({
         ownerId: actor.id,

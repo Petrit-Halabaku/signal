@@ -26,10 +26,13 @@ import {
 import {
   createLocalModelDraft,
   draftInstructions,
+  eventInstructions,
+  intentInstructions,
   localModelDraft,
   localModelId,
   localRuntimeStatus,
   loopbackFetch,
+  openerInstructions,
   loopbackTransport,
   type Transport,
 } from "../../src/server/ai/local-model";
@@ -186,6 +189,52 @@ describe("approved local model identity and gate", () => {
     );
     const record = spec.split("### `draft-v1`")[1];
     expect(record).toContain(`> ${draftInstructions}\n`);
+  });
+
+  it.each([
+    ["opener-v1", () => openerInstructions],
+    ["intent-v1", () => intentInstructions],
+    ["event-v1", () => eventInstructions],
+  ])(
+    "uses the %s instructions recorded in the specification",
+    (version, instructions) => {
+      const spec = readFileSync(
+        new URL("../../docs/AI-PROCESSING.md", import.meta.url),
+        "utf8",
+      );
+      const record = spec.split(`### \`${version}\``)[1].split("### ")[0];
+      expect(record).toContain(`> ${instructions()}\n`);
+    },
+  );
+});
+
+describe("local model opener (D-47)", () => {
+  it("sends the opener-v1 instructions for a life event", async () => {
+    const event = "Moved into our first house this weekend.";
+    const opener = verifiedDraftContext(
+      { ...source, fixtureId: "fixture-first-house", text: event },
+      {
+        ...assessment,
+        intent: "life_event",
+        reasonCodes: ["life_event_signal"],
+        evidence: [{ start: 0, end: event.length }],
+      },
+    )!;
+    expect(opener.kind).toBe("life_event");
+    const text =
+      "Congratulations on the move! How are you finding the new place so far?";
+    const { transport, calls } = stubTransport(() =>
+      json(completion(draftContent([event], text))),
+    );
+    const output = await createLocalModelDraft(transport).propose(
+      opener,
+      new AbortController().signal,
+    );
+    const [system] = JSON.parse(String(calls[0].init.body)).messages;
+    expect(system.content.startsWith(`${openerInstructions}\n\nSchema:`)).toBe(
+      true,
+    );
+    expect(output).toMatchObject({ status: "draft", text });
   });
 });
 
@@ -640,16 +689,47 @@ describe("local model veto on live eligibility (D-46)", () => {
       throw new Error("runtime stopped");
     });
     await expect(
-      configuredLiveReview(env, failing)!({ text: post, question: asked }),
+      configuredLiveReview(env, failing)!({
+        text: post,
+        kind: "question",
+        evidence: asked,
+      }),
     ).resolves.toBe("unavailable");
     const answering = vi.fn(async () => "not_request" as const);
+    const events = vi.fn(async () => "request" as const);
     await expect(
-      configuredLiveReview(env, answering)!({ text: post, question: asked }),
+      configuredLiveReview(env, answering, events)!({
+        text: post,
+        kind: "question",
+        evidence: asked,
+      }),
     ).resolves.toBe("not_request");
     expect(answering).toHaveBeenCalledWith(
       post,
       asked,
       expect.any(AbortSignal),
     );
+    expect(events).not.toHaveBeenCalled();
+  });
+
+  it("asks event-v1 about a life event and never intent-v1 (D-47)", async () => {
+    const { configuredLiveReview } =
+      await import("../../src/server/ai/draft-engine");
+    const env = {
+      SIGNAL_DRAFT_ENGINE: "model",
+      SIGNAL_DRAFT_MODEL: localModelId,
+    };
+    const event = "We just closed on our first home.";
+    const questions = vi.fn(async () => "request" as const);
+    const events = vi.fn(async () => "not_request" as const);
+    await expect(
+      configuredLiveReview(env, questions, events)!({
+        text: event,
+        kind: "life_event",
+        evidence: event,
+      }),
+    ).resolves.toBe("not_request");
+    expect(events).toHaveBeenCalledWith(event, event, expect.any(AbortSignal));
+    expect(questions).not.toHaveBeenCalled();
   });
 });

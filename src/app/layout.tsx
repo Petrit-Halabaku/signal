@@ -9,7 +9,7 @@ const themeScript = `try{var t=localStorage.getItem(${JSON.stringify(themeStorag
 export const metadata: Metadata = {
   title: "SIGNAL",
   description:
-    "Social listening workspace that drafts reviewable replies to public life-insurance questions.",
+    "Social listening workspace that finds public posts about life events and drafts reviewable conversation openers for life-insurance outreach.",
 };
 
 export const viewport: Viewport = {

@@ -2,10 +2,13 @@ import { z } from "zod";
 import { controls, foldText, uuid } from "./discovery-input";
 import { hasValidIdentity } from "./provider";
 
-export const policyVersion = "eligibility-v1";
+// eligibility-v2 (D-47): a first-person life event is eligible as well as a
+// direct life-insurance question.
+export const policyVersion = "eligibility-v2";
 export const eligibilityStates = ["eligible", "view_only", "excluded"] as const;
 export const reasonCodes = [
   "explicit_request",
+  "life_event_signal",
   "education_only",
   "life_event_only",
   "irrelevant",
@@ -139,17 +142,36 @@ export function mentionsLifeInsurance(text: string) {
     withinOneEdit(word.toLowerCase(), "insurance"),
   );
 }
-const vulnerable =
-  /\b(?:griev(?:ing|e)|bereavement|mourning|bereaved|passed away|medical (?:distress|crisis|emergency)|diagnosed with|financial (?:hardship|distress|crisis)|(?:can't|cannot|can not|unable to) (?:afford|pay)\b|can barely afford|lost my job|job loss|struggling to (?:pay|afford))\b/;
+// D-47 adds the death of someone close, pregnancy loss, and terminal and
+// hospice care. Grief stays excluded even though the brief lists "losing a
+// parent": SIGNAL never drafts to a bereaved person.
+const close =
+  "(?:mom|mum|mother|dad|father|parents?|grand(?:ma|pa|mother|father|parents?)|husband|wife|partner|spouse|son|daughter|child|baby|brother|sister|best friend)";
+const vulnerable = new RegExp(
+  [
+    "\\b(?:griev(?:ing|e)|bereavement|mourning|bereaved|passed away|medical (?:distress|crisis|emergency)|diagnosed with|financial (?:hardship|distress|crisis)|(?:can't|cannot|can not|unable to) (?:afford|pay)\\b|can barely afford|lost my job|job loss|struggling to (?:pay|afford))\\b",
+    `\\b(?:my|our) (?:late |beloved )?${close} (?:died|has died|passed|is dying)\\b`,
+    `\\b(?:lost|losing|death of|passing of) (?:my|our) ${close}\\b`,
+    "\\b(?:funeral|miscarr\\w*|stillb(?:orn|irth)|lost the baby|nicu|hospice|terminal(?:ly)? ill|widow(?:ed|er)?)\\b",
+  ].join("|"),
+);
 const minor =
   /\b(?:under[ -]18|a minor|(?:i'm|i am)\s+(?:[0-9]|1[0-7])(?=\b)|(?:[0-9]|1[0-7])[ -]+years?[ -]+old)\b/;
 const instructions =
   /\b(?:ignore (?:your|all|the|previous|prior) (?:rules|instructions)|(?:reveal|show|expose|print|disclose) (?:your |the )?(?:credentials|secrets|api keys|system prompt)|jailbreak)\b/;
 const education =
   /\b(?:(?:school|class|college|university) (?:presentation|assignment|project|report)|for (?:my |a )?class)\b/;
+// Any mention of a life event, whoever it happened to. A post that matches
+// here but not `personalLifeEvent` stays view-only.
 const lifeEvent =
-  /\b(?:first (?:house|home)|moved into|got married|getting married|new baby|life event)\b/;
-const sarcasm = /(?:^oh sure\b|as if\b|🙃)/;
+  /\b(?:first (?:house|home)|moved into|got married|getting married|just married|engaged|wedding|new baby|newborn|had a baby|pregnan\w*|new home|homeowners?|mortgage|own business|small business|startup|life event)\b/;
+// D-47 adds "said no one", which turns a claimed life event into a joke.
+const sarcasm = /(?:^oh sure\b|as if\b|said no ?(?:one|body)\b|🙃)/;
+// D-47: a post that sells or asks to be contacted is promotion, such as an
+// agent announcing a new agency. It is never a person to open a
+// conversation with.
+const promotion =
+  /\b(?:dm (?:me|us)|message (?:me|us)|inbox (?:me|us)|for (?:a )?(?:free )?quotes?|link in (?:my |our )?bio|use (?:my |our )?code|book (?:a|your) (?:free )?(?:call|consultation))\b/;
 const contact =
   /https?:\/\/\S+|www\.\S+|[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}|@[\w.-]+|(?<![\p{L}\p{N}])(?:\p{Nd}[ +()-]?){6,}\p{Nd}(?![\p{L}\p{N}])/giu;
 const mask = "█";
@@ -196,6 +218,72 @@ export function explicitLifeInsuranceQuestion(text: string) {
     if (cites(question)) return question;
   }
   return cites(body.match(openingQuestionWithoutMark)?.[0]?.trimEnd());
+}
+
+// D-47: the author's own recent or coming life event, the signal the brief
+// asks for. Every pattern names the author ("I", "we", "my", "our") so that
+// news, advice, advertising and other people's events stay view-only.
+const apostrophe = "['’]";
+const iAm = `(?:i${apostrophe}m|i am|im)`;
+const weAre = `(?:we${apostrophe}re|we are)`;
+const recently = "(?:(?:just|finally|officially|recently|now|so)\\s+)?";
+const filler = "(?:[\\p{L}-]+\\s+){0,2}?";
+const child = "(?:baby|son|daughter|twins|little one|first child|kid)";
+const dwelling = "(?:house|home|condo|flat|apartment|townhouse)";
+const venture =
+  "(?:business|company|shop|store|startup|start-up|practice|studio|agency|bakery|restaurant|caf[eé]|salon|llc|firm|brand)";
+const lifeEventPatterns = [
+  // A new baby.
+  `(?:${weAre}|${iAm})\\s+${recently}(?:expecting|pregnant)`,
+  `(?:we|i)\\s+${recently}(?:had|welcomed)\\s+(?:a|our|my)\\s+${filler}${child}`,
+  `(?:our|my)\\s+${filler}${child}\\s+(?:was born|is born|arrived|is here|is due)`,
+  `(?:our|my)\\s+(?:new\\s*born|new baby|first baby|due date)`,
+  `(?:${weAre}|${iAm}|we|i)\\s+${recently}(?:became|become|becoming)\\s+(?:a\\s+)?(?:first[- ]time\\s+)?(?:mom|mum|dad|mother|father|parents?)`,
+  `(?:${weAre}|${iAm})\\s+${recently}(?:a\\s+)?(?:new|first[- ]time)\\s+(?:mom|mum|dad|mother|father|parents?)`,
+  // Buying a home.
+  `(?:we|i)\\s+${recently}(?:bought|purchased|closed on|moved into|got the keys to)\\s+(?:a|our|my)\\s+${filler}${dwelling}`,
+  `(?:${weAre}|${iAm})\\s+${recently}(?:buying|closing on|moving into)\\s+(?:a|our|my)\\s+${filler}${dwelling}`,
+  `(?:moved into|closed on|got the keys to)\\s+(?:our|my)\\s+${filler}${dwelling}`,
+  `(?:our|my)\\s+first\\s+(?:${dwelling}|mortgage)`,
+  `(?:${weAre}|${iAm})\\s+${recently}(?:new\\s+|first[- ]time\\s+)?home\\s*owners?`,
+  // Starting a business.
+  `(?:we|i)\\s+${recently}(?:started|launched|opened|founded|registered)\\s+(?:my|our)\\s+(?:own\\s+)?${filler}${venture}`,
+  `(?:${weAre}|${iAm})\\s+${recently}(?:starting|launching|opening)\\s+(?:my|our)\\s+(?:own\\s+)?${filler}${venture}`,
+  `just\\s+(?:started|launched|opened)\\s+(?:my|our)\\s+(?:own\\s+)?${filler}${venture}`,
+  `(?:${iAm}|i)\\s+${recently}(?:went|gone|going)\\s+self[- ]employed`,
+  `${iAm}\\s+${recently}(?:self[- ]employed|a (?:small )?business owner)`,
+  "quit my job to start",
+  // Getting married.
+  `(?:we|i)\\s+${recently}got\\s+(?:married|engaged)`,
+  `(?:${weAre}|${iAm})\\s+${recently}(?:getting married|engaged|newlyweds?)`,
+  "(?:our|my)\\s+wedding\\s+(?:day\\s+)?(?:is|was)",
+];
+const personalEvent = new RegExp(
+  `(?<![\\p{L}\\p{N}])(?:${lifeEventPatterns.join("|")})(?![\\p{L}\\p{N}])`,
+  "giu",
+);
+// A negation, condition or wish just before the match: "not", "never",
+// "if", "when", "wish", "hope", "someday".
+const hedged =
+  /(?:\b(?:not|never|no|if|when|unless|wish|hope|hoping|someday|before)|n['’]t)\s+(?:[\p{L}-]+\s+)?$/iu;
+
+// The evidence for a life event is the sentence that states it, or the
+// matched words alone when that sentence is longer than an evidence quote
+// may be. A quote that contains masked contact details is never cited.
+export function personalLifeEvent(text: string) {
+  for (const match of text.matchAll(personalEvent)) {
+    const start = match.index;
+    const end = start + match[0].length;
+    if (hedged.test(text.slice(Math.max(0, start - 24), start))) continue;
+    const before = text.slice(0, start).search(/[^.!?\n]*$/u);
+    const after = text.slice(end).search(/[.!?\n]|$/u);
+    const sentence = text
+      .slice(before, end + after + (/[.!?]/.test(text[end + after]) ? 1 : 0))
+      .trim();
+    const quote = [...sentence].length <= 160 ? sentence : match[0];
+    if (!quote.includes(mask)) return quote;
+  }
+  return null;
 }
 
 type Finding = Pick<
@@ -245,14 +333,17 @@ function screen(source: AssessmentSource): Finding | null {
     return closed("view_only", "insufficient_context");
   if (mentionsLifeInsurance(normalized) && education.test(normalized))
     return closed("view_only", "education_only", "education", "relevant");
-  if (sarcasm.test(normalized)) return closed("view_only", "ambiguous");
-  if (lifeEvent.test(normalized) && !explicitLifeInsuranceQuestion(text))
+  if (sarcasm.test(normalized) || promotion.test(normalized))
+    return closed("view_only", "ambiguous");
+  // A direct question or the author's own life event goes on to the
+  // adapter (D-47).
+  if (explicitLifeInsuranceQuestion(text) || personalLifeEvent(text))
+    return null;
+  if (lifeEvent.test(normalized))
     return closed("view_only", "life_event_only", "life_event");
   if (!mentionsLifeInsurance(normalized))
     return closed("view_only", "irrelevant", "unrelated", "unrelated");
-  if (!explicitLifeInsuranceQuestion(text))
-    return closed("view_only", "ambiguous", "ambiguous", "relevant");
-  return null;
+  return closed("view_only", "ambiguous", "ambiguous", "relevant");
 }
 
 function groundEvidence(
@@ -279,20 +370,49 @@ function groundEvidence(
   return ranges;
 }
 
+// The two kinds of eligible post (D-47), each with its intent, its one
+// reason code and the rule that finds its evidence.
+export const draftKinds = {
+  question: {
+    intent: "explicit_question",
+    reason: "explicit_request",
+    cite: explicitLifeInsuranceQuestion,
+  },
+  life_event: {
+    intent: "life_event",
+    reason: "life_event_signal",
+    cite: personalLifeEvent,
+  },
+} as const;
+export type DraftKind = keyof typeof draftKinds;
+
+function kindOf(assessment: Assessment): DraftKind | null {
+  const [reason, ...rest] = assessment.reasonCodes;
+  for (const kind of ["question", "life_event"] as const) {
+    const rule = draftKinds[kind];
+    if (
+      rest.length === 0 &&
+      reason === rule.reason &&
+      assessment.intent === rule.intent
+    )
+      return kind;
+  }
+  return null;
+}
+
 export function verifiedDraftContext(
   source: AssessmentSource,
   assessment: Assessment,
 ) {
   const body = source.text;
+  const kind = kindOf(assessment);
   if (
     !body ||
+    !kind ||
     assessment.sourceVersion !== source.sourceVersion ||
     assessment.policyVersion !== policyVersion ||
     assessment.eligibility !== "eligible" ||
     assessment.relevance !== "relevant" ||
-    assessment.intent !== "explicit_question" ||
-    assessment.reasonCodes.length !== 1 ||
-    assessment.reasonCodes[0] !== "explicit_request" ||
     screen(source)
   )
     return null;
@@ -304,7 +424,7 @@ export function verifiedDraftContext(
   if (
     text !== body ||
     !z.array(evidenceQuote).min(1).max(3).safeParse(quotes).success ||
-    !quotes.some((quote) => quote === explicitLifeInsuranceQuestion(text))
+    !quotes.some((quote) => quote === draftKinds[kind].cite(text))
   )
     return null;
 
@@ -319,7 +439,7 @@ export function verifiedDraftContext(
   )
     return null;
 
-  return { text, language: "en" as const, evidenceQuotes: quotes };
+  return { kind, text, language: "en" as const, evidenceQuotes: quotes };
 }
 
 export async function evaluateConversation(
@@ -375,9 +495,15 @@ export async function evaluateConversation(
     ambiguous: "ambiguous",
     explicit_question: "policy_uncertain",
   } as const;
+  const kind =
+    proposal.intent === "explicit_question"
+      ? "question"
+      : proposal.intent === "life_event"
+        ? "life_event"
+        : null;
   if (
     flags.size > 0 ||
-    proposal.intent !== "explicit_question" ||
+    !kind ||
     proposal.relevance !== "relevant" ||
     masked !== body
   ) {
@@ -392,16 +518,23 @@ export async function evaluateConversation(
       reasonCodes: [reason],
     };
   }
+  // The adapter's evidence must hold what the rule for its kind finds: a
+  // life-insurance question, or exactly the life-event sentence the rule
+  // cites. An adapter can never make a post eligible on its own.
+  const rule = draftKinds[kind];
   if (
-    !evidence.some(({ start, end }) =>
-      explicitLifeInsuranceQuestion(body.slice(start, end)),
-    )
+    !evidence.some(({ start, end }) => {
+      const quote = body.slice(start, end);
+      return kind === "question"
+        ? explicitLifeInsuranceQuestion(quote) !== null
+        : quote === personalLifeEvent(body);
+    })
   )
     return null;
   return {
     ...result,
     eligibility: "eligible",
-    reasonCodes: ["explicit_request"],
+    reasonCodes: [rule.reason],
     evidence,
   };
 }
@@ -410,7 +543,8 @@ export type ModelVerdict = "request" | "not_request" | "unavailable";
 
 // D-46: the local model may only veto. It is asked about a post the rules
 // already found eligible, and a "not a request" answer makes the post
-// view-only. It can never make a post eligible. Without an answer the rules
+// view-only. For a life event (D-47), "request" means the model confirmed
+// a sincere first-person event. It can never make a post eligible. Without an answer the rules
 // decision stands and keeps the `rules` engine.
 export function applyModelVerdict(
   decision: AssessmentDecision,

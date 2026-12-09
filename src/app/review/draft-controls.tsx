@@ -246,8 +246,10 @@ export function DraftControls({
               aria-describedby="draft-policy-note"
             />
             <span>
-              I reviewed this saved revision against the source and confirmed it
-              provides general information or a respectful clarifying question.
+              I reviewed this saved revision against the source, confirmed it is
+              a respectful opener, general information or a clarifying question,
+              and will post it only from an account that identifies the
+              business.
             </span>
           </label>
         </ReviewForm>

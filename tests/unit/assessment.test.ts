@@ -27,7 +27,7 @@ function source(
   };
 }
 
-describe("eligibility-v1 evidence and safety", () => {
+describe("eligibility-v2 evidence and safety", () => {
   it.each([
     ["E-01", comparing, comparing.split("?")[0] + "?"],
     ["E-02", definition, definition],
@@ -36,7 +36,7 @@ describe("eligibility-v1 evidence and safety", () => {
     async (_, body, quote) => {
       const result = await evaluateConversation(source(body), assessFixture);
       expect(result).toMatchObject({
-        policyVersion: "eligibility-v1",
+        policyVersion: "eligibility-v2",
         relevance: "relevant",
         intent: "explicit_question",
         eligibility: "eligible",
@@ -62,7 +62,11 @@ describe("eligibility-v1 evidence and safety", () => {
       "Oh sure, life insurance will totally fix my broken printer 🙃.",
       "ambiguous",
     ],
-    ["E-12", "Moved into our first house this weekend.", "life_event_only"],
+    [
+      "E-12 (D-47: someone else's event)",
+      "My sister just had a baby! So happy for her.",
+      "life_event_only",
+    ],
   ])(
     "%s keeps an unsupported context view-only",
     async (_, body, reasonCode) => {
@@ -401,5 +405,181 @@ describe("eligibility-v1 question rules for live posts (D-45)", () => {
       eligibility: "view_only",
       reasonCodes: ["policy_uncertain"],
     });
+  });
+});
+
+describe("eligibility-v2 life events (D-47)", () => {
+  const rules = async (text: string) => {
+    const { assessRules } =
+      await import("../../src/server/ai/rules-assessment");
+    return evaluateConversation(source(text), assessRules, "rules");
+  };
+
+  it.each([
+    [
+      "a new baby",
+      "We just welcomed our first baby last week. #NewBaby",
+      "We just welcomed our first baby last week.",
+    ],
+    [
+      "a pregnancy",
+      "Big news: we’re expecting in June!",
+      "Big news: we’re expecting in June!",
+    ],
+    [
+      "a new parent",
+      "Sleep is a distant memory. I'm a first-time dad and loving it",
+      "I'm a first-time dad and loving it",
+    ],
+    [
+      "a first home",
+      "Moved into our first house this weekend.",
+      "Moved into our first house this weekend.",
+    ],
+    [
+      "a closing",
+      "Paperwork done. We are closing on our new home on Friday!",
+      "We are closing on our new home on Friday!",
+    ],
+    [
+      "a new business",
+      "Just launched my own bakery after years of planning!",
+      "Just launched my own bakery after years of planning!",
+    ],
+    [
+      "self-employment",
+      "As of today I'm officially self-employed.",
+      "As of today I'm officially self-employed.",
+    ],
+    [
+      "a wedding",
+      "We got married on Saturday and I can't stop smiling",
+      "We got married on Saturday and I can't stop smiling",
+    ],
+  ])("makes %s eligible and cites its sentence", async (_, body, quote) => {
+    const result = await rules(body);
+    expect(result).toMatchObject({
+      policyVersion: "eligibility-v2",
+      relevance: "relevant",
+      intent: "life_event",
+      eligibility: "eligible",
+      reasonCodes: ["life_event_signal"],
+      engine: "rules",
+    });
+    expect(body.slice(result?.evidence[0].start, result?.evidence[0].end)).toBe(
+      quote,
+    );
+  });
+
+  it("cites only the matched words when the sentence is too long", async () => {
+    const body = `We just bought our first home ${"and ".repeat(40)}it is great`;
+    const result = await rules(body);
+    expect(result?.eligibility).toBe("eligible");
+    expect(body.slice(result?.evidence[0].start, result?.evidence[0].end)).toBe(
+      "We just bought our first home",
+    );
+  });
+
+  it("prefers a direct question when a post has both", async () => {
+    await expect(
+      rules(
+        "We just bought our first home. How much life insurance do we need?",
+      ),
+    ).resolves.toMatchObject({
+      intent: "explicit_question",
+      reasonCodes: ["explicit_request"],
+    });
+  });
+
+  it.each([
+    ["someone else's baby", "My sister just had a baby! So happy for her."],
+    ["advice", "10 things every new homeowner should know"],
+    ["advertising", "Just bought your first home? Protect it today."],
+    ["news", "Mortgage rates fell again this week."],
+    ["a negation", "We are not expecting, stop asking."],
+    ["a wish", "I wish we bought a house before prices went up."],
+    ["a condition", "If we bought a house now we would be broke."],
+    [
+      "sarcasm",
+      "We just bought our first home, said no one in this economy lol",
+    ],
+    ["promotion", "I just started my own insurance agency, DM me for quotes"],
+  ])("keeps %s view-only", async (_, body) => {
+    const result = await rules(body);
+    expect(result?.eligibility).toBe("view_only");
+    expect(result?.evidence).toEqual([]);
+  });
+
+  it.each([
+    [
+      "losing a parent",
+      "Lost my dad last month. Still sorting through everything.",
+    ],
+    ["a death", "My mom passed last week and we just bought a house."],
+    ["a funeral", "Planning the funeral while we move into our new home."],
+    ["pregnancy loss", "We were expecting but had a miscarriage."],
+    ["a NICU stay", "Our baby was born early and is in the NICU."],
+  ])("excludes %s, even beside a life event", async (_, body) => {
+    await expect(rules(body)).resolves.toMatchObject({
+      eligibility: "excluded",
+      reasonCodes: ["vulnerable_context"],
+      evidence: [],
+    });
+  });
+
+  it("excludes a life event that mentions a minor", async () => {
+    await expect(
+      rules("We just bought our first home with our 16 year old."),
+    ).resolves.toMatchObject({
+      eligibility: "excluded",
+      reasonCodes: ["minor_context"],
+    });
+  });
+
+  it("keeps a life event with contact details view-only", async () => {
+    await expect(
+      rules("We just bought our first home! Say hi at hello@example.com"),
+    ).resolves.toMatchObject({
+      eligibility: "view_only",
+      reasonCodes: ["policy_uncertain"],
+    });
+  });
+
+  it("refuses an adapter that cites anything but the rule's sentence", async () => {
+    const body = "Moved into our first house this weekend. Exhausted.";
+    await expect(
+      evaluateConversation(source(body), () => ({
+        relevance: "relevant",
+        intent: "life_event",
+        flags: [],
+        evidenceQuotes: ["Exhausted."],
+      })),
+    ).resolves.toBeNull();
+  });
+
+  it("gives a life-event draft context the life_event kind", async () => {
+    const body = "Moved into our first house this weekend.";
+    const decision = await evaluateConversation(source(body), assessFixture);
+    expect(decision?.reasonCodes).toEqual(["life_event_signal"]);
+    expect(
+      verifiedDraftContext(source(body), { ...decision!, id: "a" }),
+    ).toEqual({
+      kind: "life_event",
+      text: body,
+      language: "en",
+      evidenceQuotes: [body],
+    });
+  });
+
+  it("refuses a draft context whose reason does not match its intent", async () => {
+    const body = "Moved into our first house this weekend.";
+    const decision = await evaluateConversation(source(body), assessFixture);
+    expect(
+      verifiedDraftContext(source(body), {
+        ...decision!,
+        id: "a",
+        reasonCodes: ["explicit_request"],
+      }),
+    ).toBeNull();
   });
 });
