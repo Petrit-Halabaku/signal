@@ -66,7 +66,7 @@ export function SearchForm({
                 autoComplete="off"
                 spellCheck={false}
                 className={`signal-input pl-9 font-normal${dictation.engine ? " pr-11" : ""}`}
-                placeholder="term #lifeinsurance"
+                placeholder="#newbaby"
                 aria-describedby={
                   issue?.field === "query" ? "query-error" : "query-help"
                 }

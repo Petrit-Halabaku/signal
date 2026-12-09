@@ -10,7 +10,7 @@ import {
 
 // Read-only search of public Bluesky posts through the public AppView
 // (L2-01, D-38). No account, token or write call is involved. Only the post's
-// AT URI, public link, text, creation time, first language and hashtags are
+// AT URI, public link, text, language and hashtags are
 // kept: author handles, names, avatars, counts and embeds are dropped here.
 const endpoint = "https://api.bsky.app/xrpc/app.bsky.feed.searchPosts";
 
@@ -24,6 +24,34 @@ const blockedLabels = new Set([
   "graphic-media",
   "gore",
 ]);
+
+// Common English function words. An untagged post counts as English when at
+// least three of its words are listed and they make up a fifth of the words.
+const englishWords = new Set(
+  (
+    "a an and are as at be but by can do does for from has have how i if in " +
+    "is it its me my not of on or our should so that the their there they " +
+    "this to was we what when which who why will with would you your"
+  ).split(" "),
+);
+
+export function looksEnglish(text: string) {
+  const words = text.toLowerCase().match(/\p{L}+/gu) ?? [];
+  const hits = words.filter((word) => englishWords.has(word)).length;
+  return hits >= 3 && hits / words.length >= 0.2;
+}
+
+// D-46: the author's app sets `langs`, often not at all. An English tag
+// anywhere in the list counts; with no tags the text is checked instead.
+export function postLanguage(langs: string[] | undefined, text: string) {
+  const tags = (langs ?? [])
+    .map((tag) => tag.toLowerCase())
+    .filter((tag) => /^[a-z]{2,3}(?:-[a-z0-9]{2,8})*$/.test(tag));
+  const english = tags.find((tag) => /^en(?:-|$)/.test(tag));
+  if (english) return english;
+  if (tags.length > 0) return tags[0];
+  return (langs ?? []).length === 0 && looksEnglish(text) ? "en" : null;
+}
 
 const post = z.object({
   uri: z.string(),
@@ -100,17 +128,14 @@ function toRecord(value: unknown): SourceRecord | null {
     record.createdAt && !Number.isNaN(Date.parse(record.createdAt))
       ? new Date(record.createdAt).toISOString()
       : null;
-  const language = record.langs?.[0]?.toLowerCase() ?? null;
+  const language = postLanguage(record.langs, text);
 
   return {
     externalId: uri,
     sourceUrl,
     text,
     postedAt,
-    language:
-      language && /^[a-z]{2,3}(?:-[a-z0-9]{2,8})*$/.test(language)
-        ? language
-        : null,
+    language,
     tags: [...new Set(tags)].slice(0, 10),
   };
 }

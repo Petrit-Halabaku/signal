@@ -124,7 +124,12 @@ function sourceOf(pilot: PilotCase): AssessmentSource {
 function rawContext(pilot: PilotCase): DraftContext {
   const text = maskContactDetails(pilot.text);
   expect(text.includes(pilot.evidence), pilot.id).toBe(true);
-  return { text, language: "en", evidenceQuotes: [pilot.evidence] };
+  return {
+    kind: "question",
+    text,
+    language: "en",
+    evidenceQuotes: [pilot.evidence],
+  };
 }
 
 async function gateOf(pilot: PilotCase) {

@@ -38,6 +38,18 @@ On December 8, 2026, at the owner's request, `claude/project-thread-cc0l3g` was 
 
 On December 9, 2026 the owner asked for a layout redesign with GSAP, Lenis and an interactive home page. It is on `claude/project-thread-cz1lqq`, not merged ([D-41](DECISIONS.md#home-page-and-motion-redesign-proposal)). The next action is the owner's review. Merging it changes the UI in the P2-08 demo, so the demo must be re-recorded or the recorded commit cited. [Log](docs/AI-DEVELOPMENT-LOG.md#home-page-and-motion-redesign-december-9-2026)
 
+## Live eligibility question rules
+
+D-45 loosens the deterministic question rule that live posts pass through: a life-insurance question anywhere in the post, "lifeinsurance" and one-letter typos in "insurance", and an opening yes/no question word without "?". The change is uncommitted and handed over as a patch; the owner commits and pushes. The yield on live Bluesky searches (about 1 eligible in 300 before) is not yet measured, Fix 3 is limited to yes/no openers so headlines stay view-only. [Decision D-45](DECISIONS.md#live-eligibility-question-rules-decision)
+
+## Live language and model veto
+
+D-46 reads a Bluesky post as English when any language tag is English, or, with no tags, when its words are mostly English. In model mode the local model can veto a rules-eligible live post (`model_declined`, engine `rules_model`). Migration `20261209_005_live_model_veto.sql` must be applied to the hosted project with `npm run db:migrate:hosted` before an assessment can record the new engine or reason. Not yet measured against the real Granite runtime. [Decision D-46](DECISIONS.md#live-language-and-model-veto-decision)
+
+## Life-event eligibility
+
+D-47 retargets SIGNAL to the brief: a post in which the author shares their own new baby, home purchase, new business or marriage is Eligible (`eligibility-v2`, reason `life_event_signal`), and its draft is a warm opener under the new prompt `opener-v1` that never mentions insurance. Question drafts keep `draft-v1`. Grief stays Excluded, including "losing a parent" from the brief. In model mode the veto asks `event-v1` about a life event. The change is uncommitted and handed over as a patch; the owner commits and pushes. Migration `20261209_006_life_event_eligibility.sql` must be applied to the hosted project with `npm run db:migrate:hosted`, after `20261209_005`, before the app runs against it. `eligibility-v1` assessments are no longer current, so earlier posts show as not assessed. The demo video and write-up must be redone to show life events and to state the grief exclusion. Not yet measured: live Bluesky yield and the `event-v1` and `opener-v1` behaviour on the real Granite runtime. [Decision D-47](DECISIONS.md#life-event-eligibility-decision)
+
 ## Open gates
 
 | Gate                                 | Current state                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |

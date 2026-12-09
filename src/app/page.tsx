@@ -15,12 +15,12 @@ const steps = [
   },
   {
     title: "Assess",
-    text: "Written rules decide whether a post is eligible, view-only or excluded, and quote the words the decision rests on.",
+    text: "Written rules decide whether a post shares the author's own life event, such as a new baby, a first home or a new business, or asks about life insurance directly. Each post is eligible, view-only or excluded, with the words the decision rests on.",
     fact: "Grief, illness, money trouble, minors and embedded instructions are excluded first.",
   },
   {
     title: "Draft",
-    text: "Only an eligible post gets a draft: a short, general answer or a respectful clarifying question.",
+    text: "Only an eligible post gets a draft. A life event gets a warm opener that does not mention insurance, and a question gets a short, general answer.",
     fact: "Wording with assurances, prices, individual advice or contact invitations is rejected automatically.",
   },
   {
@@ -102,9 +102,9 @@ export default async function HomePage() {
               SIGNAL
             </h1>
             <p className="max-w-[30ch] text-xl leading-snug text-pretty sm:text-2xl">
-              Finds people asking about life insurance in public, checks each
-              conversation against clear rules, and prepares a reply that a
-              person must approve.
+              Finds people sharing life events that suggest they might need life
+              insurance, checks each post against clear rules, and prepares a
+              conversation opener that a person must approve.
             </p>
             <div className="flex flex-wrap items-center gap-3">
               <Link href="/discovery" className="signal-button">

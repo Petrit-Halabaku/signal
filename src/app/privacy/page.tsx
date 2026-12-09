@@ -15,7 +15,7 @@ const sections = [
   {
     title: "What SIGNAL does",
     body: [
-      "SIGNAL helps a person find public posts that ask a question about life insurance, check whether a reply would be appropriate, and prepare a draft reply.",
+      "SIGNAL helps a person find public posts in which someone shares their own life event, such as a new baby, a first home, a new business or a wedding, or asks about life insurance. It checks whether a reply would be appropriate and prepares a draft reply. It never drafts to someone who is grieving, ill, in financial hardship or under 18.",
       "A person reviews every draft. SIGNAL never posts, likes, follows or sends messages. If a reply is approved, a person posts it by hand from their own account and identifies it as coming from a commercial account.",
     ],
   },

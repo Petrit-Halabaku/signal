@@ -36,9 +36,16 @@ test("runs the eligibility rules on samples and typed text in the browser", asyn
     name: "What SIGNAL does with this post",
   });
   await expect(stages).toContainText("Eligible");
+  await expect(stages).toContainText("The author's own life event");
+  await expect(stages).toContainText("How are things going so far?");
+
+  await page.getByRole("radio", { name: /A direct question/ }).check();
   await expect(stages).toContainText("Is the length of coverage");
 
-  await page.getByRole("radio", { name: /Grief/ }).check();
+  await page.getByRole("radio", { name: /Someone else's news/ }).check();
+  await expect(stages).toContainText("View-only");
+
+  await page.getByRole("radio", { name: /Losing a parent/ }).check();
   await expect(stages).toContainText("Excluded");
   await expect(stages).toContainText("Sensitive or vulnerable circumstances");
   await expect(stages).toContainText("No draft.");
@@ -46,8 +53,10 @@ test("runs the eligibility rules on samples and typed text in the browser", asyn
   const own = page.getByRole("textbox", { name: "Or write your own post" });
   await own.fill("How much life insurance does a new parent need?");
   await expect(stages).toContainText("Direct life-insurance question");
+  await own.fill("We just closed on our first home!");
+  await expect(stages).toContainText("The author's own life event");
   await own.fill("Lovely weather for a walk today.");
-  await expect(stages).toContainText("Outside the life-insurance topic");
+  await expect(stages).toContainText("No life event or life-insurance topic");
   expect(outside).toEqual([]);
 });
 

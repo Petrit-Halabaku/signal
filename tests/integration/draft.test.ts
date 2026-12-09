@@ -1898,3 +1898,137 @@ describe("D-32 approved local model identity through local Supabase", () => {
     ).toEqual([{ attempts: 6 }]);
   });
 });
+
+describe("D-47 life-event drafts through local Supabase", () => {
+  afterEach(users.cleanup);
+
+  async function lifeEvent(operator: Operator, query: string, id: string) {
+    const run = await startDiscovery(
+      operator,
+      { provider: "synthetic", query, operationKey: randomUUID() },
+      {
+        store: discoveryStore(operator.client, writer),
+        providers: { synthetic: syntheticProvider },
+      },
+    );
+    if (!run.ok) throw new Error(run.error.code);
+    const sources = await listMemberships(
+      operator.client,
+      operator.id,
+      run.data.id,
+    );
+    const source = sources.find(
+      ({ conversation }) => conversation.source.externalId === id,
+    )?.conversation;
+    if (!source) throw new Error("Missing synthetic fixture");
+    const request = {
+      runId: run.data.id,
+      conversationId: source.id,
+      sourceVersion: source.version,
+      operationKey: randomUUID(),
+    };
+    return assessConversation(operator, request, {
+      store: assessmentStore(operator.client, writer),
+      adapter: assessFixture,
+    }).then((result) => ({ request, result }));
+  }
+
+  it("records an eligible life event and an opener under opener-v1", async () => {
+    const operator = await users.createOperator();
+    const { request, result } = await lifeEvent(
+      operator,
+      "#NewBaby",
+      "fixture-new-baby",
+    );
+    expect(result).toMatchObject({
+      ok: true,
+      data: {
+        policyVersion: "eligibility-v2",
+        intent: "life_event",
+        eligibility: "eligible",
+        reasonCodes: ["life_event_signal"],
+      },
+    });
+    if (!result.ok) return;
+    const draft = await generateDraft(
+      operator,
+      { ...request, assessmentId: result.data.id, operationKey: randomUUID() },
+      {
+        store: draftStore(operator.client, writer),
+        adapter: draftFixture,
+      },
+    );
+    expect(draft).toMatchObject({
+      ok: true,
+      data: {
+        state: "pending",
+        text: "Congratulations on the new arrival! The first weeks are such a whirlwind. How are things going so far?",
+      },
+    });
+    const executions = await writer
+      .from("ai_executions")
+      .select("policy_version, prompt_version, status")
+      .eq("owner_id", operator.id);
+    expect(executions.data).toEqual([
+      {
+        policy_version: "eligibility-v2",
+        prompt_version: "opener-v1",
+        status: "succeeded",
+      },
+    ]);
+  });
+
+  it("keeps someone else's event view-only and excludes grief", async () => {
+    const operator = await users.createOperator();
+    await expect(
+      lifeEvent(operator, "#NewBaby", "fixture-sister-baby"),
+    ).resolves.toMatchObject({
+      result: {
+        ok: true,
+        data: { eligibility: "view_only", reasonCodes: ["life_event_only"] },
+      },
+    });
+    await expect(
+      lifeEvent(operator, "#LifeEvents", "fixture-lost-parent"),
+    ).resolves.toMatchObject({
+      result: {
+        ok: true,
+        data: { eligibility: "excluded", reasonCodes: ["vulnerable_context"] },
+      },
+    });
+  });
+
+  it("refuses a life event stored with the question reason, and an unknown prompt", async () => {
+    const operator = await users.createOperator();
+    const { request, result } = await lifeEvent(
+      operator,
+      "#FirstHome",
+      "fixture-first-house",
+    );
+    if (!result.ok) throw new Error(result.error.code);
+    // The eligible rule pairs each intent with its own reason.
+    expect(() =>
+      executeLocalSql(
+        "update public.assessments set reason_codes = array['explicit_request'] where id = '" +
+          result.data.id +
+          "'",
+      ),
+    ).toThrow();
+    const reserved = await writer
+      .rpc("reserve_draft_generation", {
+        p_owner_id: operator.id,
+        p_run_id: request.runId,
+        p_conversation_id: request.conversationId,
+        p_assessment_id: result.data.id,
+        p_source_version: request.sourceVersion,
+        p_operation_key: randomUUID(),
+        p_request_id: randomUUID(),
+        p_input_hash: "c".repeat(64),
+        p_engine: "fixture",
+        p_model_id: "fixture-draft-v1",
+        p_prompt_version: "opener-v2",
+      })
+      .single();
+    expect(reserved.data).toMatchObject({ outcome: "AI_DISABLED" });
+  });
+});
