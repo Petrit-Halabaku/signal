@@ -64,3 +64,22 @@ test("loads smooth scrolling only when motion is allowed", async ({ page }) => {
     page.getByRole("main").getByRole("heading", { level: 1, name: "SIGNAL" }),
   ).toBeVisible();
 });
+
+test("remembers a chosen theme and returns to the system theme", async ({
+  page,
+}) => {
+  await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
+  await page.goto("/");
+  await page.waitForLoadState("networkidle");
+  const body = page.locator("body");
+  await expect(body).toHaveCSS("background-color", "rgb(246, 246, 247)");
+  const dark = page.getByRole("button", { name: "Use dark theme" });
+  await dark.click();
+  await expect(dark).toHaveAttribute("aria-pressed", "true");
+  await expect(body).toHaveCSS("background-color", "rgb(11, 11, 11)");
+  await page.reload();
+  await expect(body).toHaveCSS("background-color", "rgb(11, 11, 11)");
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("button", { name: "Use system theme" }).click();
+  await expect(body).toHaveCSS("background-color", "rgb(246, 246, 247)");
+});

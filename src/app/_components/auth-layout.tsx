@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { ShieldIcon, SignalMark } from "./ui/icons";
+import { ThemeSwitcher } from "./ui/theme-switcher";
 
 const principles = [
   "Public, attributed sources only",
@@ -63,9 +64,12 @@ export function AuthLayout({
         </div>
         {children}
         {footer && <p className="text-sm text-muted">{footer}</p>}
-        <Link href="/privacy" className="signal-link w-fit text-sm">
-          Privacy and terms
-        </Link>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <Link href="/privacy" className="signal-link w-fit text-sm">
+            Privacy and terms
+          </Link>
+          <ThemeSwitcher />
+        </div>
       </main>
     </div>
   );
