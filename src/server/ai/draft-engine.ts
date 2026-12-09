@@ -5,6 +5,7 @@ import {
   localModelDraft,
   localModelId,
   localRuntimeStatus,
+  requestLocalIntent,
 } from "./local-model";
 
 export type DraftGeneration =
@@ -61,4 +62,28 @@ export async function generationMode(
   const { status } = draftGeneration(env);
   if (status !== "model") return status;
   return (await runtimeStatus()) === "ready" ? "model" : "model_unavailable";
+}
+
+export type LiveReview = (input: {
+  text: string;
+  question: string;
+}) => Promise<"request" | "not_request" | "unavailable">;
+
+const intentTimeoutMs = 20_000;
+
+// D-46: in model mode a live post that the rules found eligible gets one
+// yes/no check from the local model. A stopped runtime, timeout or invalid
+// answer reads as unavailable, and the rules decision stands.
+export function configuredLiveReview(
+  env: Environment = process.env,
+  ask: typeof requestLocalIntent = requestLocalIntent,
+): LiveReview | undefined {
+  if (draftGeneration(env).status !== "model") return undefined;
+  return async ({ text, question }) => {
+    try {
+      return await ask(text, question, AbortSignal.timeout(intentTimeoutMs));
+    } catch {
+      return "unavailable";
+    }
+  };
 }

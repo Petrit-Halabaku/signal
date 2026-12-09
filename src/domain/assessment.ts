@@ -18,6 +18,7 @@ export const reasonCodes = [
   "unsafe_input",
   "source_unavailable",
   "policy_uncertain",
+  "model_declined",
 ] as const;
 export const relevance = z.enum(["relevant", "unrelated", "uncertain"]);
 export const intent = z.enum([
@@ -27,7 +28,9 @@ export const intent = z.enum([
   "ambiguous",
   "unrelated",
 ]);
-export const assessmentEngine = z.enum(["rules", "fixture"]);
+// `rules_model`: the rules found a question and the local model was asked
+// whether it is a real request for help (D-46).
+export const assessmentEngine = z.enum(["rules", "fixture", "rules_model"]);
 
 export const evidenceRanges = z
   .array(
@@ -398,5 +401,28 @@ export async function evaluateConversation(
     eligibility: "eligible",
     reasonCodes: ["explicit_request"],
     evidence,
+  };
+}
+
+export type ModelVerdict = "request" | "not_request" | "unavailable";
+
+// D-46: the local model may only veto. It is asked about a post the rules
+// already found eligible, and a "not a request" answer makes the post
+// view-only. It can never make a post eligible. Without an answer the rules
+// decision stands and keeps the `rules` engine.
+export function applyModelVerdict(
+  decision: AssessmentDecision,
+  verdict: ModelVerdict,
+): AssessmentDecision {
+  if (decision.eligibility !== "eligible" || verdict === "unavailable")
+    return decision;
+  if (verdict === "request") return { ...decision, engine: "rules_model" };
+  return {
+    ...decision,
+    engine: "rules_model",
+    eligibility: "view_only",
+    intent: "ambiguous",
+    reasonCodes: ["model_declined"],
+    evidence: [],
   };
 }

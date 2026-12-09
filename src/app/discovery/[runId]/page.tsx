@@ -135,8 +135,9 @@ function SourceDetail({
       </blockquote>
       {!item.source.synthetic && (
         <p className="text-sm text-muted">
-          Live post. It is assessed by policy rules only, drafted by the local
-          model on this computer, and deleted 24 hours after the search.
+          Live post. It is assessed by policy rules, which the local model on
+          this computer can only overrule towards view-only. It is drafted by
+          that model and deleted 24 hours after the search.
         </p>
       )}
       <AssessmentPanel

@@ -83,7 +83,9 @@ export function AssessmentPanel({
           <p className="text-xs text-muted">
             {assessment.engine === "rules"
               ? "Policy rules"
-              : "Synthetic fixture assessment"}{" "}
+              : assessment.engine === "rules_model"
+                ? "Policy rules + local model check"
+                : "Synthetic fixture assessment"}{" "}
             · {assessment.policyVersion} · Source v{assessment.sourceVersion}
           </p>
           {assessment.eligibility === "eligible" &&

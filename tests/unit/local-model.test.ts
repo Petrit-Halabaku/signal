@@ -563,3 +563,93 @@ describe("local runtime status", () => {
     ]);
   });
 });
+
+describe("local model veto on live eligibility (D-46)", () => {
+  const post = "Quick question: is term life insurance worth it?";
+  const asked = "is term life insurance worth it?";
+
+  it("asks one structured yes/no question and maps the answer", async () => {
+    const { requestLocalIntent, intentInstructions } =
+      await import("../../src/server/ai/local-model");
+    for (const [request, verdict] of [
+      [true, "request"],
+      [false, "not_request"],
+    ] as const) {
+      const { transport, calls } = stubTransport(() =>
+        json(completion(JSON.stringify({ request }))),
+      );
+      await expect(
+        requestLocalIntent(
+          post,
+          asked,
+          new AbortController().signal,
+          transport,
+        ),
+      ).resolves.toBe(verdict);
+      expect(calls).toHaveLength(1);
+      expect(calls[0].url).toBe(endpoint);
+      const body = JSON.parse(String(calls[0].init.body));
+      expect(body.temperature).toBe(0);
+      expect(JSON.stringify(body.messages)).toContain(
+        JSON.stringify(intentInstructions).slice(1, 60),
+      );
+      expect(JSON.parse(body.messages.at(-1).content)).toEqual({
+        language: "en",
+        text: post,
+        question: asked,
+      });
+    }
+  });
+
+  it("rejects another model and output outside the schema", async () => {
+    const { requestLocalIntent } =
+      await import("../../src/server/ai/local-model");
+    const signal = new AbortController().signal;
+    await expect(
+      requestLocalIntent(
+        post,
+        asked,
+        signal,
+        stubTransport(() =>
+          json(completion('{"request":true}', { model: "other" })),
+        ).transport,
+      ),
+    ).rejects.toThrow();
+    await expect(
+      requestLocalIntent(
+        post,
+        asked,
+        signal,
+        stubTransport(() => json(completion('{"request":"yes"}'))).transport,
+      ),
+    ).rejects.toThrow();
+  });
+
+  it("is configured only in model mode and reads failures as unavailable", async () => {
+    const { configuredLiveReview } =
+      await import("../../src/server/ai/draft-engine");
+    expect(configuredLiveReview({})).toBeUndefined();
+    expect(
+      configuredLiveReview({ SIGNAL_DRAFT_ENGINE: "fixture" }),
+    ).toBeUndefined();
+    const env = {
+      SIGNAL_DRAFT_ENGINE: "model",
+      SIGNAL_DRAFT_MODEL: localModelId,
+    };
+    const failing = vi.fn(async () => {
+      throw new Error("runtime stopped");
+    });
+    await expect(
+      configuredLiveReview(env, failing)!({ text: post, question: asked }),
+    ).resolves.toBe("unavailable");
+    const answering = vi.fn(async () => "not_request" as const);
+    await expect(
+      configuredLiveReview(env, answering)!({ text: post, question: asked }),
+    ).resolves.toBe("not_request");
+    expect(answering).toHaveBeenCalledWith(
+      post,
+      asked,
+      expect.any(AbortSignal),
+    );
+  });
+});

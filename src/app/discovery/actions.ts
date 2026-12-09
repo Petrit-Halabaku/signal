@@ -12,7 +12,10 @@ import { uuid } from "../../domain/discovery-input";
 import { startDiscovery } from "../../features/discovery/start-discovery";
 import { assessConversation } from "../../features/assessment/assess-conversation";
 import { generateDraft } from "../../features/review/generate-draft";
-import { configuredDraftAdapter } from "../../server/ai/draft-engine";
+import {
+  configuredDraftAdapter,
+  configuredLiveReview,
+} from "../../server/ai/draft-engine";
 import { assessFixture } from "../../server/ai/fixture-assessment";
 import { assessRules } from "../../server/ai/rules-assessment";
 import { getOperator } from "../../server/auth/session";
@@ -86,6 +89,7 @@ export async function submitAssessment(
     store: assessmentStore(session.client, writer),
     adapter: assessFixture,
     liveAdapter: blueskyEnabled() ? assessRules : undefined,
+    liveReview: blueskyEnabled() ? configuredLiveReview() : undefined,
   });
   if (!result.ok) return result.error;
 
