@@ -51,8 +51,9 @@ export const syntheticSource = {
   label: "Synthetic Data",
 } as const;
 
-// Public Bluesky posts, read-only (L2-01, D-38). Live sources are shown,
-// linked and screened, but they never reach assessment or draft generation.
+// Public Bluesky posts read through the official API (L2-01, D-38). Since
+// D-39 they are assessed by policy rules and drafted only by the local model;
+// SIGNAL never posts to the platform.
 export const blueskySource = {
   provider: "bluesky",
   synthetic: false,

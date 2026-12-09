@@ -107,6 +107,7 @@ export function AssessmentPanel({
                 sourceVersion={assessment.sourceVersion}
                 operationKey={randomUUID()}
                 mode={generation}
+                synthetic={item.source.synthetic}
               />
             ))}
         </>
