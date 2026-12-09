@@ -106,9 +106,11 @@ const proposalSchema = z.strictObject({
   evidenceQuotes: z.array(evidenceQuote).max(3),
 });
 
-// D-45: "life insurance", "life-insurance" and "lifeinsurance", and a
-// one-letter typo in "insurance" ("insirance", "insurace", "insruance").
-const lifeWord = /\blife[ -]?([a-z]+)\b/gi;
+// D-45: "life insurance" joined by nothing, spaces, "-", "." or "_"
+// ("lifeinsurance", "life-insurance", "life.insurance", "#life_insurance"),
+// and a one-letter typo in "insurance" ("insirance", "insurace").
+const lifeWord =
+  /(?<![\p{L}\p{N}])life(?:[\s._-]+)?([a-z]+)(?![\p{L}\p{N}])/giu;
 
 function withinOneEdit(word: string, target: string) {
   if (word === target) return true;
