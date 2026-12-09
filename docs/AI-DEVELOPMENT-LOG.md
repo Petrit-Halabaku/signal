@@ -1271,3 +1271,11 @@ Verification on the native loopback stack (Supabase CLI 3.5.0, migrations applie
 Bundle: initial JavaScript for `/` (gzip of the chunks referenced by the HTML) went from 178.1 KB on `main` to 182.5 KB. The GSAP, ScrollTrigger and Lenis chunks (about 43.8 KB gzip in total) are not referenced by the HTML and load only on the home page when motion is allowed.
 
 AI mistakes caught during the work: decorative `<span>` elements placed directly inside `<ol>` (invalid list markup, moved to a wrapper), a `setState` call inside an effect flagged by the React hooks lint rule, and the stage list stretching to the grid row height. Pending: the owner's review of the branch and, if it merges, a new demo recording.
+
+## Theme, skeletons and client cache, December 9, 2026
+
+Owner request in the project thread; same branch and PR 5. [Decision D-42](../DECISIONS.md#theme-skeleton-and-cache-decision)
+
+Changed: `next.config.ts` (`staleTimes.dynamic: 30`), `src/styles/tokens.css` (`data-theme` overrides), `src/app/layout.tsx` (pre-paint theme script), new `theme.ts`, `theme-switcher.tsx`, `nav-pending.tsx` and `workspace-skeleton.tsx`, `workspace.tsx` (frame split, skeletons, switcher), the home header and auth layout (switcher), `tests/unit/theme.test.ts` (dark tokens read from the new selectors, plus a parity test) and `tests/e2e/home.spec.ts` (theme persistence).
+
+Results: `npm run typecheck`, `npm run lint` and `npm run format:check` passed; `npm test` 634 passed; Chromium 26 passed. The first Chromium run with route `loading.tsx` files failed 3 tests that expect 404 for another operator's run or draft (got 200, because the response had started streaming). The loading files were replaced with pending-navigation skeletons, and the next run passed. A delayed Review request showed the skeleton in both themes.

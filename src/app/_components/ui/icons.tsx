@@ -103,6 +103,26 @@ export const CloseIcon = (props: IconProps) => (
   </Icon>
 );
 
+export const SunIcon = (props: IconProps) => (
+  <Icon {...props}>
+    <circle cx="10" cy="10" r="3.25" />
+    <path d="M10 2.75v1.5m0 11.5v1.5M2.75 10h1.5m11.5 0h1.5M4.87 4.87l1.06 1.06m8.14 8.14 1.06 1.06M4.87 15.13l1.06-1.06m8.14-8.14 1.06-1.06" />
+  </Icon>
+);
+
+export const MoonIcon = (props: IconProps) => (
+  <Icon {...props}>
+    <path d="M16.25 11.9A6.5 6.5 0 0 1 8.1 3.75a6.5 6.5 0 1 0 8.15 8.15z" />
+  </Icon>
+);
+
+export const MonitorIcon = (props: IconProps) => (
+  <Icon {...props}>
+    <rect x="2.75" y="3.75" width="14.5" height="10" rx="1.25" />
+    <path d="M7 16.75h6M10 13.75v3" />
+  </Icon>
+);
+
 export function Spinner({ className = "" }: { className?: string }) {
   return (
     <svg

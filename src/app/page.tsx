@@ -5,6 +5,7 @@ import { Playground } from "./_home/playground";
 import { loadSamples } from "./_home/samples";
 import { Badge } from "./_components/ui/badge";
 import { ArrowRightIcon, ShieldIcon, SignalMark } from "./_components/ui/icons";
+import { ThemeSwitcher } from "./_components/ui/theme-switcher";
 
 const steps = [
   {
@@ -77,6 +78,7 @@ export default async function HomePage() {
           >
             Sign in
           </Link>
+          <ThemeSwitcher />
         </nav>
       </header>
 

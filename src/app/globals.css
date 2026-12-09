@@ -90,6 +90,11 @@
     @apply outline-none after:absolute after:inset-0 after:content-[''];
   }
 
+  /* Placeholder block for loading states. */
+  .signal-skeleton {
+    @apply block rounded-signal-sm bg-border;
+  }
+
   /* Wide-screen reading pane that stays in view while the list scrolls. */
   .signal-pane {
     @apply min-w-0 xl:sticky xl:top-8 xl:max-h-[calc(100dvh-4rem)] xl:overflow-y-auto xl:overscroll-contain;
@@ -134,6 +139,19 @@
   p {
     text-wrap: pretty;
   }
+}
+
+/* While a sidebar navigation is pending, the destination's skeleton
+   replaces the current page content (see NavPending). */
+html[data-pending-nav] #main-content > :not([data-nav-skeleton]) {
+  display: none;
+}
+
+html[data-pending-nav="/discovery"] [data-nav-skeleton="/discovery"],
+html[data-pending-nav="/review"] [data-nav-skeleton="/review"],
+html[data-pending-nav="/history"] [data-nav-skeleton="/history"],
+html[data-pending-nav="/settings"] [data-nav-skeleton="/settings"] {
+  display: grid;
 }
 
 /* Lenis smooth scrolling (home page only). Lenis drives native scroll, so
@@ -198,5 +216,9 @@ html.lenis body {
 
   .signal-spin {
     animation: signal-spin 0.8s linear infinite;
+  }
+
+  .signal-skeleton {
+    animation: signal-pulse 1.6s ease-in-out infinite;
   }
 }
