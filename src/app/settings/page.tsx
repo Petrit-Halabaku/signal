@@ -111,7 +111,7 @@ async function SettingsContent() {
               className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-3"
             >
               <dt className="font-medium">{providerLabels[key]}</dt>
-              <dd className="flex items-center gap-2 font-mono text-xs text-muted">
+              <dd className="flex items-center gap-2 text-xs text-muted">
                 <StateDot state={state} />
                 {sourceStates[state]}
               </dd>

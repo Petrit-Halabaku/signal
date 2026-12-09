@@ -68,8 +68,11 @@
   --signal-duration-base: 200ms;
 }
 
+/* Dark follows the system unless the visitor chose light, and also applies
+   when the visitor chose dark. The two blocks must stay identical; the theme
+   unit test checks that. */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
     color-scheme: dark;
     --signal-canvas: var(--palette-brand-black);
     --signal-surface: var(--palette-charcoal);
@@ -91,4 +94,31 @@
 
     --signal-shadow-raised: 0 0 0 1px rgb(255 255 255 / 0.02);
   }
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --signal-canvas: var(--palette-brand-black);
+  --signal-surface: var(--palette-charcoal);
+  --signal-surface-sunken: #141416;
+  --signal-foreground: var(--palette-light-canvas);
+  --signal-muted: #a1a1aa;
+  --signal-border: #3f3f46;
+  --signal-control-border: #71717a;
+  --signal-brand-text: #ff7770;
+
+  --signal-positive: #5ee59a;
+  --signal-positive-tint: #10261a;
+  --signal-caution: #f2c063;
+  --signal-caution-tint: #2a2113;
+  --signal-critical: #ff8f87;
+  --signal-critical-tint: #331614;
+  --signal-neutral: #a1a1aa;
+  --signal-neutral-tint: #27272a;
+
+  --signal-shadow-raised: 0 0 0 1px rgb(255 255 255 / 0.02);
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
 }
