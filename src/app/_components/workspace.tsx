@@ -3,6 +3,7 @@ import type { ComponentType, ReactNode } from "react";
 import { getOperator } from "../../server/auth/session";
 import { blueskyEnabled } from "../../server/providers/bluesky";
 import { signOut } from "../sign-in/actions";
+import { PendingHint } from "./ui/pending-hint";
 import {
   HistoryIcon,
   InboxIcon,
@@ -66,6 +67,9 @@ export async function Workspace({
                   >
                     <Icon className="size-4.5 shrink-0" />
                     {label}
+                    <span className="ml-auto">
+                      <PendingHint />
+                    </span>
                   </Link>
                 </li>
               ))}
@@ -74,7 +78,7 @@ export async function Workspace({
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-4 lg:mt-auto lg:flex-col lg:items-stretch">
             {operator && (
               <div className="grid min-w-0 gap-1 px-2">
-                <span className="font-mono text-[0.6875rem] tracking-[0.08em] text-on-chrome-muted uppercase">
+                <span className="text-xs text-on-chrome-muted">
                   Signed in as
                 </span>
                 <span className="truncate text-sm font-medium" title={operator}>
@@ -83,9 +87,7 @@ export async function Workspace({
               </div>
             )}
             <div className="grid gap-1 px-2">
-              <span className="font-mono text-[0.6875rem] tracking-[0.08em] text-on-chrome-muted uppercase">
-                Environment
-              </span>
+              <span className="text-xs text-on-chrome-muted">Environment</span>
               <span className="flex items-center gap-2 text-sm font-medium whitespace-nowrap">
                 <span
                   aria-hidden="true"

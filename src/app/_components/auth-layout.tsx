@@ -45,7 +45,7 @@ export function AuthLayout({
             ))}
           </ul>
         </div>
-        <p className="font-mono text-xs text-on-chrome-muted">
+        <p className="text-xs text-on-chrome-muted">
           Synthetic workspace · Local operators only
         </p>
       </aside>

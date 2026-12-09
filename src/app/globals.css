@@ -58,13 +58,45 @@
     @apply rounded-[2px] font-medium underline decoration-control-border decoration-1 underline-offset-4 transition-[text-decoration-color] duration-(--signal-duration-fast) hover:decoration-current;
   }
 
-  /* Small technical label: monospace, uppercase, tracked. */
+  /* Small section label. Sentence case in the body font: type size and
+     weight carry the hierarchy, so labels do not shout. Monospace is kept for
+     identifiers only. */
   .signal-eyebrow {
-    @apply font-mono text-[0.6875rem] font-medium tracking-[0.08em] text-muted uppercase;
+    @apply text-[0.8125rem] font-medium text-muted;
+  }
+
+  /* An index list: one surface, hairline rows, the whole row is the target.
+     Used wherever the operator scans many items and opens one. */
+  .signal-index {
+    @apply divide-y divide-border overflow-hidden rounded-signal border border-border bg-surface;
+  }
+
+  .signal-row {
+    @apply relative grid min-w-0 gap-1.5 px-4 py-3.5 transition-colors duration-(--signal-duration-fast) ease-signal hover:bg-surface-sunken has-[a[aria-current=true]]:bg-surface-sunken has-[.signal-row-link:focus-visible]:outline-2 has-[.signal-row-link:focus-visible]:-outline-offset-2 has-[.signal-row-link:focus-visible]:outline-focus sm:px-5;
+  }
+
+  /* The selected row carries a brand rule on its leading edge. */
+  .signal-row:has(a[aria-current="true"])::before {
+    content: "";
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
+    width: 3px;
+    background-color: var(--signal-action);
+  }
+
+  /* Stretches the row's single link over the whole row. */
+  .signal-row-link {
+    @apply outline-none after:absolute after:inset-0 after:content-[''];
+  }
+
+  /* Wide-screen reading pane that stays in view while the list scrolls. */
+  .signal-pane {
+    @apply min-w-0 xl:sticky xl:top-8 xl:max-h-[calc(100dvh-4rem)] xl:overflow-y-auto xl:overscroll-contain;
   }
 
   .signal-card {
-    @apply rounded-signal border border-border bg-surface shadow-raised;
+    @apply rounded-signal border border-border bg-surface;
   }
 
   /* Quoted source text: the operator's primary evidence. */
@@ -104,6 +136,21 @@
   }
 }
 
+/* Lenis smooth scrolling (home page only). Lenis drives native scroll, so
+   keyboard, find-in-page and assistive technology keep working. */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+
+.lenis.lenis-stopped {
+  overflow: clip;
+}
+
+.lenis.lenis-smooth [data-lenis-prevent] {
+  overscroll-behavior: contain;
+}
+
 /*
  * Motion. Every animation is opt-in through prefers-reduced-motion, so the
  * default (and the axe runs, which emulate reduced motion) is static.
@@ -113,6 +160,18 @@
     opacity: 0;
     transform: translateY(4px);
   }
+}
+
+/* Pending navigation hints wait a moment before showing, so quick
+   navigations never flash a spinner. Opacity only: not motion. */
+@keyframes signal-appear {
+  from {
+    opacity: 0;
+  }
+}
+
+.signal-pending {
+  animation: signal-appear 1ms linear 150ms both;
 }
 
 @keyframes signal-pulse {

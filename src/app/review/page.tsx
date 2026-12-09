@@ -23,6 +23,7 @@ import { Unavailable } from "../_components/feedback";
 import { Time } from "../_components/run-display";
 import { Card } from "../_components/ui/card";
 import { EmptyState } from "../_components/ui/empty-state";
+import { PendingHint } from "../_components/ui/pending-hint";
 import { Notice } from "../_components/ui/notice";
 import { PageHeader, SectionTitle } from "../_components/ui/page-header";
 import { TabNav } from "../_components/ui/tab-nav";
@@ -64,11 +65,7 @@ function DraftDetail({
   const live =
     source?.provider === "bluesky" && source.url ? sources.bluesky : null;
   return (
-    <Card
-      as="section"
-      aria-labelledby="draft-heading"
-      className="grid gap-5 xl:sticky xl:top-8"
-    >
+    <Card as="section" aria-labelledby="draft-heading" className="grid gap-5">
       <header className="grid gap-1.5">
         <h2
           id="draft-heading"
@@ -83,7 +80,7 @@ function DraftDetail({
           />
           {stateLabels[draft.state]} draft
         </h2>
-        <p className="font-mono text-xs text-muted">
+        <p className="text-xs tabular-nums text-muted">
           {provenanceLabel(draft)} · Revision {draft.revision} ·{" "}
           <Time value={draft.updatedAt} />
         </p>
@@ -139,7 +136,7 @@ function DraftDetail({
           <h3 id="review-source-heading" className="text-sm font-semibold">
             Conversation source
           </h3>
-          <p className="font-mono text-xs text-muted wrap-anywhere">
+          <p className="text-xs text-muted wrap-anywhere">
             {live ? live.label : "Synthetic Data"} ·{" "}
             {live && source.url ? (
               <a
@@ -270,8 +267,17 @@ export default async function ReviewPage({
         }))}
       />
       <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)]">
+        {!detail && drafts.items.length > 0 && (
+          <div className="signal-pane hidden rounded-signal bg-surface-sunken px-6 py-10 text-sm text-muted xl:col-start-2 xl:row-start-1 xl:grid xl:gap-2">
+            <p className="font-medium text-foreground">Select a draft</p>
+            <p>
+              Its wording, the source it answers and the review decision open
+              here, next to the list.
+            </p>
+          </div>
+        )}
         {detail && (
-          <div className="xl:col-start-2 xl:row-start-1">
+          <div className="signal-pane xl:col-start-2 xl:row-start-1">
             <DraftDetail
               {...detail}
               runId={runId}
@@ -302,24 +308,24 @@ export default async function ReviewPage({
               </p>
             </EmptyState>
           ) : (
-            <ul className="grid gap-2.5" aria-label={listLabel}>
+            <ul className="signal-index" aria-label={listLabel}>
               {drafts.items.map((draft) => (
-                <li
-                  key={draft.id}
-                  className="signal-card grid gap-2 p-4 transition-[border-color] duration-(--signal-duration-fast) hover:border-control-border has-[a[aria-current=true]]:border-l-2 has-[a[aria-current=true]]:border-l-action"
-                >
+                <li key={draft.id} className="signal-row">
                   <Link
-                    className="signal-link line-clamp-2 wrap-anywhere"
+                    className="signal-row-link flex items-start justify-between gap-3 font-medium wrap-anywhere"
                     prefetch={false}
                     href={`/review?${new URLSearchParams({ draft: draft.id, state: options.state, ...(options.cursor && { cursor: options.cursor }), ...limit })}`}
                     aria-current={
                       options.draft === draft.id ? "true" : undefined
                     }
                   >
-                    {draft.text ??
-                      `Revision ${draft.revision} · Wording unavailable`}
+                    <span className="line-clamp-2">
+                      {draft.text ??
+                        `Revision ${draft.revision} · Wording unavailable`}
+                    </span>
+                    <PendingHint />
                   </Link>
-                  <p className="font-mono text-xs text-muted">
+                  <p className="text-xs text-muted">
                     {provenanceLabel(draft)} · <Time value={draft.updatedAt} />
                   </p>
                 </li>
