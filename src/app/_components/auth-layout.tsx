@@ -63,6 +63,9 @@ export function AuthLayout({
         </div>
         {children}
         {footer && <p className="text-sm text-muted">{footer}</p>}
+        <Link href="/privacy" className="signal-link w-fit text-sm">
+          Privacy and terms
+        </Link>
       </main>
     </div>
   );
