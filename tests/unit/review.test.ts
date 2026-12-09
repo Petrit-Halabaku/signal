@@ -308,7 +308,7 @@ describe("D-32 review provenance labels", () => {
     ["regenerated", "fixture", "Regenerated fixture draft"],
     ["generated", "model", "Local model draft"],
     ["regenerated", "model", "Regenerated local model draft"],
-    ["operator_edit", null, "Operator edit · Synthetic Data"],
+    ["operator_edit", null, "Operator edit"],
     ["generated", null, "Generated draft · Provenance unavailable"],
   ] as const)(
     "labels a %s revision from engine %s",

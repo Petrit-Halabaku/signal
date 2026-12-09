@@ -50,14 +50,16 @@ export function blueskyPostUrl(uri: string) {
   return match ? `https://bsky.app/profile/${match[1]}/post/${match[2]}` : null;
 }
 
-function hasValidIdentity(
-  provider: ProviderKey,
+export function hasValidIdentity(
+  provider: string,
   externalId: string,
   sourceUrl: string | null,
 ) {
   if (provider === "synthetic")
     return isSyntheticFixtureId(externalId) && sourceUrl === null;
-  return sourceUrl !== null && blueskyPostUrl(externalId) === sourceUrl;
+  if (provider === "bluesky")
+    return sourceUrl !== null && blueskyPostUrl(externalId) === sourceUrl;
+  return false;
 }
 
 export function normalizeSourceRecord(

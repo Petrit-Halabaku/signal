@@ -1161,6 +1161,7 @@ describe("L6 configuration and activation gate", () => {
       "server/ai/fixture-assessment.ts",
       "server/ai/fixture-draft.ts",
       "server/ai/local-model.ts",
+      "server/ai/rules-assessment.ts",
     ]);
     const network =
       /["']node:(?:http|https|net|tls|dgram)["']|from\s+["'](?:ai|openai|ollama|@ai-sdk\/[^"']+|@anthropic-ai\/[^"']+)["']/;

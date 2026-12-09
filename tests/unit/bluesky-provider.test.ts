@@ -225,7 +225,7 @@ describe("live source identity", () => {
 });
 
 describe("live sources stay out of assessment", () => {
-  it("refuses to assess a Bluesky source before any adapter or write runs", async () => {
+  it("refuses a Bluesky source when no live adapter is passed (switch off)", async () => {
     const { assessConversation } =
       await import("../../src/features/assessment/assess-conversation");
     const record = vi.fn();
@@ -293,4 +293,96 @@ describe("Bluesky switch off", () => {
     expect(reserve).not.toHaveBeenCalled();
     expect(fetch).not.toHaveBeenCalled();
   });
+});
+
+describe("rule-based assessment of live posts", () => {
+  const liveSource = (
+    text: string,
+    overrides: Record<string, unknown> = {},
+  ) => ({
+    provider: "bluesky",
+    fixtureId: uri("3lfictional2a"),
+    url: `https://bsky.app/profile/${did}/post/3lfictional2a`,
+    text,
+    language: "en",
+    sourceVersion: 1,
+    ...overrides,
+  });
+
+  async function assess(source: ReturnType<typeof liveSource>) {
+    const { assessConversation } =
+      await import("../../src/features/assessment/assess-conversation");
+    const { assessRules } =
+      await import("../../src/server/ai/rules-assessment");
+    const { assessFixture } =
+      await import("../../src/server/ai/fixture-assessment");
+    const record = vi.fn(async ({ decision }) => ({
+      assessment: { ...decision, id: "4a8f7b3d-5d9e-4c8a-9c76-8d4a4b5f6e7d" },
+    }));
+    const result = await assessConversation(
+      { id: "8f0d9a52-0a4f-4f37-9df6-3c3c1f3f0b11" },
+      {
+        runId: "1d5c4e0a-2a6b-4f57-8f43-5a1d1e2c3b4a",
+        conversationId: "2e6d5f1b-3b7c-4a68-9a54-6b2e2f3d4c5b",
+        sourceVersion: 1,
+        operationKey: "3f7e6a2c-4c8d-4b79-8b65-7c3f3a4e5d6c",
+      },
+      {
+        adapter: assessFixture,
+        liveAdapter: assessRules,
+        store: { getSubject: async () => ({ source, current: null }), record },
+      },
+    );
+    return result;
+  }
+
+  it("marks an explicit life-insurance question eligible with rules and cites it", async () => {
+    const text =
+      "How long should a term life insurance policy last for a family? #lifeinsurance";
+    const result = await assess(liveSource(text));
+    expect(result).toMatchObject({
+      ok: true,
+      data: {
+        engine: "rules",
+        eligibility: "eligible",
+        reasonCodes: ["explicit_request"],
+        evidence: [{ start: 0, end: text.indexOf("?") + 1 }],
+      },
+    });
+  });
+
+  it.each([
+    ["a mention", "What life insurance should I get? Asking @someone.example"],
+    ["no question", "Life insurance is on my list this year."],
+  ])("keeps a post with %s view-only", async (_case, text) => {
+    const result = await assess(liveSource(text));
+    expect(result).toMatchObject({
+      ok: true,
+      data: { eligibility: "view_only" },
+    });
+  });
+
+  it.each([
+    [
+      "a vulnerable context",
+      "What life insurance can I get? I lost my job last week.",
+      "vulnerable_context",
+      {},
+    ],
+    [
+      "a link that does not match its post",
+      "What does term life insurance cover?",
+      "missing_attribution",
+      { url: "https://example.com/post" },
+    ],
+  ] as [string, string, string, Record<string, unknown>][])(
+    "excludes a post with %s",
+    async (_case, text, reason, overrides) => {
+      const result = await assess(liveSource(text, overrides));
+      expect(result).toMatchObject({
+        ok: true,
+        data: { eligibility: "excluded", reasonCodes: [reason] },
+      });
+    },
+  );
 });

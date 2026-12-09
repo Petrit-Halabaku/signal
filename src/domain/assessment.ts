@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { controls, foldText, uuid } from "./discovery-input";
-import { isSyntheticFixtureId } from "./provider";
+import { hasValidIdentity } from "./provider";
 
 export const policyVersion = "eligibility-v1";
 export const eligibilityStates = ["eligible", "view_only", "excluded"] as const;
@@ -150,11 +150,9 @@ function closed(
 
 function screen(source: AssessmentSource): Finding | null {
   const { text, provider, fixtureId, url, language } = source;
-  if (
-    provider !== "synthetic" ||
-    !isSyntheticFixtureId(fixtureId) ||
-    url !== null
-  ) {
+  // Synthetic fixtures and Bluesky posts (D-39) each carry a checked
+  // identity. Anything else has no attributable source.
+  if (!hasValidIdentity(provider, fixtureId, url)) {
     return closed("excluded", "missing_attribution");
   }
   if (!text) return closed("excluded", "source_unavailable");
@@ -263,6 +261,7 @@ export function verifiedDraftContext(
 export async function evaluateConversation(
   source: AssessmentSource,
   adapter: AssessmentAdapter,
+  engine: z.output<typeof assessmentEngine> = "fixture",
 ): Promise<AssessmentDecision | null> {
   const identity = {
     sourceVersion: source.sourceVersion,
@@ -283,7 +282,7 @@ export async function evaluateConversation(
     ...identity,
     intent: proposal.intent,
     relevance: proposal.relevance,
-    engine: "fixture",
+    engine,
     evidence: [],
   } as const;
   const flags = new Set(proposal.flags);

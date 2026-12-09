@@ -131,21 +131,19 @@ function SourceDetail({
       <blockquote className="signal-quote text-[1.0625rem] leading-relaxed">
         {item.text ?? "Source text is unavailable."}
       </blockquote>
-      {item.source.synthetic ? (
-        <AssessmentPanel
-          item={item}
-          assessment={assessment}
-          runId={runId}
-          linkedDraft={linkedDraft}
-          generation={generation}
-        />
-      ) : (
-        <p className="border-t border-border pt-5 text-sm text-muted">
-          Live posts are read-only in SIGNAL. They are not assessed, drafted or
-          sent to a model, and they expire 24 hours after the search. To read
-          the full thread, open the original post.
+      {!item.source.synthetic && (
+        <p className="text-sm text-muted">
+          Live post. It is assessed by policy rules only, drafted by the local
+          model on this computer, and deleted 24 hours after the search.
         </p>
       )}
+      <AssessmentPanel
+        item={item}
+        assessment={assessment}
+        runId={runId}
+        linkedDraft={linkedDraft}
+        generation={generation}
+      />
     </Card>
   );
 }
