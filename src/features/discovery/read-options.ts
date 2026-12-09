@@ -21,6 +21,13 @@ const historyStatus = z.enum(runStatuses);
 
 const resultOptions = z.strictObject({
   ...pageInput,
+  // Numbered pages for the results list (D-40). A run holds at most 100
+  // results, so page and sort happen in memory.
+  page: z
+    .string()
+    .regex(/^[1-9][0-9]?$/)
+    .default("1")
+    .transform(Number),
   conversation: uuid.optional(),
   filter: resultFilter.default("all"),
   sort: resultSort.default("returned"),
@@ -109,8 +116,8 @@ export type Membership = {
 export function pageResults(
   memberships: Membership[],
   options: ResultOptions,
-): Page<Conversation> {
-  const { after, filter, limit, runId, sort } = options;
+): Page<Conversation> & { page: number; pageCount: number; total: number } {
+  const { after, filter, limit, runId, sort, page: pageNumber } = options;
 
   function compare(
     a: { position: number; postedAt: string | null; id: string },
@@ -138,14 +145,20 @@ export function pageResults(
       id: conversation.id,
       conversation,
     }))
-    .sort(compare)
-    .filter((row) => !after || compare(row, after) > 0);
-  const page = ordered.slice(0, limit);
+    .sort(compare);
+  const total = ordered.length;
+  const pageCount = Math.max(1, Math.ceil(total / limit));
+  // A cursor continues after its row; otherwise the page number picks the slice.
+  const start = after
+    ? ordered.findIndex((row) => compare(row, after) > 0)
+    : (pageNumber - 1) * limit;
+  const remaining = start < 0 ? [] : ordered.slice(start);
+  const page = remaining.slice(0, limit);
   const last = page.at(-1);
   return {
     items: page.map((row) => row.conversation),
     nextCursor:
-      last && ordered.length > limit
+      last && remaining.length > limit
         ? encodeCursor({
             runId,
             filter,
@@ -155,5 +168,8 @@ export function pageResults(
             id: last.id,
           })
         : null,
+    page: after ? Math.floor(Math.max(start, 0) / limit) + 1 : pageNumber,
+    pageCount,
+    total,
   };
 }

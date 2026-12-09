@@ -27,6 +27,7 @@ import { Card } from "../../_components/ui/card";
 import { EmptyState } from "../../_components/ui/empty-state";
 import { ArrowLeftIcon, CloseIcon } from "../../_components/ui/icons";
 import { MetaList } from "../../_components/ui/meta-list";
+import { Pagination } from "../../_components/ui/pagination";
 import { PageHeader, SectionTitle } from "../../_components/ui/page-header";
 import type { Tone } from "../../_components/ui/tone";
 import { Workspace } from "../../_components/workspace";
@@ -200,7 +201,7 @@ export default async function DiscoveryRunPage({
     );
   }
   if (!run) notFound();
-  const { items, nextCursor } = pageResults(memberships, options);
+  const { items, page, pageCount, total } = pageResults(memberships, options);
   const selected = options.conversation
     ? memberships.find(
         ({ conversation }) => conversation.id === options.conversation,
@@ -231,16 +232,17 @@ export default async function DiscoveryRunPage({
       generation = await generationMode();
   }
 
-  const linkTo = (updates: Record<string, string>) => {
+  const linkTo = (updates: Record<string, string>, onPage = page) => {
     const values = new URLSearchParams({
       ...(options.sort !== "returned" && { sort: options.sort }),
       ...(options.filter !== "all" && { filter: options.filter }),
       ...(options.limit !== 20 && { limit: String(options.limit) }),
-      ...(typeof query.cursor === "string" && { cursor: query.cursor }),
+      ...(onPage > 1 && { page: String(onPage) }),
       ...updates,
     });
     return values.size ? `${path}?${values}` : path;
   };
+  const pageHref = (number: number) => `${linkTo({}, number)}#results-heading`;
 
   const terminalRetry =
     run.errorCode !== "PROVIDER_AUTH" &&
@@ -449,13 +451,14 @@ export default async function DiscoveryRunPage({
               ))}
             </ol>
           )}
-          {nextCursor && (
-            <Link
-              href={linkTo({ cursor: nextCursor })}
-              className="signal-button-secondary w-fit text-sm"
-            >
-              Next results
-            </Link>
+          {total > 0 && (
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="text-sm text-muted">
+                Showing {Math.min((page - 1) * options.limit + 1, total)}–
+                {Math.min(page * options.limit, total)} of {total}
+              </p>
+              <Pagination page={page} pageCount={pageCount} href={pageHref} />
+            </div>
           )}
         </section>
       </div>
