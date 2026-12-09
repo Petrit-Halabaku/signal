@@ -7,8 +7,7 @@ import {
   type SourceRecord,
 } from "../../domain/provider";
 
-const maximumResults = 20;
-const maximumPages = 2;
+const defaultLimits = { maxResults: 20, maxPages: 2 };
 const pageTimeoutMs = 4_000;
 const budgetMs = 12_000;
 
@@ -52,6 +51,8 @@ export async function collectResults(
 ): Promise<DiscoveryResults> {
   const deadlineAt = Date.now() + budgetMs;
   const found = new Map<string, SourceRecord>();
+  const { maxResults: maximumResults, maxPages: maximumPages } =
+    provider.limits ?? defaultLimits;
   let cursor: string | undefined;
   let retryAvailable = true;
   let duplicateCount = 0;

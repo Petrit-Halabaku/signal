@@ -101,6 +101,7 @@ describe("Bluesky discovery adapter", () => {
           tags: ["lifeinsurance"],
         },
       ],
+      nextCursor: "until:2026-12-08T10:00:00.000Z",
     });
     expect(JSON.stringify(page)).not.toMatch(/fictional\.example|likeCount/);
   });
@@ -129,7 +130,7 @@ describe("Bluesky discovery adapter", () => {
       postedAt: null,
       tags: [],
     });
-    expect(nextCursor).toBeUndefined();
+    expect(nextCursor).toBe("until:2026-12-08T10:00:00.000Z");
   });
 
   it.each([
@@ -150,30 +151,83 @@ describe("Bluesky discovery adapter", () => {
     ).rejects.toBeInstanceOf(ProviderFailure);
   });
 
-  it("refuses a cursor, because the public AppView forbids paging without an account", async () => {
+  it.each([
+    ["a cursor SIGNAL did not issue", { cursor: "next-1" }],
+    ["an invalid instant", { cursor: "until:2026-13-40T99:00:00.000Z" }],
+    ["more than 100 posts", { limit: 101 }],
+  ])("refuses %s before any request", async (_case, overrides) => {
     const fetch = reply({ posts: [] });
     await expect(
       blueskyProvider.searchPage(
-        { ...input(), cursor: "next-1" },
+        { ...input(), ...overrides },
         new AbortController().signal,
       ),
     ).rejects.toEqual(new ProviderFailure("PROVIDER_FAILED"));
     expect(fetch).not.toHaveBeenCalled();
   });
 
-  it("collects one page through the shared pipeline with live identities intact", async () => {
-    const fetch = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
-      Response.json({
-        posts: [
-          post("3lfictional2e"),
-          post("3lfictional2e"),
-          post("3lfictional2f"),
-        ],
-        cursor: "ignored",
-      }),
+  it("pages back in time with until, taking the earlier of indexed and created times", async () => {
+    const fetch = reply({
+      posts: [
+        post("3lfictional2g", { indexedAt: "2026-12-07T09:00:00.000Z" }),
+        post("3lfictional2h", { indexedAt: "2026-12-08T12:00:00.000Z" }),
+      ],
+    });
+    const page = await blueskyProvider.searchPage(
+      { ...input(), limit: 100, cursor: "until:2026-12-09T00:00:00.000Z" },
+      new AbortController().signal,
     );
+    const sent = new URL(String(fetch.mock.calls[0][0]));
+    expect(sent.searchParams.get("until")).toBe("2026-12-09T00:00:00.000Z");
+    expect(sent.searchParams.get("limit")).toBe("100");
+    expect(sent.searchParams.has("cursor")).toBe(false);
+    expect(page.nextCursor).toBe("until:2026-12-07T09:00:00.000Z");
+  });
+
+  it("stores at most 100 posts over at most three requests", async () => {
+    const rkey = (n: number) =>
+      `3lfictional${"abcdefghijklmnopqrstuvwxyz234567"[Math.floor(n / 32)]}${"abcdefghijklmnopqrstuvwxyz234567"[n % 32]}`;
+    const batch = (from: number) => ({
+      posts: Array.from({ length: 60 }, (_, index) =>
+        post(rkey(from + index), {
+          record: {
+            text: "Synthetic test question about term life insurance?",
+            createdAt: new Date(
+              Date.UTC(2026, 11, 8) - (from + index) * 60_000,
+            ).toISOString(),
+          },
+        }),
+      ),
+    });
+    const fetch = vi
+      .spyOn(globalThis, "fetch")
+      .mockImplementation(async (url) => {
+        const call = fetch.mock.calls.length - 1;
+        expect(new URL(String(url)).searchParams.has("until")).toBe(call > 0);
+        return Response.json(batch(call * 60));
+      });
     const output = await collectResults(blueskyProvider, query);
-    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(fetch).toHaveBeenCalledTimes(2);
+    expect(output.records).toHaveLength(100);
+    expect(output).toMatchObject({ invalidCount: 0, errorCode: null });
+  });
+
+  it("collects through the shared pipeline until a page comes back empty with live identities intact", async () => {
+    const fetch = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(
+        Response.json({
+          posts: [
+            post("3lfictional2e"),
+            post("3lfictional2e"),
+            post("3lfictional2f"),
+          ],
+          cursor: "ignored",
+        }),
+      )
+      .mockResolvedValueOnce(Response.json({ posts: [] }));
+    const output = await collectResults(blueskyProvider, query);
+    expect(fetch).toHaveBeenCalledTimes(2);
     expect(output).toMatchObject({
       duplicateCount: 1,
       invalidCount: 0,
@@ -385,4 +439,21 @@ describe("rule-based assessment of live posts", () => {
       });
     },
   );
+});
+
+describe("hashtag-only searches", () => {
+  it("sends a hashtag-only query as plain words with the tag filter", async () => {
+    const fetch = reply({ posts: [] });
+    await blueskyProvider.searchPage(
+      {
+        ...input(),
+        query: searchQuery.parse("#lifeinsurance"),
+        cursor: "until:2026-12-01T00:00:00.000Z",
+      },
+      new AbortController().signal,
+    );
+    const sent = new URL(String(fetch.mock.calls[0][0])).searchParams;
+    expect(sent.get("q")).toBe("lifeinsurance");
+    expect(sent.getAll("tag")).toEqual(["lifeinsurance"]);
+  });
 });
