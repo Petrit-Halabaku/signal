@@ -7,6 +7,7 @@ import {
   HistoryIcon,
   InboxIcon,
   SearchIcon,
+  ShieldIcon,
   SignalMark,
   SignOutIcon,
   SlidersIcon,
@@ -93,6 +94,13 @@ export async function Workspace({
                 {blueskyEnabled() ? "Synthetic + Bluesky" : "Synthetic Data"}
               </span>
             </div>
+            <Link
+              href="/privacy"
+              className="flex min-h-10 items-center gap-3 rounded-signal-sm px-3 py-2 text-sm text-on-chrome-muted transition-colors duration-(--signal-duration-fast) hover:bg-chrome-raised hover:text-on-chrome lg:w-full"
+            >
+              <ShieldIcon className="size-4.5 shrink-0" />
+              Privacy and terms
+            </Link>
             <form action={signOut}>
               <button
                 type="submit"
