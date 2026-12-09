@@ -147,7 +147,9 @@ test("assesses fictional conversations and reopens a pending fixture draft with 
     await results
       .getByRole("link", { name: /fixture-term-comparison/ })
       .click();
-    await expect(panel.getByText("Unassessed", { exact: true })).toBeVisible();
+    await expect(
+      panel.getByText("Not assessed yet", { exact: true }),
+    ).toBeVisible();
     await panel.getByRole("button", { name: "Assess conversation" }).click();
     await expect(panel.getByText("Eligible", { exact: true })).toBeVisible();
     await expect(

@@ -51,7 +51,7 @@ Status: merged into `main` on December 8, 2026 by owner decision ([D-37](../DECI
 
 **Primitives** (`src/app/_components/ui/`). `Button` (primary and secondary, with a decorative pending spinner), `Badge`, `Card`, `PageHeader` and `SectionTitle`, `Notice`, `EmptyState`, `TabNav` (segmented navigation with `aria-current`), `MetaList` and a 20 px stroke icon set. All icons are `aria-hidden`. Pages compose these instead of repeating class strings.
 
-**Tone mapping.** Eligibility: Unassessed neutral, Eligible positive, View-only caution, Excluded critical. Run status: Completed positive, Partial and Expired caution, Failed critical, Running neutral with a pulsing dot. Draft state: Pending caution, Approved positive, Rejected critical, Superseded and Withdrawn neutral.
+**Tone mapping.** Eligibility: Not assessed yet neutral, Eligible positive, View-only caution, Excluded critical. Run status: Completed positive, Partial and Expired caution, Failed critical, Running neutral with a pulsing dot. Draft state: Pending caution, Approved positive, Rejected critical, Superseded and Withdrawn neutral.
 
 **Motion.** A 200 ms entrance on page content, a pulse on running status and a spinner on pending buttons. All three run only under `prefers-reduced-motion: no-preference`. Colour and border transitions are 120 ms.
 
