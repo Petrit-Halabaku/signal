@@ -15,6 +15,7 @@ export default async function SignInPage({
 
   return (
     <AuthLayout
+      variant="sign-in"
       title="Sign in"
       description="Use your local operator account to open the synthetic workspace."
       footer={

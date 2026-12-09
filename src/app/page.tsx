@@ -51,36 +51,40 @@ export default async function HomePage() {
       >
         Skip to content
       </a>
-      <header className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-4 px-5 py-5 sm:px-8">
-        <Link
-          href="/"
-          className="flex items-center gap-2.5 rounded-signal-sm text-lg font-semibold tracking-[0.04em]"
-        >
-          <SignalMark className="size-6" />
-          SIGNAL
-        </Link>
-        <nav aria-label="Home" className="flex items-center gap-1 text-sm">
-          <a
-            href="#try"
-            className="hidden min-h-10 items-center rounded-signal-sm px-3 font-medium text-muted transition-colors hover:text-foreground sm:inline-flex"
-          >
-            Try the rules
-          </a>
-          <a
-            href="#how"
-            className="hidden min-h-10 items-center rounded-signal-sm px-3 font-medium text-muted transition-colors hover:text-foreground sm:inline-flex"
-          >
-            How it works
-          </a>
+      {/* Sticky glass bar: translucent canvas with a backdrop blur, and a solid
+          canvas where backdrop-filter is unsupported so text stays legible. */}
+      <div className="sticky top-0 z-30 border-b border-border/70 bg-canvas/75 backdrop-blur-xl backdrop-saturate-150 supports-[not(backdrop-filter:blur(1px))]:bg-canvas">
+        <header className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-4 px-5 py-3 sm:px-8">
           <Link
-            href="/sign-in"
-            className="inline-flex min-h-10 items-center rounded-signal-sm px-3 font-medium"
+            href="/"
+            className="flex items-center gap-2.5 rounded-signal-sm text-lg font-semibold tracking-[0.04em]"
           >
-            Sign in
+            <SignalMark className="size-6" />
+            SIGNAL
           </Link>
-          <ThemeSwitcher />
-        </nav>
-      </header>
+          <nav aria-label="Home" className="flex items-center gap-1 text-sm">
+            <a
+              href="#try"
+              className="hidden min-h-10 items-center rounded-signal-sm px-3 font-medium text-muted transition-colors hover:text-foreground sm:inline-flex"
+            >
+              Try the rules
+            </a>
+            <a
+              href="#how"
+              className="hidden min-h-10 items-center rounded-signal-sm px-3 font-medium text-muted transition-colors hover:text-foreground sm:inline-flex"
+            >
+              How it works
+            </a>
+            <Link
+              href="/sign-in"
+              className="inline-flex min-h-10 items-center rounded-signal-sm px-3 font-medium"
+            >
+              Sign in
+            </Link>
+            <ThemeSwitcher />
+          </nav>
+        </header>
+      </div>
 
       <main id="main-content" tabIndex={-1} className="outline-none">
         <section
@@ -175,7 +179,7 @@ export default async function HomePage() {
         <section
           id="try"
           aria-labelledby="try-heading"
-          className="scroll-mt-6 border-t border-border bg-surface"
+          className="scroll-mt-20 border-t border-border bg-surface"
         >
           <div className="mx-auto grid w-full max-w-6xl gap-10 px-5 py-20 sm:px-8 lg:py-28">
             <div data-reveal className="grid max-w-2xl gap-3">
@@ -199,7 +203,7 @@ export default async function HomePage() {
         <section
           id="how"
           aria-labelledby="how-heading"
-          className="mx-auto grid w-full max-w-6xl scroll-mt-6 gap-12 px-5 py-20 sm:px-8 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:py-28"
+          className="mx-auto grid w-full max-w-6xl scroll-mt-20 gap-12 px-5 py-20 sm:px-8 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:py-28"
         >
           <div className="grid content-start gap-3 lg:sticky lg:top-24 lg:self-start">
             <h2
