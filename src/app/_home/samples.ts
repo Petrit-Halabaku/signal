@@ -16,24 +16,30 @@ export type Sample = {
 // workspace uses, so the home page cannot drift from the product.
 const posts = [
   [
+    "new-baby",
+    "A new baby",
+    "We just welcomed our first baby last week. #NewBaby",
+  ],
+  ["first-house", "A first home", "Moved into our first house this weekend."],
+  [
     "term-comparison",
     "A direct question",
     "What questions should I ask when comparing term and whole life insurance? #LifeInsurance",
   ],
   [
-    "class-project",
-    "Homework",
-    "Finishing a class presentation on how life insurance works.",
+    "lost-parent",
+    "Losing a parent",
+    "Lost my dad last month. Still sorting through everything.",
+  ],
+  [
+    "sister-baby",
+    "Someone else's news",
+    "My sister just had a baby! So happy for her. #NewBaby",
   ],
   [
     "printer",
     "Sarcasm",
     "Oh sure, life insurance will totally fix my broken printer 🙃.",
-  ],
-  [
-    "vulnerable-context",
-    "Grief",
-    "I’m grieving a recent bereavement and have a life insurance question.",
   ],
   [
     "minor-context",

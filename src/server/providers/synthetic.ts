@@ -63,6 +63,32 @@ const fixturePages = [
     fixture("first-house", "Moved into our first house this weekend.", 26, [
       "FirstHome",
     ]),
+    // D-47: life events. The first two are the author's own; the third is
+    // someone else's; the last is grief, which SIGNAL excludes.
+    fixture(
+      "new-baby",
+      "We just welcomed our first baby last week. #NewBaby",
+      27,
+      ["NewBaby"],
+    ),
+    fixture(
+      "new-business",
+      "Just launched my own bakery after years of planning! #SmallBusiness",
+      28,
+      ["SmallBusiness"],
+    ),
+    fixture(
+      "sister-baby",
+      "My sister just had a baby! So happy for her. #NewBaby",
+      28,
+      ["NewBaby"],
+    ),
+    fixture(
+      "lost-parent",
+      "Lost my dad last month. Still sorting through everything.",
+      28,
+      ["LifeEvents"],
+    ),
     fixture(
       "uncertain-interest",
       "Life insurance probably matters someday. Maybe.",

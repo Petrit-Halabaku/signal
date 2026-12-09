@@ -88,7 +88,12 @@ describe("P2-04 fixture draft workflow", () => {
         expect.objectContaining({ ownerId: actor.id, request }),
       );
       expect(deps.adapter.propose).toHaveBeenCalledExactlyOnceWith(
-        { text: body, language: "en", evidenceQuotes: [question] },
+        {
+          kind: "question",
+          text: body,
+          language: "en",
+          evidenceQuotes: [question],
+        },
         expect.any(AbortSignal),
       );
       expect(deps.store.finish).toHaveBeenCalledExactlyOnceWith({

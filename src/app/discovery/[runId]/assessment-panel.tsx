@@ -12,7 +12,7 @@ import { AssessmentForm } from "./assessment-form";
 import { DraftForm } from "./draft-form";
 
 export const eligibilityLabels: Record<Conversation["eligibility"], string> = {
-  unassessed: "Unassessed",
+  unassessed: "Not assessed yet",
   eligible: "Eligible",
   view_only: "View-only",
   excluded: "Excluded",
@@ -83,7 +83,9 @@ export function AssessmentPanel({
           <p className="text-xs text-muted">
             {assessment.engine === "rules"
               ? "Policy rules"
-              : "Synthetic fixture assessment"}{" "}
+              : assessment.engine === "rules_model"
+                ? "Policy rules + local model check"
+                : "Synthetic fixture assessment"}{" "}
             · {assessment.policyVersion} · Source v{assessment.sourceVersion}
           </p>
           {assessment.eligibility === "eligible" &&
@@ -115,7 +117,7 @@ export function AssessmentPanel({
         <>
           <p className="text-sm text-muted">
             {item.text
-              ? "Unassessed"
+              ? "Not assessed yet"
               : "Source text is unavailable for assessment."}
           </p>
           {item.text && (
