@@ -21,6 +21,10 @@ import {
   discoveryStore,
   serviceClient,
 } from "../../server/persistence/discovery";
+import {
+  blueskyEnabled,
+  blueskyProvider,
+} from "../../server/providers/bluesky";
 import { syntheticProvider } from "../../server/providers/synthetic";
 import { formInput, versionField } from "../_actions/form-input";
 
@@ -52,7 +56,10 @@ export async function submitDiscovery(
   if (!input) return issue("INVALID_INPUT");
   const result = await startDiscovery(session.actor, input, {
     store: discoveryStore(session.client, writer),
-    providers: { synthetic: syntheticProvider },
+    providers: {
+      synthetic: syntheticProvider,
+      ...(blueskyEnabled() && { bluesky: blueskyProvider }),
+    },
   });
   if (!result.ok) return result.error;
 

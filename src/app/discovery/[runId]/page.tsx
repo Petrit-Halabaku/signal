@@ -2,7 +2,11 @@ import { randomUUID } from "node:crypto";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { issueMessages, type Conversation } from "../../../domain/discovery";
+import {
+  issueMessages,
+  sources,
+  type Conversation,
+} from "../../../domain/discovery";
 import type { Assessment } from "../../../domain/assessment";
 import { uuid } from "../../../domain/discovery-input";
 import {
@@ -86,7 +90,25 @@ function SourceDetail({
       <MetaList
         items={[
           { term: "Source", value: item.source.label },
-          { term: "Fixture ID", value: item.source.fixtureId, mono: true },
+          item.source.url
+            ? {
+                term: "Original post",
+                value: (
+                  <a
+                    href={item.source.url}
+                    target="_blank"
+                    rel="noopener noreferrer nofollow"
+                    className="signal-link wrap-anywhere"
+                  >
+                    Open on {item.source.label}
+                  </a>
+                ),
+              }
+            : {
+                term: "Fixture ID",
+                value: item.source.externalId,
+                mono: true,
+              },
           {
             term: "Published",
             value: item.postedAt ? <Time value={item.postedAt} /> : "Unknown",
@@ -109,13 +131,21 @@ function SourceDetail({
       <blockquote className="signal-quote text-[1.0625rem] leading-relaxed">
         {item.text ?? "Source text is unavailable."}
       </blockquote>
-      <AssessmentPanel
-        item={item}
-        assessment={assessment}
-        runId={runId}
-        linkedDraft={linkedDraft}
-        generation={generation}
-      />
+      {item.source.synthetic ? (
+        <AssessmentPanel
+          item={item}
+          assessment={assessment}
+          runId={runId}
+          linkedDraft={linkedDraft}
+          generation={generation}
+        />
+      ) : (
+        <p className="border-t border-border pt-5 text-sm text-muted">
+          Live posts are read-only in SIGNAL. They are not assessed, drafted or
+          sent to a model, and they expire 24 hours after the search. To read
+          the full thread, open the original post.
+        </p>
+      )}
     </Card>
   );
 }
@@ -235,7 +265,7 @@ export default async function DiscoveryRunPage({
         titleClassName="wrap-anywhere"
         description={
           <p className="font-mono text-xs">
-            Synthetic Data · <Time value={run.startedAt} />
+            {sources[run.provider].label} · <Time value={run.startedAt} />
           </p>
         }
       />
@@ -296,7 +326,7 @@ export default async function DiscoveryRunPage({
       {terminalRetry && (
         <SearchForm
           operationKey={randomUUID()}
-          retry={{ runId, query: run.query }}
+          retry={{ runId, query: run.query, provider: run.provider }}
         />
       )}
 
@@ -415,7 +445,7 @@ export default async function DiscoveryRunPage({
                     className="signal-link w-fit text-sm"
                   >
                     Open conversation
-                    <span className="sr-only"> {item.source.fixtureId}</span>
+                    <span className="sr-only"> {item.source.externalId}</span>
                   </Link>
                 </li>
               ))}

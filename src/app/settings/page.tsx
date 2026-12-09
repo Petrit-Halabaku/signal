@@ -4,6 +4,7 @@ import { getSettings } from "../../features/operations";
 import { generationMode } from "../../server/ai/draft-engine";
 import { localModelId } from "../../server/ai/local-model";
 import { requireOperator } from "../../server/auth/session";
+import { blueskyEnabled } from "../../server/providers/bluesky";
 import { probeReadiness } from "../../server/persistence/readiness";
 import { Unavailable } from "../_components/feedback";
 import { Card } from "../_components/ui/card";
@@ -33,6 +34,7 @@ const generationStates = {
 
 const sourceStates = {
   configured: "Configured · Synthetic",
+  live: "Enabled · Public posts, read-only",
   disabled: "Disabled · Approval required",
   unavailable: "Unavailable · Local storage",
 };
@@ -42,6 +44,7 @@ const stateTones: Record<
   Tone
 > = {
   configured: "positive",
+  live: "positive",
   model: "positive",
   model_unavailable: "caution",
   disabled: "neutral",
@@ -84,7 +87,11 @@ export default async function SettingsPage() {
 }
 
 async function SettingsContent() {
-  const settings = await getSettings(probeReadiness, await generationMode());
+  const settings = await getSettings(
+    probeReadiness,
+    await generationMode(),
+    blueskyEnabled(),
+  );
   const local =
     settings.draftGeneration === "model" ||
     settings.draftGeneration === "model_unavailable";
@@ -110,6 +117,11 @@ async function SettingsContent() {
             </div>
           ))}
         </dl>
+        <p className="text-sm text-muted">
+          Live sources are read-only. Their posts are shown with a link to the
+          original and expire after 24 hours. They are never assessed, drafted
+          or sent to a model.
+        </p>
       </Card>
       <Card as="section" aria-labelledby="ai-heading" className="grid gap-4">
         <SectionTitle id="ai-heading">Draft generation</SectionTitle>

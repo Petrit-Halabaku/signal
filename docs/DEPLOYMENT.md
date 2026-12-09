@@ -64,5 +64,6 @@ The owner asked on December 8, 2026 to connect SIGNAL to a hosted Supabase proje
 3. Under **Authentication**, allow new users to sign up. Set the minimum password length to 12, and either turn off **Confirm email** or confirm each account from its email. Set the Site URL to `http://127.0.0.1:3000`.
 4. Create `.local/hosted.env` from `scripts/hosted.env.example`, with `SIGNAL_SUPABASE_TARGET=hosted`, the project URL, the publishable key and the secret key.
 5. Run `NEXT_TELEMETRY_DISABLED=1 npm run build`, then `npm run start:hosted`, and open `http://127.0.0.1:3000/sign-up`.
+6. Optional: add `SIGNAL_BLUESKY_DISCOVERY=enabled` to `.local/hosted.env` to offer Bluesky as a read-only source, then restart. Remove the line to turn it off. [Decision D-38](../DECISIONS.md#bluesky-live-source-decision)
 
 `npm run start` and every test command keep using the loopback stack from `.env.local`. `npm run db:retention` and `signal_maintenance.purge_expired` refuse remote connections by design. To roll back, stop `start:hosted` and delete `.local/hosted.env`. The hosted schema can be removed from the dashboard, or by deleting the project.
