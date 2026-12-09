@@ -45,6 +45,30 @@ const post = z.object({
   labels: z.array(z.object({ val: z.string() })).optional(),
 });
 
+// Where a post sits in the "latest" order: Bluesky sorts by the earlier of
+// its creation and indexing times.
+const sortTime = z.object({
+  indexedAt: z.string().optional(),
+  record: z.object({ createdAt: z.string().optional() }),
+});
+
+function oldestSortTime(posts: unknown[]) {
+  let oldest = Number.POSITIVE_INFINITY;
+  for (const value of posts) {
+    const parsed = sortTime.safeParse(value);
+    if (!parsed.success) continue;
+    const times = [parsed.data.indexedAt, parsed.data.record.createdAt]
+      .map((time) => (time ? Date.parse(time) : Number.NaN))
+      .filter((time) => Number.isFinite(time));
+    if (times.length > 0) oldest = Math.min(oldest, ...times);
+  }
+  return Number.isFinite(oldest) ? new Date(oldest).toISOString() : null;
+}
+
+// SIGNAL's own page token: the next page is every match older than this
+// instant. The token never comes from the network or the browser.
+const untilCursor = /^until:(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z)$/;
+
 const response = z.object({
   posts: z.array(z.unknown()),
 });
@@ -93,25 +117,33 @@ function toRecord(value: unknown): SourceRecord | null {
 
 export const blueskyProvider: SearchProvider = {
   key: "bluesky",
-  // The public AppView answers the first page without an account but refuses
-  // a cursor with 403, so a search is one request of at most 20 posts.
+  // Up to 100 posts per request and 3 requests per search, stored up to 100.
+  // The public AppView refuses its own cursor without an account (403) but
+  // accepts an `until` time filter, so SIGNAL pages back in time with it.
+  limits: { maxResults: 100, maxPages: 3 },
   async searchPage({ query, cursor, limit, deadlineAt }, signal) {
     signal.throwIfAborted();
     if (Date.now() >= deadlineAt) throw new ProviderFailure("PROVIDER_TIMEOUT");
+    const until = cursor === undefined ? null : untilCursor.exec(cursor)?.[1];
     if (
-      cursor !== undefined ||
+      until === undefined ||
+      (until !== null && Number.isNaN(Date.parse(until))) ||
       !Number.isInteger(limit) ||
       limit < 1 ||
-      limit > 20
+      limit > 100
     )
       throw new ProviderFailure("PROVIDER_FAILED");
 
+    // The AppView rejects a hashtag-only query together with a time filter
+    // (HTTP 400), so such a query is sent as plain words; the tag filter
+    // below still requires the hashtag itself.
     const params = new URLSearchParams({
-      q: query.text,
+      q: query.terms.length > 0 ? query.text : query.tags.join(" "),
       sort: "latest",
       limit: String(limit),
     });
     for (const tag of query.tags) params.append("tag", tag);
+    if (until) params.set("until", until);
 
     let reply: Response;
     try {
@@ -141,7 +173,11 @@ export const blueskyProvider: SearchProvider = {
       .map(toRecord)
       .filter((record): record is SourceRecord => record !== null)
       .slice(0, limit);
-    return { records };
+    const oldest = oldestSortTime(body.data.posts);
+    return {
+      records,
+      nextCursor: oldest && oldest !== until ? `until:${oldest}` : undefined,
+    };
   },
 };
 

@@ -48,7 +48,17 @@ export type AssessmentStore = {
 export async function assessConversation(
   actor: { id: string } | null,
   input: unknown,
-  { store, adapter }: { store: AssessmentStore; adapter: AssessmentAdapter },
+  {
+    store,
+    adapter,
+    liveAdapter,
+  }: {
+    store: AssessmentStore;
+    adapter: AssessmentAdapter;
+    // Rule-based assessment for live posts, passed only while a live source
+    // is switched on (D-39). Without it a live post is refused.
+    liveAdapter?: AssessmentAdapter;
+  },
 ): Promise<Result<Assessment>> {
   const requestId = randomUUID();
   const fail = (code: ErrorCode): Result<Assessment> => {
@@ -67,9 +77,8 @@ export async function assessConversation(
   try {
     const subject = await store.getSubject(actor.id, request);
     if (!subject) return fail("NOT_FOUND");
-    // Live posts are read-only (D-38): only synthetic sources are assessed.
-    if (subject.source.provider !== "synthetic")
-      return fail("PROVIDER_DISABLED");
+    const synthetic = subject.source.provider === "synthetic";
+    if (!synthetic && !liveAdapter) return fail("PROVIDER_DISABLED");
     if (
       subject.source.sourceVersion !== request.sourceVersion ||
       subject.source.text === null
@@ -77,7 +86,10 @@ export async function assessConversation(
       return fail("STALE_SOURCE");
 
     const decision =
-      subject.current ?? (await evaluateConversation(subject.source, adapter));
+      subject.current ??
+      (synthetic
+        ? await evaluateConversation(subject.source, adapter)
+        : await evaluateConversation(subject.source, liveAdapter!, "rules"));
     if (!decision) return fail("INVALID_OUTPUT");
     const inputHash = createHash("sha256")
       .update(

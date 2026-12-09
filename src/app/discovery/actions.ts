@@ -14,6 +14,7 @@ import { assessConversation } from "../../features/assessment/assess-conversatio
 import { generateDraft } from "../../features/review/generate-draft";
 import { configuredDraftAdapter } from "../../server/ai/draft-engine";
 import { assessFixture } from "../../server/ai/fixture-assessment";
+import { assessRules } from "../../server/ai/rules-assessment";
 import { getOperator } from "../../server/auth/session";
 import { assessmentStore } from "../../server/persistence/assessment";
 import { draftStore } from "../../server/persistence/draft";
@@ -84,6 +85,7 @@ export async function submitAssessment(
   const result = await assessConversation(session.actor, input, {
     store: assessmentStore(session.client, writer),
     adapter: assessFixture,
+    liveAdapter: blueskyEnabled() ? assessRules : undefined,
   });
   if (!result.ok) return result.error;
 

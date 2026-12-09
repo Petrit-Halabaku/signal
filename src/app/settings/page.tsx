@@ -34,7 +34,7 @@ const generationStates = {
 
 const sourceStates = {
   configured: "Configured · Synthetic",
-  live: "Enabled · Public posts, read-only",
+  live: "Enabled · Public posts via official API",
   disabled: "Disabled · Approval required",
   unavailable: "Unavailable · Local storage",
 };
@@ -118,9 +118,10 @@ async function SettingsContent() {
           ))}
         </dl>
         <p className="text-sm text-muted">
-          Live sources are read-only. Their posts are shown with a link to the
-          original and expire after 24 hours. They are never assessed, drafted
-          or sent to a model.
+          Live posts are read through the official public API, assessed by
+          policy rules only, drafted only by the local model on this computer,
+          and deleted 24 hours after the search. SIGNAL never posts to a
+          platform.
         </p>
       </Card>
       <Card as="section" aria-labelledby="ai-heading" className="grid gap-4">
@@ -131,8 +132,11 @@ async function SettingsContent() {
         </p>
         {local && (
           <p className="text-sm text-muted">
-            Model {localModelId} runs on this computer at 127.0.0.1 with
-            synthetic data only. Every revision needs human review.
+            Model {localModelId} runs on this computer at 127.0.0.1 with{" "}
+            {settings.providers.some(({ state }) => state === "live")
+              ? "synthetic data and live posts"
+              : "synthetic data only"}
+            . Every revision needs human review.
           </p>
         )}
         <p className="text-sm text-muted">External model access is disabled.</p>

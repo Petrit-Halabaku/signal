@@ -14,7 +14,7 @@ export function provenanceLabel({
   origin,
   engine,
 }: Pick<Draft, "origin" | "engine">) {
-  if (origin === "operator_edit") return "Operator edit · Synthetic Data";
+  if (origin === "operator_edit") return "Operator edit";
   const regenerated = origin === "regenerated";
   if (engine === "fixture")
     return regenerated ? "Regenerated fixture draft" : "Fixture draft";

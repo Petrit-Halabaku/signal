@@ -31,12 +31,19 @@ export function DraftForm({
   sourceVersion,
   operationKey,
   mode,
-}: DraftRequest & { mode: GenerationMode }) {
+  synthetic = true,
+}: DraftRequest & { mode: GenerationMode; synthetic?: boolean }) {
   const [state, action, pending] = useActionState(submitDraft, {
     issue: null,
     operationKey,
   });
-  const reason = unavailable[mode];
+  // Fixture replies exist only for the synthetic questions, so a live post
+  // needs the approved local model (D-39).
+  const reason =
+    unavailable[mode] ??
+    (!synthetic && mode === "fixture"
+      ? "Live posts are drafted by the approved local model. Start it in model mode, then reload this page."
+      : undefined);
 
   return (
     <form action={action} className="grid gap-3">
@@ -60,7 +67,8 @@ export function DraftForm({
       )}
       {mode === "model" && (
         <Notice tone="neutral">
-          The approved local model drafts from synthetic data on this computer.
+          The approved local model drafts from{" "}
+          {synthetic ? "synthetic data" : "this public post"} on this computer.
           Review every revision before approving it.
         </Notice>
       )}
