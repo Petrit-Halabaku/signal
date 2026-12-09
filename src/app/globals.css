@@ -30,8 +30,10 @@
   --color-neutral-tint: var(--signal-neutral-tint);
   --font-sans: var(--signal-font-sans);
   --font-mono: var(--signal-font-mono);
+  --radius-signal-lg: var(--signal-radius-lg);
   --radius-signal: var(--signal-radius);
   --radius-signal-sm: var(--signal-radius-sm);
+  --radius-signal-xs: var(--signal-radius-xs);
   --shadow-raised: var(--signal-shadow-raised);
   --ease-signal: var(--signal-ease-out);
 }
@@ -42,16 +44,68 @@
  * component (for example <select> inside a server form) use them directly.
  */
 @layer components {
+  /* Form fields: a quiet surface with a 3:1 boundary at rest. Focus is drawn
+     in ink, not the brand red, so a field being typed in never reads as an
+     error; only aria-invalid turns the border and ring critical. */
   .signal-input {
-    @apply min-h-11 w-full rounded-signal-sm border border-control-border bg-surface px-3 py-2 text-foreground transition-[border-color,box-shadow] duration-(--signal-duration-fast) ease-signal placeholder:text-muted hover:border-foreground aria-invalid:border-critical disabled:cursor-not-allowed disabled:opacity-60;
+    @apply min-h-12 w-full rounded-signal-sm border border-control-border bg-surface px-3.5 py-2.5 text-[0.9375rem] leading-snug font-normal text-foreground shadow-[inset_0_1px_1px_rgb(11_11_11/0.04)] transition-[border-color,box-shadow,background-color] duration-(--signal-duration-fast) ease-signal placeholder:text-muted hover:border-foreground focus-visible:border-foreground focus-visible:shadow-[0_0_0_4px_color-mix(in_oklab,var(--signal-foreground)_12%,transparent)] focus-visible:outline-none aria-invalid:border-critical aria-invalid:focus-visible:shadow-[0_0_0_4px_color-mix(in_oklab,var(--signal-critical)_22%,transparent)] disabled:cursor-not-allowed disabled:bg-surface-sunken disabled:opacity-70;
+  }
+
+  /* Native select with a CSS chevron drawn in the current text colour. */
+  select.signal-input {
+    @apply cursor-pointer appearance-none pr-10;
+    background-image:
+      linear-gradient(45deg, transparent 50%, currentColor 50%),
+      linear-gradient(135deg, currentColor 50%, transparent 50%);
+    background-position:
+      calc(100% - 1.125rem) 52%,
+      calc(100% - 0.8125rem) 52%;
+    background-size: 0.3125rem 0.3125rem;
+    background-repeat: no-repeat;
+  }
+
+  /* A label wrapping its control: name on top, control, then any hint. */
+  .signal-field {
+    @apply grid content-start gap-2 text-[0.8125rem] font-medium tracking-[-0.005em] text-foreground;
+  }
+
+  /* A control inside a field's right edge (Show/Hide). Its radius is the
+     field's radius minus the inset it sits at, so the corners stay concentric. */
+  .signal-input-adornment {
+    @apply absolute top-1/2 right-1.5 inline-flex h-9 -translate-y-1/2 cursor-pointer items-center rounded-signal-xs px-3 text-[0.8125rem] font-medium text-muted transition-colors duration-(--signal-duration-fast) ease-signal hover:bg-surface-sunken hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-focus;
+  }
+
+  /* Label text with an optional hint on the same line, above the control,
+     so a rule such as a minimum length is read before typing. */
+  .signal-field-head {
+    @apply flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5;
+  }
+
+  .signal-hint {
+    @apply text-[0.8125rem] font-normal text-muted;
+  }
+
+  /* A container whose direct children sit one inset in from its edge and
+     take the concentric inner radius. */
+  .signal-concentric {
+    border-radius: var(--signal-radius);
+    padding: var(--signal-inset);
+  }
+
+  .signal-concentric > *,
+  .signal-concentric > * > :is(a, button) {
+    border-radius: max(
+      var(--signal-radius-xs),
+      calc(var(--signal-radius) - var(--signal-inset))
+    );
   }
 
   .signal-button {
-    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-signal-sm bg-action px-4 py-2 font-semibold text-on-action transition-[background-color,transform] duration-(--signal-duration-fast) ease-signal hover:bg-action-hover active:translate-y-px disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:bg-action disabled:active:translate-y-0;
+    @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-signal-sm bg-action px-4 py-2 font-semibold text-on-action transition-[background-color,transform] duration-(--signal-duration-fast) ease-signal hover:bg-action-hover active:translate-y-px disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:bg-action disabled:active:translate-y-0;
   }
 
   .signal-button-secondary {
-    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-signal-sm border border-control-border bg-surface px-4 py-2 font-medium text-foreground transition-[border-color,background-color] duration-(--signal-duration-fast) ease-signal hover:border-foreground hover:bg-surface-sunken disabled:cursor-not-allowed disabled:opacity-60;
+    @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-signal-sm border border-control-border bg-surface px-4 py-2 font-medium text-foreground transition-[border-color,background-color] duration-(--signal-duration-fast) ease-signal hover:border-foreground hover:bg-surface-sunken disabled:cursor-not-allowed disabled:opacity-60;
   }
 
   .signal-link {
@@ -152,6 +206,29 @@ html[data-pending-nav="/review"] [data-nav-skeleton="/review"],
 html[data-pending-nav="/history"] [data-nav-skeleton="/history"],
 html[data-pending-nav="/settings"] [data-nav-skeleton="/settings"] {
   display: grid;
+}
+
+/* Auth page entrance (AuthMotion). Elements start hidden only when motion is
+   allowed; if GSAP never runs, the fallback reveals them after 2.5 seconds. */
+@keyframes signal-reveal-fallback {
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.signal-motion [data-auth-reveal] {
+  opacity: 0;
+  animation: signal-reveal-fallback 1ms linear 2.5s forwards;
+}
+
+.signal-motion [data-auth-line] {
+  transform: translateY(110%);
+}
+
+.signal-motion [data-auth-field] {
+  transform: translateY(16px);
+  animation: signal-reveal-fallback 1ms linear 2.5s forwards;
 }
 
 /* Lenis smooth scrolling (home page only). Lenis drives native scroll, so

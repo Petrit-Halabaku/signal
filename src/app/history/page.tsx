@@ -78,12 +78,12 @@ function RunHistory({
         action="/history"
         className="flex w-fit max-w-full flex-wrap items-end gap-3"
       >
-        <label className="grid gap-1 text-xs font-medium text-muted">
+        <label className="signal-field">
           Search status
           <select
             name="status"
             defaultValue={options.status ?? ""}
-            className="signal-input text-sm text-foreground"
+            className="signal-input"
           >
             <option value="">All statuses</option>
             {runStatuses.map((status) => (

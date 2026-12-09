@@ -115,3 +115,7 @@ The existing limits apply in both modes: one attempt at a time, six per run and 
 Discovery searches an included fictional dataset. Drafts come from a deterministic fixture adapter by default. The owner accepted one local model as a bounded technical verification over the same synthetic data only (D-33). It needs locally downloaded weights and stays off unless configured. [Path B](#path-b--optional-local-model-mode) · [Local model pilot](docs/AI-PROCESSING.md#local-model-pilot) The approval action records a review decision, and the app offers no delivery action. Live public-source acquisition and hosted reviewer access need separate approval and evidence. The approved prototype and clarifications remain outstanding. The automated content checks have known residual limits, so human review stays mandatory. [Original requirement coverage](docs/REQUIREMENTS.md#verified-assignment-requirements) · [Privacy](docs/PRIVACY.md)
 
 See [Delivery](docs/DELIVERY.md) for the timed demo and submission decisions, and [Handoff](HANDOFF.md) for the current checkpoint. Use [AGENTS.md](AGENTS.md) and [TASKS.md](TASKS.md) when continuing work.
+
+## Licence
+
+SIGNAL is source-available under the [PolyForm Noncommercial License 1.0.0](LICENSE.md). You may read, run, and change it for noncommercial purposes, including personal study, research, and evaluation. Commercial use is not permitted without separate written permission from the copyright holder. Third-party dependencies keep their own licences.
