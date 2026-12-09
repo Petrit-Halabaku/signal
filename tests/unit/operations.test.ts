@@ -39,6 +39,14 @@ it("reports only fixture capabilities and handles unavailable storage", async ()
   });
 });
 
+it("reports Bluesky as live only when its switch is on and storage is ready", async () => {
+  const live = await getSettings(async () => true, "fixture", true);
+  expect(live.providers[1]).toEqual({ key: "bluesky", state: "live" });
+  const down = await getSettings(async () => false, "fixture", true);
+  expect(down.providers[1]).toEqual({ key: "bluesky", state: "unavailable" });
+  expect(live.providers[2]).toEqual({ key: "x", state: "disabled" });
+});
+
 it("reports draft generation as disabled when the configuration gate refuses it", async () => {
   await expect(
     getSettings(async () => true, "disabled"),

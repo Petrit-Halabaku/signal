@@ -67,6 +67,9 @@ export async function assessConversation(
   try {
     const subject = await store.getSubject(actor.id, request);
     if (!subject) return fail("NOT_FOUND");
+    // Live posts are read-only (D-38): only synthetic sources are assessed.
+    if (subject.source.provider !== "synthetic")
+      return fail("PROVIDER_DISABLED");
     if (
       subject.source.sourceVersion !== request.sourceVersion ||
       subject.source.text === null

@@ -29,7 +29,7 @@ export class ProviderFailure extends Error {
 
 const sourceInput = z.strictObject({
   externalId: z.string().max(1024),
-  sourceUrl: z.null(),
+  sourceUrl: z.string().max(512).nullable(),
   text: z.string().max(12_000),
   postedAt: z.iso.datetime({ offset: true }).nullable(),
   language: z.string().max(35).nullable(),
@@ -40,7 +40,30 @@ export function isSyntheticFixtureId(value: string) {
   return /^fixture-[a-z0-9_-]{1,504}$/.test(value);
 }
 
-export function normalizeSyntheticRecord(record: unknown): SourceRecord | null {
+// A Bluesky post's AT URI and its public bsky.app link name the same author
+// DID and record key, so the stored link always points at the stored post.
+const blueskyUri =
+  /^at:\/\/(did:(?:plc|web):[a-z0-9._:%-]{1,200})\/app\.bsky\.feed\.post\/([a-z2-7]{13})$/;
+
+export function blueskyPostUrl(uri: string) {
+  const match = blueskyUri.exec(uri);
+  return match ? `https://bsky.app/profile/${match[1]}/post/${match[2]}` : null;
+}
+
+function hasValidIdentity(
+  provider: ProviderKey,
+  externalId: string,
+  sourceUrl: string | null,
+) {
+  if (provider === "synthetic")
+    return isSyntheticFixtureId(externalId) && sourceUrl === null;
+  return sourceUrl !== null && blueskyPostUrl(externalId) === sourceUrl;
+}
+
+export function normalizeSourceRecord(
+  provider: ProviderKey,
+  record: unknown,
+): SourceRecord | null {
   const parsed = sourceInput.safeParse(record);
   if (!parsed.success) return null;
 
@@ -55,7 +78,7 @@ export function normalizeSyntheticRecord(record: unknown): SourceRecord | null {
   const tags = raw.tags.map(normalizeTag);
 
   if (
-    !isSyntheticFixtureId(externalId) ||
+    !hasValidIdentity(provider, externalId, raw.sourceUrl) ||
     !text ||
     [...text].length > 4000 ||
     controls.test(text.replaceAll("\n", "")) ||
@@ -68,7 +91,7 @@ export function normalizeSyntheticRecord(record: unknown): SourceRecord | null {
 
   return {
     externalId,
-    sourceUrl: null,
+    sourceUrl: raw.sourceUrl,
     text,
     postedAt: raw.postedAt ? new Date(raw.postedAt).toISOString() : null,
     language,
