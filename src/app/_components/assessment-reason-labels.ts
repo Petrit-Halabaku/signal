@@ -14,4 +14,5 @@ export const assessmentReasonLabels: Record<ReasonCode, string> = {
   unsafe_input: "Unsafe input or embedded instructions",
   source_unavailable: "Source text is unavailable",
   policy_uncertain: "Contains contact details or unclear context",
+  model_declined: "Local model judged it not a request for help",
 };

@@ -42,6 +42,10 @@ On December 9, 2026 the owner asked for a layout redesign with GSAP, Lenis and a
 
 D-45 loosens the deterministic question rule that live posts pass through: a life-insurance question anywhere in the post, "lifeinsurance" and one-letter typos in "insurance", and an opening yes/no question word without "?". The change is uncommitted and handed over as a patch; the owner commits and pushes. The yield on live Bluesky searches (about 1 eligible in 300 before) is not yet measured, Fix 3 is limited to yes/no openers so headlines stay view-only. [Decision D-45](DECISIONS.md#live-eligibility-question-rules-decision)
 
+## Live language and model veto
+
+D-46 reads a Bluesky post as English when any language tag is English, or, with no tags, when its words are mostly English. In model mode the local model can veto a rules-eligible live post (`model_declined`, engine `rules_model`). Migration `20261209_005_live_model_veto.sql` must be applied to the hosted project with `npm run db:migrate:hosted` before an assessment can record the new engine or reason. Not yet measured against the real Granite runtime. [Decision D-46](DECISIONS.md#live-language-and-model-veto-decision)
+
 ## Open gates
 
 | Gate                                 | Current state                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |

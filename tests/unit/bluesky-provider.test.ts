@@ -457,3 +457,125 @@ describe("hashtag-only searches", () => {
     expect(sent.getAll("tag")).toEqual(["lifeinsurance"]);
   });
 });
+
+describe("Bluesky post language (D-46)", () => {
+  it.each([
+    [["pt", "en"], "Seguro de vida? Is life insurance worth it?", "en"],
+    [["EN-gb"], "anything", "en-gb"],
+    [["es"], "Is life insurance worth it for me?", "es"],
+    [
+      undefined,
+      "A Charlotte County insurance agent is accused of submitting two life insurance policies with forged signatures.",
+      "en",
+    ],
+    [[], "Is life insurance worth it for my family?", "en"],
+    [undefined, "El seguro de vida es caro este año", null],
+    [undefined, "life insurance?", null],
+    [["not a tag"], "Is life insurance worth it for my family?", null],
+  ])("reads %j with %j as %j", async (langs, text, expected) => {
+    const { postLanguage } = await import("../../src/server/providers/bluesky");
+    expect(postLanguage(langs, text)).toBe(expected);
+  });
+});
+
+describe("local model veto on live posts (D-46)", () => {
+  const live = (text: string, provider = "bluesky") => ({
+    provider,
+    fixtureId: provider === "bluesky" ? uri("3lfictional2a") : "fixture-veto",
+    url:
+      provider === "bluesky"
+        ? `https://bsky.app/profile/${did}/post/3lfictional2a`
+        : null,
+    text,
+    language: "en",
+    sourceVersion: 1,
+  });
+
+  async function assess(
+    source: ReturnType<typeof live>,
+    verdict: "request" | "not_request" | "unavailable",
+  ) {
+    const { assessConversation } =
+      await import("../../src/features/assessment/assess-conversation");
+    const { assessRules } =
+      await import("../../src/server/ai/rules-assessment");
+    const { assessFixture } =
+      await import("../../src/server/ai/fixture-assessment");
+    const liveReview = vi.fn(async () => verdict);
+    const result = await assessConversation(
+      { id: "8f0d9a52-0a4f-4f37-9df6-3c3c1f3f0b11" },
+      {
+        runId: "1d5c4e0a-2a6b-4f57-8f43-5a1d1e2c3b4a",
+        conversationId: "2e6d5f1b-3b7c-4a68-9a54-6b2e2f3d4c5b",
+        sourceVersion: 1,
+        operationKey: "3f7e6a2c-4c8d-4b79-8b65-7c3f3a4e5d6c",
+      },
+      {
+        adapter: assessFixture,
+        liveAdapter: assessRules,
+        liveReview,
+        store: {
+          getSubject: async () => ({ source, current: null }),
+          record: vi.fn(async ({ decision }) => ({
+            assessment: {
+              ...decision,
+              id: "4a8f7b3d-5d9e-4c8a-9c76-8d4a4b5f6e7d",
+            },
+          })),
+        },
+      },
+    );
+    return { result, liveReview };
+  }
+
+  const question = "Is life insurance a scam lol";
+
+  it("lets the model veto a rules-eligible post", async () => {
+    const { result, liveReview } = await assess(live(question), "not_request");
+    expect(liveReview).toHaveBeenCalledWith({ text: question, question });
+    expect(result).toMatchObject({
+      ok: true,
+      data: {
+        engine: "rules_model",
+        eligibility: "view_only",
+        reasonCodes: ["model_declined"],
+        evidence: [],
+      },
+    });
+  });
+
+  it("keeps a confirmed post eligible and records the model check", async () => {
+    const { result } = await assess(live(question), "request");
+    expect(result).toMatchObject({
+      ok: true,
+      data: { engine: "rules_model", eligibility: "eligible" },
+    });
+  });
+
+  it("keeps the rules decision when the model is unavailable", async () => {
+    const { result } = await assess(live(question), "unavailable");
+    expect(result).toMatchObject({
+      ok: true,
+      data: { engine: "rules", eligibility: "eligible" },
+    });
+  });
+
+  it("never asks about posts the rules did not pass or synthetic posts", async () => {
+    const opinion = await assess(
+      live("Life insurance should be cheaper"),
+      "request",
+    );
+    expect(opinion.liveReview).not.toHaveBeenCalled();
+    expect(opinion.result).toMatchObject({
+      data: { eligibility: "view_only", engine: "rules" },
+    });
+    const synthetic = await assess(
+      live("What does the ‘term’ in term life insurance mean?", "synthetic"),
+      "not_request",
+    );
+    expect(synthetic.liveReview).not.toHaveBeenCalled();
+    expect(synthetic.result).toMatchObject({
+      data: { eligibility: "eligible", engine: "fixture" },
+    });
+  });
+});

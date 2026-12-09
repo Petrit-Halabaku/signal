@@ -1,6 +1,7 @@
 import { logConflict } from "../log-conflict";
 import { createHash, randomUUID } from "node:crypto";
 import {
+  applyModelVerdict,
   assessmentRequest,
   evaluateConversation,
   policyVersion,
@@ -52,12 +53,19 @@ export async function assessConversation(
     store,
     adapter,
     liveAdapter,
+    liveReview,
   }: {
     store: AssessmentStore;
     adapter: AssessmentAdapter;
     // Rule-based assessment for live posts, passed only while a live source
     // is switched on (D-39). Without it a live post is refused.
     liveAdapter?: AssessmentAdapter;
+    // The local model's veto on a live post the rules found eligible (D-46),
+    // passed only in model mode.
+    liveReview?: (input: {
+      text: string;
+      question: string;
+    }) => Promise<"request" | "not_request" | "unavailable">;
   },
 ): Promise<Result<Assessment>> {
   const requestId = randomUUID();
@@ -85,12 +93,27 @@ export async function assessConversation(
     )
       return fail("STALE_SOURCE");
 
-    const decision =
+    let decision =
       subject.current ??
       (synthetic
         ? await evaluateConversation(subject.source, adapter)
         : await evaluateConversation(subject.source, liveAdapter!, "rules"));
     if (!decision) return fail("INVALID_OUTPUT");
+    if (
+      !subject.current &&
+      !synthetic &&
+      liveReview &&
+      decision.eligibility === "eligible"
+    ) {
+      const { start, end } = decision.evidence[0];
+      decision = applyModelVerdict(
+        decision,
+        await liveReview({
+          text: subject.source.text,
+          question: subject.source.text.slice(start, end),
+        }),
+      );
+    }
     const inputHash = createHash("sha256")
       .update(
         JSON.stringify([
