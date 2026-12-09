@@ -28,6 +28,7 @@ import { EmptyState } from "../../_components/ui/empty-state";
 import { ArrowLeftIcon, CloseIcon } from "../../_components/ui/icons";
 import { MetaList } from "../../_components/ui/meta-list";
 import { Pagination } from "../../_components/ui/pagination";
+import { PendingHint } from "../../_components/ui/pending-hint";
 import { PageHeader, SectionTitle } from "../../_components/ui/page-header";
 import type { Tone } from "../../_components/ui/tone";
 import { Workspace } from "../../_components/workspace";
@@ -73,7 +74,7 @@ function SourceDetail({
       as="section"
       id="source-detail"
       aria-labelledby="source-heading"
-      className="grid gap-5 xl:sticky xl:top-8"
+      className="grid gap-5"
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="grid gap-1">
@@ -264,15 +265,14 @@ export default async function DiscoveryRunPage({
         title={run.query}
         titleClassName="wrap-anywhere"
         description={
-          <p className="font-mono text-xs">
+          <p className="text-sm tabular-nums">
             {sources[run.provider].label} · <Time value={run.startedAt} />
           </p>
         }
       />
-      <Card
-        as="section"
+      <section
         aria-label="Search status"
-        className="grid gap-3 sm:grid-cols-[auto_minmax(0,1fr)] sm:items-start sm:gap-x-6"
+        className="grid gap-3 border-y border-border py-4 sm:grid-cols-[auto_minmax(0,1fr)] sm:items-start sm:gap-x-6"
       >
         <Badge
           as="p"
@@ -284,7 +284,7 @@ export default async function DiscoveryRunPage({
           {runLabels[run.status]}
         </Badge>
         <div className="grid gap-1.5 text-sm text-muted">
-          <p className="font-mono text-[0.8125rem] text-foreground">
+          <p className="text-sm font-medium tabular-nums text-foreground">
             {run.resultCount} stored · {run.duplicateCount} duplicate
             {run.duplicateCount === 1 ? "" : "s"} · {run.invalidCount} invalid
           </p>
@@ -322,7 +322,7 @@ export default async function DiscoveryRunPage({
             <RefreshWhileRunning leaseExpiresAt={run.leaseExpiresAt} />
           )}
         </div>
-      </Card>
+      </section>
       {terminalRetry && (
         <SearchForm
           operationKey={randomUUID()}
@@ -332,12 +332,15 @@ export default async function DiscoveryRunPage({
 
       <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
         {!selected && items.length > 0 && (
-          <p className="hidden rounded-signal border border-dashed border-control-border/60 px-6 py-10 text-center text-sm text-muted xl:col-start-2 xl:row-start-1 xl:block">
-            Open a conversation to read its source and assess eligibility.
-          </p>
+          <div className="signal-pane hidden rounded-signal bg-surface-sunken px-6 py-10 text-sm text-muted xl:col-start-2 xl:row-start-1 xl:grid xl:gap-2">
+            <p className="font-medium text-foreground">Select a conversation</p>
+            <p>
+              Its source, eligibility and any draft open here, next to the list.
+            </p>
+          </div>
         )}
         {selected && (
-          <div className="xl:col-start-2 xl:row-start-1">
+          <div className="signal-pane xl:col-start-2 xl:row-start-1">
             <SourceDetail
               item={selected.conversation}
               assessment={selected.assessment}
@@ -357,7 +360,7 @@ export default async function DiscoveryRunPage({
             tabIndex={-1}
             aside={
               run.resultCount > 0 && (
-                <span className="font-mono text-xs text-muted">
+                <span className="text-xs tabular-nums text-muted">
                   {items.length} shown
                 </span>
               )
@@ -366,10 +369,7 @@ export default async function DiscoveryRunPage({
             Results
           </SectionTitle>
           {run.resultCount > 0 && (
-            <form
-              action={path}
-              className="flex flex-wrap items-end gap-3 rounded-signal border border-border bg-surface-sunken p-3"
-            >
+            <form action={path} className="flex flex-wrap items-end gap-3">
               <label className="grid gap-1 text-xs font-medium text-muted">
                 Eligibility
                 <select
@@ -417,36 +417,35 @@ export default async function DiscoveryRunPage({
               </p>
             </EmptyState>
           ) : (
-            <ol className="grid gap-2.5" aria-label="Conversations">
+            <ol className="signal-index" aria-label="Conversations">
               {items.map((item) => (
-                <li
-                  key={item.id}
-                  className="signal-card grid min-w-0 gap-3 p-4 transition-[border-color] duration-(--signal-duration-fast) hover:border-control-border has-[a[aria-current=true]]:border-l-2 has-[a[aria-current=true]]:border-l-action"
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                    <span className="font-medium text-muted">
-                      {item.source.label}
-                    </span>
+                <li key={item.id} className="signal-row group">
+                  <p className="line-clamp-2 wrap-anywhere">
+                    {item.text ?? "Source text is unavailable."}
+                  </p>
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
                     <Badge tone={eligibilityTones[item.eligibility]}>
                       {eligibilityLabels[item.eligibility]}
                     </Badge>
+                    <span className="text-muted">{item.source.label}</span>
+                    <Link
+                      href={`${linkTo({ conversation: item.id })}#source-heading`}
+                      prefetch={false}
+                      aria-current={
+                        selected && selected.conversation.id === item.id
+                          ? "true"
+                          : undefined
+                      }
+                      className="signal-row-link ml-auto inline-flex items-center gap-1 text-sm font-medium text-muted transition-colors duration-(--signal-duration-fast) group-hover:text-foreground"
+                    >
+                      Open
+                      <span className="sr-only">
+                        {" "}
+                        conversation {item.source.externalId}
+                      </span>
+                      <PendingHint arrow />
+                    </Link>
                   </div>
-                  <p className="line-clamp-3 wrap-anywhere">
-                    {item.text ?? "Source text is unavailable."}
-                  </p>
-                  <Link
-                    href={`${linkTo({ conversation: item.id })}#source-heading`}
-                    prefetch={false}
-                    aria-current={
-                      selected && selected.conversation.id === item.id
-                        ? "true"
-                        : undefined
-                    }
-                    className="signal-link w-fit text-sm"
-                  >
-                    Open conversation
-                    <span className="sr-only"> {item.source.externalId}</span>
-                  </Link>
                 </li>
               ))}
             </ol>

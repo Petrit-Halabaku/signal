@@ -16,15 +16,17 @@ export function PageHeader({
   titleClassName?: string;
 }) {
   return (
-    <header className="grid gap-2 border-b border-border pb-6">
+    <header className="grid gap-2.5 pb-2">
       {eyebrow && <div className="signal-eyebrow">{eyebrow}</div>}
       <h1
-        className={`text-[1.75rem] leading-tight font-semibold tracking-[-0.02em] sm:text-[2rem] ${titleClassName}`}
+        className={`text-[2rem] leading-[1.1] font-semibold tracking-[-0.03em] sm:text-[2.5rem] ${titleClassName}`}
       >
         {title}
       </h1>
       {description && (
-        <div className="max-w-prose text-muted">{description}</div>
+        <div className="max-w-[60ch] text-[1.0625rem] text-muted">
+          {description}
+        </div>
       )}
       {children}
     </header>
