@@ -1204,8 +1204,16 @@ describe("L6 configuration and activation gate", () => {
           name,
         ),
       ),
-    ).toEqual(["@ai-sdk/openai-compatible", "ai"]);
+    ).toEqual(["@ai-sdk/openai-compatible", "@huggingface/transformers", "ai"]);
     expect(manifest.dependencies.ai).toBe("7.1.1");
+    // Speech-to-text for search dictation (D-44) runs in a browser worker.
+    // It never drafts or assesses, and nothing on the server may import it.
+    expect(manifest.dependencies["@huggingface/transformers"]).toBe("4.3.2");
+    expect(
+      sources
+        .filter(([, text]) => /["']@huggingface\//.test(text))
+        .map(([file]) => file),
+    ).toEqual(["app/discovery/moonshine.worker.ts"]);
     expect(manifest.dependencies["@ai-sdk/openai-compatible"]).toBe("3.0.100");
   });
 });
