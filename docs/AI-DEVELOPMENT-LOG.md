@@ -1279,3 +1279,7 @@ Owner request in the project thread; same branch and PR 5. [Decision D-42](../DE
 Changed: `next.config.ts` (`staleTimes.dynamic: 30`), `src/styles/tokens.css` (`data-theme` overrides), `src/app/layout.tsx` (pre-paint theme script), new `theme.ts`, `theme-switcher.tsx`, `nav-pending.tsx` and `workspace-skeleton.tsx`, `workspace.tsx` (frame split, skeletons, switcher), the home header and auth layout (switcher), `tests/unit/theme.test.ts` (dark tokens read from the new selectors, plus a parity test) and `tests/e2e/home.spec.ts` (theme persistence).
 
 Results: `npm run typecheck`, `npm run lint` and `npm run format:check` passed; `npm test` 634 passed; Chromium 26 passed. The first Chromium run with route `loading.tsx` files failed 3 tests that expect 404 for another operator's run or draft (got 200, because the response had started streaming). The loading files were replaced with pending-navigation skeletons, and the next run passed. A delayed Review request showed the skeleton in both themes.
+
+## Browser tab icon, December 9, 2026
+
+Owner request after PR 5 merged; branch `claude/project-thread-cz1lqq` restarted from `main` at `ddc1a98`. Added the SIGNAL mark as `src/app/icon.svg` (arcs switch to light in dark mode), `src/app/favicon.ico` (16, 32 and 48 px) and `src/app/apple-icon.png` (180 px, dark tile). `npm run build` lists both icon routes as static; the home page HTML links all three, and each returned 200 from `next start`. Lint and format checks passed.
