@@ -76,7 +76,7 @@ function RunHistory({
     <>
       <form
         action="/history"
-        className="flex w-fit max-w-full flex-wrap items-end gap-3 rounded-signal border border-border bg-surface-sunken p-3"
+        className="flex w-fit max-w-full flex-wrap items-end gap-3"
       >
         <label className="grid gap-1 text-xs font-medium text-muted">
           Search status
@@ -126,7 +126,7 @@ function RunHistory({
                 >
                   {run.query}
                 </Link>
-                <p className="font-mono text-xs text-muted">
+                <p className="text-xs tabular-nums text-muted">
                   {sources[run.provider].label} · <Time value={run.startedAt} />
                 </p>
                 {run.expiredSourceCount === null ? (
@@ -151,12 +151,12 @@ function RunHistory({
                 <Badge tone={runTones[run.status]}>
                   {runLabels[run.status]}
                 </Badge>
-                <p className="font-mono text-xs">
+                <p className="text-xs tabular-nums">
                   {run.resultCount} stored · {run.availableCount} currently
                   available
                 </p>
                 {run.finishedAt && (
-                  <p className="font-mono text-xs text-muted">
+                  <p className="text-xs tabular-nums text-muted">
                     Duration {durationLabel(run.startedAt, run.finishedAt)}
                   </p>
                 )}
@@ -209,7 +209,7 @@ function AuditHistory({
               <p className="font-medium">
                 {eventLabels[event.action] ?? "Recorded event"}
               </p>
-              <p className="font-mono text-xs">
+              <p className="text-xs">
                 {event.previousState &&
                   `${event.previousState.replaceAll("_", " ")} → `}
                 {event.nextState.replaceAll("_", " ")}

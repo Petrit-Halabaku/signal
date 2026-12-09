@@ -80,7 +80,7 @@ export function AssessmentPanel({
               ))}
             </div>
           )}
-          <p className="font-mono text-xs text-muted">
+          <p className="text-xs text-muted">
             {assessment.engine === "rules"
               ? "Policy rules"
               : "Synthetic fixture assessment"}{" "}

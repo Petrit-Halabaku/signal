@@ -2,17 +2,17 @@
 
 Use the Node.js version in `.nvmrc`. Install from the lockfile and use the repository scripts from the root.
 
-| Check         | Command                                   | Coverage                                                                                     |
-| ------------- | ----------------------------------------- | -------------------------------------------------------------------------------------------- |
-| Dependencies  | `npm ci`                                  | Clean install from the lockfile                                                              |
-| TypeScript    | `npm run typecheck`                       | Generates Next.js route types and checks the app and test code                               |
-| Lint          | `npm run lint`                            | ESLint checks, including Next.js and TypeScript rules                                        |
-| Format        | `npm run format:check`                    | Prettier checks source and documentation                                                     |
-| Unit          | `npm test`                                | Theme contrast, discovery input, fixture matching, deduplication and bounded provider errors |
-| Production    | `npm run build`                           | Compiles and prerenders the root route                                                       |
-| Browser setup | `npm exec -- playwright install chromium` | Installs the Chromium build Playwright expects                                               |
-| End to end    | `npm run test:e2e`                        | Chromium foundation checks and, with local operator fixtures, signed-in Discovery            |
-| Git           | `git status --short --branch`             | Reports the branch and remaining workspace changes                                           |
+| Check         | Command                                   | Coverage                                                                                        |
+| ------------- | ----------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| Dependencies  | `npm ci`                                  | Clean install from the lockfile                                                                 |
+| TypeScript    | `npm run typecheck`                       | Generates Next.js route types and checks the app and test code                                  |
+| Lint          | `npm run lint`                            | ESLint checks, including Next.js and TypeScript rules                                           |
+| Format        | `npm run format:check`                    | Prettier checks source and documentation                                                        |
+| Unit          | `npm test`                                | Theme contrast, discovery input, fixture matching, deduplication and bounded provider errors    |
+| Production    | `npm run build`                           | Compiles and prerenders the root route                                                          |
+| Browser setup | `npm exec -- playwright install chromium` | Installs the Chromium build Playwright expects                                                  |
+| End to end    | `npm run test:e2e`                        | Chromium foundation and home page checks and, with local operator fixtures, signed-in Discovery |
+| Git           | `git status --short --branch`             | Reports the branch and remaining workspace changes                                              |
 
 Set `NEXT_TELEMETRY_DISABLED=1` in the shell for tooling runs. Build before running Playwright. The test servers use ports 3100 and 3101 on loopback and require both ports to be free. Both serve the same production build. Port 3101 runs with an unapproved model engine configured, to show the disabled state.
 

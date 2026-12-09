@@ -35,24 +35,39 @@ const contrasts = [
   ["neutral", "surface", 4.5],
 ] as const;
 
-function themeTokens(scheme: "light" | "dark") {
-  const tokens = new Map<string, string>();
-
-  stylesheet.walkRules(":root", (rule) => {
-    if (
-      rule.parent?.type === "atrule" &&
-      rule.parent.params !== `(prefers-color-scheme: ${scheme})`
-    ) {
-      return;
-    }
-
-    rule.walkDecls(/^--/, (declaration) => {
-      tokens.set(declaration.prop, declaration.value);
+// Light is the base :root. Dark is the base plus the system dark block,
+// which the visitor's explicit dark choice must repeat exactly.
+function declarations(selector: string, media?: string) {
+  const values = new Map<string, string>();
+  stylesheet.walkRules(selector, (rule) => {
+    const parent = rule.parent?.type === "atrule" ? rule.parent : null;
+    if ((parent?.params ?? undefined) !== media) return;
+    rule.walkDecls((declaration) => {
+      values.set(declaration.prop, declaration.value);
     });
   });
+  return values;
+}
 
+function themeTokens(scheme: "light" | "dark") {
+  const tokens = declarations(":root");
+  if (scheme === "dark")
+    for (const [name, value] of declarations(
+      ':root:not([data-theme="light"])',
+      "(prefers-color-scheme: dark)",
+    ))
+      tokens.set(name, value);
   return tokens;
 }
+
+test("an explicit dark choice matches the system dark theme", () => {
+  const system = declarations(
+    ':root:not([data-theme="light"])',
+    "(prefers-color-scheme: dark)",
+  );
+  expect(system.size).toBeGreaterThan(10);
+  expect(declarations(':root[data-theme="dark"]')).toEqual(system);
+});
 
 function tokenColor(tokens: Map<string, string>, name: string): string {
   const value = tokens.get(name);

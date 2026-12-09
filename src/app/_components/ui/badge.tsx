@@ -17,7 +17,7 @@ export function Badge({
   return (
     <Tag
       className={cx(
-        "inline-flex w-fit items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold",
+        "inline-flex w-fit shrink-0 items-center gap-1.5 rounded-full whitespace-nowrap px-2.5 py-0.5 text-xs font-semibold",
         toneSurface[tone],
         className,
       )}
