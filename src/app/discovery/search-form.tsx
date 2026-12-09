@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useRef, useState } from "react";
+import type { ProviderKey } from "../../domain/discovery";
 import { Feedback } from "../_components/feedback";
 import { Button } from "../_components/ui/button";
 import { SearchIcon } from "../_components/ui/icons";
@@ -9,9 +10,11 @@ import { submitDiscovery } from "./actions";
 export function SearchForm({
   operationKey,
   retry,
+  sources = [{ key: "synthetic", label: "Synthetic Data" }],
 }: {
   operationKey: string;
-  retry?: { runId: string; query: string };
+  retry?: { runId: string; query: string; provider: ProviderKey };
+  sources?: { key: ProviderKey; label: string }[];
 }) {
   const [issue, action, pending] = useActionState(submitDiscovery, null);
   const [query, setQuery] = useState("");
@@ -28,7 +31,7 @@ export function SearchForm({
         <>
           <input type="hidden" name="retryOf" value={retry.runId} />
           <input type="hidden" name="query" value={retry.query} />
-          <input type="hidden" name="provider" value="synthetic" />
+          <input type="hidden" name="provider" value={retry.provider} />
         </>
       ) : (
         <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_13rem]">
@@ -60,7 +63,11 @@ export function SearchForm({
           <label className="grid content-start gap-2 text-sm font-medium">
             Source
             <select name="provider" className="signal-input font-normal">
-              <option value="synthetic">Synthetic Data</option>
+              {sources.map(({ key, label }) => (
+                <option key={key} value={key}>
+                  {label}
+                </option>
+              ))}
             </select>
           </label>
         </div>

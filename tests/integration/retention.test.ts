@@ -52,7 +52,7 @@ async function seedRun(operator: Operator, operationKey = randomUUID()) {
   );
   const source = memberships.find(
     ({ conversation }) =>
-      conversation.source.fixtureId === "fixture-term-comparison",
+      conversation.source.externalId === "fixture-term-comparison",
   )?.conversation;
   if (!source) throw new Error("Missing fixture");
   return {

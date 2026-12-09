@@ -367,7 +367,7 @@ describe("local Supabase discovery workflow", () => {
       original,
       parseResultOptions(first.data.id, filters)!,
     );
-    expect(page.items[0].source.fixtureId).toBe("fixture-term-length");
+    expect(page.items[0].source.externalId).toBe("fixture-term-length");
     const next = pageResults(
       original,
       parseResultOptions(first.data.id, {
@@ -375,7 +375,7 @@ describe("local Supabase discovery workflow", () => {
         cursor: page.nextCursor,
       })!,
     );
-    expect(next.items[0].source.fixtureId).toBe("fixture-term-definition");
+    expect(next.items[0].source.externalId).toBe("fixture-term-definition");
     expect(
       parseResultOptions(second.data.id, {
         ...filters,

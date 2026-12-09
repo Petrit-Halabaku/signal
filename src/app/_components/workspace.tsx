@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ComponentType, ReactNode } from "react";
 import { getOperator } from "../../server/auth/session";
+import { blueskyEnabled } from "../../server/providers/bluesky";
 import { signOut } from "../sign-in/actions";
 import {
   HistoryIcon,
@@ -89,7 +90,7 @@ export async function Workspace({
                   aria-hidden="true"
                   className="size-2 rounded-full bg-chrome-caution"
                 />
-                Synthetic Data
+                {blueskyEnabled() ? "Synthetic + Bluesky" : "Synthetic Data"}
               </span>
             </div>
             <form action={signOut}>
