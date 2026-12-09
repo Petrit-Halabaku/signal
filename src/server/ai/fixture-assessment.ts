@@ -11,8 +11,10 @@ const fixtureQuestions = new Set([
 
 export const assessFixture: AssessmentAdapter = ({ text }) => {
   const question = explicitLifeInsuranceQuestion(text);
-  const tail = question ? text.trimStart().slice(question.length).trim() : "";
-  return question &&
+  // The bundled fixtures open with their question; anything else abstains.
+  const opens = question !== null && text.trimStart().startsWith(question);
+  const tail = opens ? text.trimStart().slice(question.length).trim() : "";
+  return opens &&
     fixtureQuestions.has(question) &&
     (tail === "" || tail.toLowerCase() === "#lifeinsurance")
     ? {

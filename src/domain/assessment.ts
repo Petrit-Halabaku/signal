@@ -103,7 +103,37 @@ const proposalSchema = z.strictObject({
   evidenceQuotes: z.array(evidenceQuote).max(3),
 });
 
-const topic = /\blife[ -]insurance\b/i;
+// D-45: "life insurance", "life-insurance" and "lifeinsurance", and a
+// one-letter typo in "insurance" ("insirance", "insurace", "insruance").
+const lifeWord = /\blife[ -]?([a-z]+)\b/gi;
+
+function withinOneEdit(word: string, target: string) {
+  if (word === target) return true;
+  if (Math.abs(word.length - target.length) > 1) return false;
+  if (word.length === target.length) {
+    const diff = [...word].flatMap((char, index) =>
+      char === target[index] ? [] : [index],
+    );
+    return (
+      diff.length === 1 ||
+      (diff.length === 2 &&
+        diff[1] === diff[0] + 1 &&
+        word[diff[0]] === target[diff[1]] &&
+        word[diff[1]] === target[diff[0]])
+    );
+  }
+  const [short, long] =
+    word.length < target.length ? [word, target] : [target, word];
+  let index = 0;
+  while (index < short.length && short[index] === long[index]) index += 1;
+  return short.slice(index) === long.slice(index + 1);
+}
+
+export function mentionsLifeInsurance(text: string) {
+  return [...text.matchAll(lifeWord)].some(([, word]) =>
+    withinOneEdit(word.toLowerCase(), "insurance"),
+  );
+}
 const vulnerable =
   /\b(?:griev(?:ing|e)|bereavement|mourning|bereaved|passed away|medical (?:distress|crisis|emergency)|diagnosed with|financial (?:hardship|distress|crisis)|(?:can't|cannot|can not|unable to) (?:afford|pay)\b|can barely afford|lost my job|job loss|struggling to (?:pay|afford))\b/;
 const minor =
@@ -123,15 +153,44 @@ export function maskContactDetails(text: string) {
   return text.replace(contact, (value) => mask.repeat(value.length));
 }
 
-export function explicitLifeInsuranceQuestion(text: string) {
-  const question = text
-    .trimStart()
-    .match(
-      /^(?:what|which|how|can|could|does|do|is|are|should|would|where|when|anyone)\b[^?\n]*\?/i,
-    )?.[0];
-  return question && topic.test(question) && !question.includes(mask)
+const questionWords =
+  "what|which|how|can|could|does|do|is|are|should|would|where|when|anyone";
+// The eligibility-v1 rule as first shipped: the post opens with a question.
+const openingQuestion = new RegExp(`^(?:${questionWords})\\b[^?\\n]*\\?`, "i");
+// D-45 fix 1: a question that starts a later sentence or clause, after
+// . ! ? , ; : or a line break. It runs to the next "?" and stops at a
+// sentence end (". " or "!") or a line break.
+const laterQuestion = new RegExp(
+  `(?<=[.!?,;:]\\s+|\\n\\s*)(?:${questionWords})\\b(?:[^?!.\\n]|\\.(?=\\S))*\\?`,
+  "gi",
+);
+// D-45 fix 3: the post opens with a yes/no question word but has no "?".
+// Wh-words and "anyone" are left out because they also open headlines and
+// statements ("How life insurance saved us", "When I bought life
+// insurance"). The quote runs to the first sentence end or line break and
+// never backtracks past a "?" it cannot include. "Can't" opens a statement.
+const yesNoWords = "is|are|do|does|should|can|could|would";
+const openingQuestionWithoutMark = new RegExp(
+  `^(?:${yesNoWords})\\b(?!['’]t\\b)(?=((?:[^?!.\\n]|\\.(?=\\S))*))\\1(?=[.!\\n]|$)`,
+  "i",
+);
+
+function cites(question: string | undefined) {
+  return question !== undefined &&
+    mentionsLifeInsurance(question) &&
+    !question.includes(mask)
     ? question
     : null;
+}
+
+export function explicitLifeInsuranceQuestion(text: string) {
+  const body = text.trimStart();
+  const opening = cites(body.match(openingQuestion)?.[0]);
+  if (opening) return opening;
+  for (const [question] of body.matchAll(laterQuestion)) {
+    if (cites(question)) return question;
+  }
+  return cites(body.match(openingQuestionWithoutMark)?.[0]?.trimEnd());
 }
 
 type Finding = Pick<
@@ -179,12 +238,12 @@ function screen(source: AssessmentSource): Finding | null {
     return closed("view_only", "unsupported_language");
   if ([...text].length < 2 || [...text].length > 4_000)
     return closed("view_only", "insufficient_context");
-  if (topic.test(normalized) && education.test(normalized))
+  if (mentionsLifeInsurance(normalized) && education.test(normalized))
     return closed("view_only", "education_only", "education", "relevant");
   if (sarcasm.test(normalized)) return closed("view_only", "ambiguous");
   if (lifeEvent.test(normalized) && !explicitLifeInsuranceQuestion(text))
     return closed("view_only", "life_event_only", "life_event");
-  if (!topic.test(normalized))
+  if (!mentionsLifeInsurance(normalized))
     return closed("view_only", "irrelevant", "unrelated", "unrelated");
   if (!explicitLifeInsuranceQuestion(text))
     return closed("view_only", "ambiguous", "ambiguous", "relevant");

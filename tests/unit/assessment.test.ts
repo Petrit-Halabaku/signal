@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import {
   evaluateConversation,
+  verifiedDraftContext,
   type AssessmentSource,
 } from "../../src/domain/assessment";
 import { collectResults } from "../../src/features/discovery/collect-results";
@@ -231,6 +232,158 @@ describe("eligibility-v1 evidence and safety", () => {
     ).resolves.toMatchObject({
       eligibility: "eligible",
       evidence: [{ start: 0, end: body.length }],
+    });
+  });
+});
+
+describe("eligibility-v1 question rules for live posts (D-45)", () => {
+  const rules = async (text: string) => {
+    const { assessRules } =
+      await import("../../src/server/ai/rules-assessment");
+    return evaluateConversation(source(text), assessRules, "rules");
+  };
+
+  it.each([
+    [
+      "a question after a comma",
+      "I'm 34, is term life insurance worth it?",
+      "is term life insurance worth it?",
+    ],
+    [
+      "a question after a colon",
+      "Quick question: is term life insurance worth it?",
+      "is term life insurance worth it?",
+    ],
+    [
+      "a question on a later line",
+      "New job, new benefits.\nShould I keep the life insurance from work?",
+      "Should I keep the life insurance from work?",
+    ],
+    [
+      "a question after one without the topic",
+      "What's up? Is life insurance worth it at 30?",
+      "Is life insurance worth it at 30?",
+    ],
+    [
+      "a one-letter typo",
+      "should life insirance be cheaper?",
+      "should life insirance be cheaper?",
+    ],
+    [
+      "a joined hashtag",
+      "Does anyone know if lifeinsurance pays out for accidents?",
+      "Does anyone know if lifeinsurance pays out for accidents?",
+    ],
+    [
+      "a swapped pair of letters",
+      "How does life insruance work for couples?",
+      "How does life insruance work for couples?",
+    ],
+    [
+      "an opening question without a question mark",
+      "Is life insurance worth it",
+      "Is life insurance worth it",
+    ],
+    [
+      "a yes/no opening without a mark, then more text",
+      "Should I get life insurance before buying a house. Thinking 20 years",
+      "Should I get life insurance before buying a house",
+    ],
+  ])("makes %s eligible and cites it", async (_, body, quote) => {
+    const result = await rules(body);
+    expect(result).toMatchObject({
+      engine: "rules",
+      eligibility: "eligible",
+      reasonCodes: ["explicit_request"],
+    });
+    expect(body.slice(result?.evidence[0].start, result?.evidence[0].end)).toBe(
+      quote,
+    );
+    expect(
+      verifiedDraftContext(source(body), {
+        ...result!,
+        id: "4a8f7b3d-5d9e-4c8a-9c76-8d4a4b5f6e7d",
+      }),
+    ).toMatchObject({ evidenceQuotes: [quote] });
+  });
+
+  it.each([
+    [
+      "an opinion",
+      "life insirance shold be cheaper #life-insurance",
+      "ambiguous",
+    ],
+    [
+      "advice without a question",
+      "If you have life insurance, you can probably get a pay out\nFor me that's 100k",
+      "ambiguous",
+    ],
+    [
+      "a 'can't' statement",
+      "Can't believe life insurance costs this much",
+      "ambiguous",
+    ],
+    [
+      "a question that does not name the topic",
+      "Thinking about life insurance. Is term worth it?",
+      "ambiguous",
+    ],
+    [
+      "a reported question in mid-sentence",
+      "My friend asked me what life insurance is for?",
+      "ambiguous",
+    ],
+    ["two typos in one word", "Is life inshurence worth it?", "irrelevant"],
+    ["a different word", "Is life endurance a real thing?", "irrelevant"],
+    ["a 'how' headline", "How life insurance saved my family", "ambiguous"],
+    [
+      "a 'when' statement",
+      "When I bought life insurance I was 30",
+      "ambiguous",
+    ],
+    [
+      "an 'anyone else' rant",
+      "Anyone else hate life insurance salesmen",
+      "ambiguous",
+    ],
+    [
+      "a 'what' headline",
+      "What life insurance companies don't want you to know",
+      "ambiguous",
+    ],
+    ["a longer word", "Is wildlife insurance a thing?", "irrelevant"],
+  ])("keeps %s view-only", async (_, body, reasonCode) => {
+    await expect(rules(body)).resolves.toMatchObject({
+      eligibility: "view_only",
+      reasonCodes: [reasonCode],
+      evidence: [],
+    });
+  });
+
+  it("keeps a later question view-only when the post has a handle", async () => {
+    await expect(
+      rules("Hi @someone.example, is life insurance worth it?"),
+    ).resolves.toMatchObject({
+      eligibility: "view_only",
+      reasonCodes: ["policy_uncertain"],
+    });
+  });
+
+  it("still excludes a vulnerable post that asks a later question", async () => {
+    await expect(
+      rules("I lost my job, should I drop my life insurance?"),
+    ).resolves.toMatchObject({
+      eligibility: "excluded",
+      reasonCodes: ["vulnerable_context"],
+    });
+  });
+
+  it("keeps the fixture adapter to questions that open the post", async () => {
+    await expect(
+      evaluateConversation(source(`Hello. ${definition}`), assessFixture),
+    ).resolves.toMatchObject({
+      eligibility: "view_only",
+      reasonCodes: ["policy_uncertain"],
     });
   });
 });
