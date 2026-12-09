@@ -21,6 +21,7 @@ export default async function SignUpPage({
 
   return (
     <AuthLayout
+      variant="sign-up"
       title="Create an account"
       description="Register as an operator for this local synthetic workspace. You only see the searches and drafts you create."
       footer={
