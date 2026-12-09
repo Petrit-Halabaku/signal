@@ -1,7 +1,7 @@
 import type { ProviderError } from "../../domain/discovery";
 import type { Query } from "../../domain/discovery-input";
 import {
-  normalizeSyntheticRecord,
+  normalizeSourceRecord,
   ProviderFailure,
   type SearchProvider,
   type SourceRecord,
@@ -74,7 +74,7 @@ export async function collectResults(
       }
 
       for (const raw of page.records) {
-        const record = normalizeSyntheticRecord(raw);
+        const record = normalizeSourceRecord(provider.key, raw);
         if (!record) invalidCount += 1;
         else if (found.has(record.externalId)) duplicateCount += 1;
         else found.set(record.externalId, record);

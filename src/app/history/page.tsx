@@ -12,6 +12,7 @@ import {
   type AuditOptions,
   type HistoryOptions,
 } from "../../features/discovery/read-options";
+import { sources } from "../../domain/discovery";
 import { requireOperator } from "../../server/auth/session";
 import { listAudit } from "../../server/persistence/audit";
 import { listRuns } from "../../server/persistence/discovery";
@@ -126,7 +127,7 @@ function RunHistory({
                   {run.query}
                 </Link>
                 <p className="font-mono text-xs text-muted">
-                  Synthetic Data · <Time value={run.startedAt} />
+                  {sources[run.provider].label} · <Time value={run.startedAt} />
                 </p>
                 {run.expiredSourceCount === null ? (
                   <p className="text-sm text-muted">

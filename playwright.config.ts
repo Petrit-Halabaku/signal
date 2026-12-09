@@ -50,7 +50,11 @@ export default defineConfig({
       url: baseURL,
       reuseExistingServer: false,
       timeout: 30_000,
-      env: { SIGNAL_DRAFT_ENGINE: "fixture", SIGNAL_DRAFT_MODEL: "" },
+      env: {
+        SIGNAL_DRAFT_ENGINE: "fixture",
+        SIGNAL_DRAFT_MODEL: "",
+        SIGNAL_BLUESKY_DISCOVERY: "",
+      },
     },
     {
       command: `npm run start -- --hostname 127.0.0.1 --port ${disabledModelPort}`,
@@ -60,6 +64,7 @@ export default defineConfig({
       env: {
         SIGNAL_DRAFT_ENGINE: "model",
         SIGNAL_DRAFT_MODEL: "unapproved-local-model",
+        SIGNAL_BLUESKY_DISCOVERY: "",
       },
     },
     {
@@ -70,6 +75,7 @@ export default defineConfig({
       env: {
         SIGNAL_DRAFT_ENGINE: "model",
         SIGNAL_DRAFT_MODEL: "granite-4.2-3b-q4-k-m",
+        SIGNAL_BLUESKY_DISCOVERY: "",
       },
     },
   ],

@@ -1065,7 +1065,7 @@ describe("L6 configuration and activation gate", () => {
       expect(read(file), file).not.toMatch(/fixture-draft|draftFixture/);
     }
     expect(read("src/app/settings/page.tsx")).toMatch(
-      /getSettings\(\s*probeReadiness,\s*await generationMode\(\),?\s*\)/,
+      /getSettings\(\s*probeReadiness,\s*await generationMode\(\),\s*blueskyEnabled\(\),?\s*\)/,
     );
   });
 

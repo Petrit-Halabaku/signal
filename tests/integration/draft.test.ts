@@ -88,7 +88,7 @@ async function eligible(
 ) {
   const sources = await listMemberships(operator.client, operator.id, runId);
   const source = sources.find(
-    ({ conversation }) => conversation.source.fixtureId === fixtureId,
+    ({ conversation }) => conversation.source.externalId === fixtureId,
   )?.conversation;
   if (!source) throw new Error("Missing synthetic fixture");
   const request = {

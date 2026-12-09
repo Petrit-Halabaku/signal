@@ -1,0 +1,296 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { searchQuery } from "../../src/domain/discovery-input";
+import {
+  blueskyPostUrl,
+  normalizeSourceRecord,
+  ProviderFailure,
+} from "../../src/domain/provider";
+import { collectResults } from "../../src/features/discovery/collect-results";
+
+vi.mock("server-only", () => ({}));
+const { blueskyEnabled, blueskyProvider } =
+  await import("../../src/server/providers/bluesky");
+
+// Every post below is fictional. The DIDs and record keys are made up and
+// only follow the public formats; no real account or post is referenced.
+const did = "did:plc:fictionalsignal0001";
+const uri = (rkey: string) => `at://${did}/app.bsky.feed.post/${rkey}`;
+const query = searchQuery.parse("term #lifeinsurance");
+const input = () => ({
+  query,
+  limit: 20,
+  deadlineAt: Date.now() + 5_000,
+});
+
+function post(rkey: string, overrides: Record<string, unknown> = {}) {
+  return {
+    uri: uri(rkey),
+    cid: "bafyfictional",
+    author: { did, handle: "fictional.example", displayName: "Fictional" },
+    record: {
+      $type: "app.bsky.feed.post",
+      text: "Synthetic test: how long should a term policy be? #LifeInsurance",
+      createdAt: "2026-12-08T10:00:00.000Z",
+      langs: ["en"],
+      facets: [
+        {
+          index: { byteStart: 50, byteEnd: 64 },
+          features: [
+            { $type: "app.bsky.richtext.facet#tag", tag: "LifeInsurance" },
+          ],
+        },
+      ],
+    },
+    likeCount: 3,
+    labels: [],
+    ...overrides,
+  };
+}
+
+function reply(body: unknown, status = 200) {
+  return vi.spyOn(globalThis, "fetch").mockResolvedValue(
+    new Response(JSON.stringify(body), {
+      status,
+      headers: { "content-type": "application/json" },
+    }),
+  );
+}
+
+afterEach(() => {
+  vi.restoreAllMocks();
+  delete process.env.SIGNAL_BLUESKY_DISCOVERY;
+});
+
+describe("Bluesky discovery adapter", () => {
+  it("is off unless the owner switch is set exactly", () => {
+    expect(blueskyEnabled()).toBe(false);
+    process.env.SIGNAL_BLUESKY_DISCOVERY = "true";
+    expect(blueskyEnabled()).toBe(false);
+    process.env.SIGNAL_BLUESKY_DISCOVERY = "enabled";
+    expect(blueskyEnabled()).toBe(true);
+  });
+
+  it("sends one read-only search and keeps only the allowed fields", async () => {
+    const fetch = reply({ posts: [post("3lfictional2a")], cursor: "next-1" });
+    const page = await blueskyProvider.searchPage(
+      input(),
+      new AbortController().signal,
+    );
+
+    const [url, init] = fetch.mock.calls[0];
+    const sent = new URL(String(url));
+    expect(sent.origin + sent.pathname).toBe(
+      "https://api.bsky.app/xrpc/app.bsky.feed.searchPosts",
+    );
+    expect(Object.fromEntries(sent.searchParams)).toEqual({
+      q: "term #lifeinsurance",
+      sort: "latest",
+      limit: "20",
+      tag: "lifeinsurance",
+    });
+    expect(init).toMatchObject({ redirect: "error", cache: "no-store" });
+    expect(init?.method ?? "GET").toBe("GET");
+    expect(page).toEqual({
+      records: [
+        {
+          externalId: uri("3lfictional2a"),
+          sourceUrl: `https://bsky.app/profile/${did}/post/3lfictional2a`,
+          text: "Synthetic test: how long should a term policy be? #LifeInsurance",
+          postedAt: "2026-12-08T10:00:00.000Z",
+          language: "en",
+          tags: ["lifeinsurance"],
+        },
+      ],
+    });
+    expect(JSON.stringify(page)).not.toMatch(/fictional\.example|likeCount/);
+  });
+
+  it("drops moderated, empty and malformed posts and strips invisible characters", async () => {
+    reply({
+      posts: [
+        post("3lfictional2b", { labels: [{ val: "porn" }] }),
+        post("3lfictional2c", {
+          record: { text: "  ", createdAt: "2026-12-08T10:00:00Z" },
+        }),
+        { uri: "https://example.com/not-a-post", record: { text: "x" } },
+        post("3lfictional2d", {
+          record: { text: "Term​ life‍ question", langs: ["EN-gb"] },
+        }),
+      ],
+    });
+    const { records, nextCursor } = await blueskyProvider.searchPage(
+      input(),
+      new AbortController().signal,
+    );
+    expect(records).toHaveLength(1);
+    expect(records[0]).toMatchObject({
+      text: "Term life question",
+      language: "en-gb",
+      postedAt: null,
+      tags: [],
+    });
+    expect(nextCursor).toBeUndefined();
+  });
+
+  it.each([
+    [429, "PROVIDER_RATE_LIMITED"],
+    [403, "PROVIDER_AUTH"],
+    [500, "PROVIDER_FAILED"],
+  ])("maps HTTP %i to %s", async (status, code) => {
+    reply({ error: "x" }, status);
+    await expect(
+      blueskyProvider.searchPage(input(), new AbortController().signal),
+    ).rejects.toEqual(new ProviderFailure(code as never));
+  });
+
+  it("rejects a response that is not a post list", async () => {
+    reply({ unexpected: true });
+    await expect(
+      blueskyProvider.searchPage(input(), new AbortController().signal),
+    ).rejects.toBeInstanceOf(ProviderFailure);
+  });
+
+  it("refuses a cursor, because the public AppView forbids paging without an account", async () => {
+    const fetch = reply({ posts: [] });
+    await expect(
+      blueskyProvider.searchPage(
+        { ...input(), cursor: "next-1" },
+        new AbortController().signal,
+      ),
+    ).rejects.toEqual(new ProviderFailure("PROVIDER_FAILED"));
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it("collects one page through the shared pipeline with live identities intact", async () => {
+    const fetch = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+      Response.json({
+        posts: [
+          post("3lfictional2e"),
+          post("3lfictional2e"),
+          post("3lfictional2f"),
+        ],
+        cursor: "ignored",
+      }),
+    );
+    const output = await collectResults(blueskyProvider, query);
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(output).toMatchObject({
+      duplicateCount: 1,
+      invalidCount: 0,
+      errorCode: null,
+    });
+    expect(output.records.map(({ externalId }) => externalId)).toEqual([
+      uri("3lfictional2e"),
+      uri("3lfictional2f"),
+    ]);
+  });
+});
+
+describe("live source identity", () => {
+  it("derives the public link only from a valid post URI", () => {
+    expect(blueskyPostUrl(uri("3lfictional2a"))).toBe(
+      `https://bsky.app/profile/${did}/post/3lfictional2a`,
+    );
+    expect(blueskyPostUrl(`at://${did}/app.bsky.feed.like/3lfictional2a`)).toBe(
+      null,
+    );
+    expect(blueskyPostUrl("fixture-term-length")).toBe(null);
+  });
+
+  it("refuses a record whose link does not match its URI or provider", () => {
+    const record = {
+      externalId: uri("3lfictional2a"),
+      sourceUrl: `https://bsky.app/profile/${did}/post/3lfictional2a`,
+      text: "Synthetic test question",
+      postedAt: null,
+      language: null,
+      tags: [],
+    };
+    expect(normalizeSourceRecord("bluesky", record)).not.toBeNull();
+    expect(
+      normalizeSourceRecord("bluesky", {
+        ...record,
+        sourceUrl: "https://example.com/phish",
+      }),
+    ).toBeNull();
+    expect(normalizeSourceRecord("synthetic", record)).toBeNull();
+    expect(
+      normalizeSourceRecord("bluesky", {
+        ...record,
+        externalId: "fixture-term-length",
+        sourceUrl: null,
+      }),
+    ).toBeNull();
+  });
+});
+
+describe("live sources stay out of assessment", () => {
+  it("refuses to assess a Bluesky source before any adapter or write runs", async () => {
+    const { assessConversation } =
+      await import("../../src/features/assessment/assess-conversation");
+    const record = vi.fn();
+    const adapter = vi.fn();
+    const result = await assessConversation(
+      { id: "8f0d9a52-0a4f-4f37-9df6-3c3c1f3f0b11" },
+      {
+        runId: "1d5c4e0a-2a6b-4f57-8f43-5a1d1e2c3b4a",
+        conversationId: "2e6d5f1b-3b7c-4a68-9a54-6b2e2f3d4c5b",
+        sourceVersion: 1,
+        operationKey: "3f7e6a2c-4c8d-4b79-8b65-7c3f3a4e5d6c",
+      },
+      {
+        adapter,
+        store: {
+          getSubject: async () => ({
+            source: {
+              provider: "bluesky",
+              fixtureId: uri("3lfictional2a"),
+              url: `https://bsky.app/profile/${did}/post/3lfictional2a`,
+              text: "Synthetic test question about term life insurance",
+              language: "en",
+              sourceVersion: 1,
+            },
+            current: null,
+          }),
+          record,
+        },
+      },
+    );
+    expect(result).toMatchObject({
+      ok: false,
+      error: { code: "PROVIDER_DISABLED" },
+    });
+    expect(adapter).not.toHaveBeenCalled();
+    expect(record).not.toHaveBeenCalled();
+  });
+});
+
+describe("Bluesky switch off", () => {
+  it("refuses a Bluesky search with no network call and no reservation", async () => {
+    const { startDiscovery } =
+      await import("../../src/features/discovery/start-discovery");
+    const { syntheticProvider } =
+      await import("../../src/server/providers/synthetic");
+    const fetch = vi.spyOn(globalThis, "fetch");
+    const reserve = vi.fn();
+    const result = await startDiscovery(
+      { id: "8f0d9a52-0a4f-4f37-9df6-3c3c1f3f0b11" },
+      {
+        provider: "bluesky",
+        query: "term #lifeinsurance",
+        operationKey: "3f7e6a2c-4c8d-4b79-8b65-7c3f3a4e5d6c",
+      },
+      {
+        // The server action passes Bluesky only when the switch is on.
+        providers: { synthetic: syntheticProvider },
+        store: { reserve, finish: vi.fn(), getRun: vi.fn() },
+      },
+    );
+    expect(result).toMatchObject({
+      ok: false,
+      error: { code: "PROVIDER_DISABLED" },
+    });
+    expect(reserve).not.toHaveBeenCalled();
+    expect(fetch).not.toHaveBeenCalled();
+  });
+});

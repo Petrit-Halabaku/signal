@@ -6,8 +6,9 @@ import { policyVersion } from "../../domain/assessment";
 import {
   providerErrors,
   runStatuses,
-  syntheticSource,
+  sources,
   type Page,
+  type ProviderKey,
   type Run,
 } from "../../domain/discovery";
 import type {
@@ -36,11 +37,9 @@ function toRun(
 ): Run {
   const expired =
     row.status === "running" && Date.parse(row.lease_expires_at) <= Date.now();
-  if (row.provider_key !== syntheticSource.provider)
-    throw new Error("Unexpected discovery provider");
   return {
     id: row.id,
-    provider: syntheticSource.provider,
+    provider: providerKey(row.provider_key),
     query: row.query_text,
     status: expired ? "expired" : statusSchema.parse(row.status),
     startedAt: row.started_at,
@@ -56,6 +55,12 @@ function toRun(
 }
 
 type Client = SupabaseClient<Database>;
+
+function providerKey(value: string): ProviderKey {
+  if (!Object.hasOwn(sources, value))
+    throw new Error("Unexpected discovery provider");
+  return value as ProviderKey;
+}
 
 export async function getRun(client: Client, ownerId: string, runId: string) {
   const { data, error } = await client
@@ -138,8 +143,7 @@ export async function listMemberships(
   if (error) throw new Error("Could not read discovery results");
 
   return data.map(({ position, seen_version, source }) => {
-    if (source.provider_key !== syntheticSource.provider)
-      throw new Error("Unexpected source provider");
+    const provider = providerKey(source.provider_key);
     const assessment = readAssessment(source.assessments[0]);
     return {
       position,
@@ -147,8 +151,8 @@ export async function listMemberships(
       conversation: {
         id: source.id,
         source: {
-          ...syntheticSource,
-          fixtureId: source.external_id,
+          ...sources[provider],
+          externalId: source.external_id,
           url: source.source_url,
         },
         text: source.body,

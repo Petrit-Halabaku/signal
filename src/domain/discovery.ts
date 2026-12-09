@@ -50,7 +50,22 @@ export const syntheticSource = {
   synthetic: true,
   label: "Synthetic Data",
 } as const;
-export type ProviderKey = typeof syntheticSource.provider;
+
+// Public Bluesky posts, read-only (L2-01, D-38). Live sources are shown,
+// linked and screened, but they never reach assessment or draft generation.
+export const blueskySource = {
+  provider: "bluesky",
+  synthetic: false,
+  label: "Bluesky",
+} as const;
+
+export const sources = {
+  synthetic: syntheticSource,
+  bluesky: blueskySource,
+} as const;
+export type ProviderKey = keyof typeof sources;
+export type Source = (typeof sources)[ProviderKey];
+export const providerKeys = Object.keys(sources) as ProviderKey[];
 
 export type Run = {
   id: string;
@@ -70,7 +85,7 @@ export type Run = {
 
 export type Conversation = {
   id: string;
-  source: typeof syntheticSource & { fixtureId: string; url: string | null };
+  source: Source & { externalId: string; url: string | null };
   text: string | null;
   postedAt: string | null;
   tags: string[];
@@ -88,7 +103,7 @@ export const issueMessages: Record<ErrorCode, string> = {
   NOT_FOUND: "This item is unavailable. Open Search History to find your runs.",
   RATE_LIMITED: "The search limit has been reached. Wait and try again.",
   BUSY: "A search is already running. Open Search History to check its status.",
-  PROVIDER_DISABLED: "This source is unavailable. Select Synthetic Data.",
+  PROVIDER_DISABLED: "This source is unavailable. Select an enabled source.",
   PROVIDER_AUTH: "Source access is unavailable. Choose an enabled source.",
   PROVIDER_FAILED:
     "The source could not return all results. Try the search again.",
