@@ -532,7 +532,11 @@ describe("local model veto on live posts (D-46)", () => {
 
   it("lets the model veto a rules-eligible post", async () => {
     const { result, liveReview } = await assess(live(question), "not_request");
-    expect(liveReview).toHaveBeenCalledWith({ text: question, question });
+    expect(liveReview).toHaveBeenCalledWith({
+      text: question,
+      kind: "question",
+      evidence: question,
+    });
     expect(result).toMatchObject({
       ok: true,
       data: {

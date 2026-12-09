@@ -10,7 +10,15 @@ import {
 import { controls, foldText, uuid } from "./discovery-input";
 import { draftPolicyFindings } from "./draft-policy";
 
+// `draft-v1` answers a life-insurance question. `opener-v1` (D-47) opens a
+// conversation about a life event and never mentions insurance. The prompt
+// follows the eligible kind of the post, so question drafts are unchanged.
 export const draftPromptVersion = "draft-v1";
+export const openerPromptVersion = "opener-v1";
+export const draftPromptVersions = [
+  draftPromptVersion,
+  openerPromptVersion,
+] as const;
 export const draftPolicyVersion = "draft-policy-v2";
 // A revision keeps the policy version that validated it when it was saved.
 export const draftPolicyVersions = [
@@ -28,12 +36,12 @@ export const draftIdentity = z.discriminatedUnion("engine", [
   z.strictObject({
     engine: z.literal("fixture"),
     modelId: z.literal(fixtureDraftModel),
-    promptVersion: z.literal(draftPromptVersion),
+    promptVersion: z.enum(draftPromptVersions),
   }),
   z.strictObject({
     engine: z.literal("model"),
     modelId: z.string().regex(/^(?!fixture)[a-z0-9][a-z0-9._:-]{0,63}$/),
-    promptVersion: z.literal(draftPromptVersion),
+    promptVersion: z.enum(draftPromptVersions),
   }),
 ]);
 export type DraftIdentity = z.output<typeof draftIdentity>;
@@ -135,6 +143,25 @@ export type ReviewTarget = {
 };
 
 export type DraftContext = NonNullable<ReturnType<typeof verifiedDraftContext>>;
+
+// The prompt a context is drafted with. An adapter's configured identity
+// names its engine and model; the workflow records this prompt with it.
+export function promptVersionFor(context: Pick<DraftContext, "kind">) {
+  return context.kind === "life_event"
+    ? openerPromptVersion
+    : draftPromptVersion;
+}
+
+// D-47: a generated opener for a life event never raises insurance, money,
+// illness or death. The author did not ask, and the reviewer decides whether
+// and how the topic comes up later. Operator edits are judged on the shared
+// policy alone.
+const insuranceTopic =
+  /\b(?:insur\w*|assur\w*|polic(?:y|ies)|premiums?|coverage|covered|beneficiar\w*|underwrit\w*|quotes?|financ\w*|money|savings?|protect\w*|risks?|death|die|dying|illness)\b/;
+
+export function allowsOpenerText(text: string) {
+  return !insuranceTopic.test(foldText(text));
+}
 export type DraftAdapter = {
   readonly identity: DraftIdentity;
   propose(context: DraftContext, signal: AbortSignal): unknown;
@@ -206,7 +233,24 @@ const fixtureReplies = new Map([
   ],
 ]);
 
-export const fixtureDraftReply = (quote: string) => fixtureReplies.get(quote);
+// D-47: replies to the labelled synthetic life events.
+const fixtureOpeners = new Map([
+  [
+    "Moved into our first house this weekend.",
+    "Congratulations on the move! Settling into a first home is a big milestone. What has been the best part of the first weekend there?",
+  ],
+  [
+    "We just welcomed our first baby last week.",
+    "Congratulations on the new arrival! The first weeks are such a whirlwind. How are things going so far?",
+  ],
+  [
+    "Just launched my own bakery after years of planning!",
+    "Congratulations on the launch! Opening the doors after so much planning is a huge step. What are you most looking forward to now?",
+  ],
+]);
+
+export const fixtureDraftReply = (quote: string) =>
+  fixtureReplies.get(quote) ?? fixtureOpeners.get(quote);
 
 function matchesFixtureReply(text: string, evidenceQuotes: string[]) {
   return evidenceQuotes.some((quote) => fixtureDraftReply(quote) === text);
@@ -240,6 +284,8 @@ export function canApproveWording(draft: Draft, context: DraftContext) {
     return false;
   if (draft.origin === "operator_edit")
     return draft.engine === null && draft.evidenceRefs === null;
+  if (context.kind === "life_event" && !allowsOpenerText(draft.text))
+    return false;
   if (draft.engine === "fixture") {
     if (draft.evidenceRefs === null)
       return matchesFixtureReply(draft.text, context.evidenceQuotes);
@@ -302,6 +348,7 @@ export function validateDraft(
 
   if (
     !allowsDraftText(text) ||
+    (context.kind === "life_event" && !allowsOpenerText(text)) ||
     (trusted.data.engine === "fixture" &&
       !matchesFixtureReply(text, evidenceQuotes))
   )

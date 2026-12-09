@@ -1,10 +1,12 @@
 import "server-only";
+import type { DraftKind } from "../../domain/assessment";
 import type { DraftAdapter } from "../../domain/draft";
 import { draftFixture } from "./fixture-draft";
 import {
   localModelDraft,
   localModelId,
   localRuntimeStatus,
+  requestLocalEvent,
   requestLocalIntent,
 } from "./local-model";
 
@@ -64,24 +66,31 @@ export async function generationMode(
   return (await runtimeStatus()) === "ready" ? "model" : "model_unavailable";
 }
 
+// `evidence` is the cited question or life-event sentence (D-47).
 export type LiveReview = (input: {
   text: string;
-  question: string;
+  kind: DraftKind;
+  evidence: string;
 }) => Promise<"request" | "not_request" | "unavailable">;
 
 const intentTimeoutMs = 20_000;
 
 // D-46: in model mode a live post that the rules found eligible gets one
-// yes/no check from the local model. A stopped runtime, timeout or invalid
-// answer reads as unavailable, and the rules decision stands.
+// yes/no check from the local model: `intent-v1` for a question, `event-v1`
+// for a life event (D-47). A stopped runtime, timeout or invalid answer
+// reads as unavailable, and the rules decision stands.
 export function configuredLiveReview(
   env: Environment = process.env,
   ask: typeof requestLocalIntent = requestLocalIntent,
+  askEvent: typeof requestLocalEvent = requestLocalEvent,
 ): LiveReview | undefined {
   if (draftGeneration(env).status !== "model") return undefined;
-  return async ({ text, question }) => {
+  return async ({ text, kind, evidence }) => {
     try {
-      return await ask(text, question, AbortSignal.timeout(intentTimeoutMs));
+      const signal = AbortSignal.timeout(intentTimeoutMs);
+      return kind === "life_event"
+        ? await askEvent(text, evidence, signal)
+        : await ask(text, evidence, signal);
     } catch {
       return "unavailable";
     }
