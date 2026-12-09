@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 import { getSettings } from "../../features/operations";
 import { generationMode } from "../../server/ai/draft-engine";
@@ -121,7 +122,10 @@ async function SettingsContent() {
           Live posts are read through the official public API, assessed by
           policy rules only, drafted only by the local model on this computer,
           and deleted 24 hours after the search. SIGNAL never posts to a
-          platform.
+          platform.{" "}
+          <Link href="/privacy" className="signal-link">
+            Privacy and terms
+          </Link>
         </p>
       </Card>
       <Card as="section" aria-labelledby="ai-heading" className="grid gap-4">
