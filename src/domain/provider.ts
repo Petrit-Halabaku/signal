@@ -15,6 +15,10 @@ export type ProviderPage = { records: SourceRecord[]; nextCursor?: string };
 
 export type SearchProvider = {
   key: ProviderKey;
+  // How many records one run may store and how many pages it may request.
+  // The defaults (20 results, 2 pages) apply when a provider sets none. The
+  // database enforces the same per-provider result limit.
+  limits?: { maxResults: number; maxPages: number };
   searchPage(
     input: { query: Query; cursor?: string; limit: number; deadlineAt: number },
     signal: AbortSignal,
@@ -50,14 +54,16 @@ export function blueskyPostUrl(uri: string) {
   return match ? `https://bsky.app/profile/${match[1]}/post/${match[2]}` : null;
 }
 
-function hasValidIdentity(
-  provider: ProviderKey,
+export function hasValidIdentity(
+  provider: string,
   externalId: string,
   sourceUrl: string | null,
 ) {
   if (provider === "synthetic")
     return isSyntheticFixtureId(externalId) && sourceUrl === null;
-  return sourceUrl !== null && blueskyPostUrl(externalId) === sourceUrl;
+  if (provider === "bluesky")
+    return sourceUrl !== null && blueskyPostUrl(externalId) === sourceUrl;
+  return false;
 }
 
 export function normalizeSourceRecord(
