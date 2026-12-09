@@ -378,9 +378,9 @@ export default async function DiscoveryRunPage({
                   className="signal-input"
                 >
                   <option value="all">All</option>
-                  <option value="unassessed">Unassessed</option>
+                  <option value="unassessed">Not assessed yet</option>
                   <option value="eligible">Eligible</option>
-                  <option value="view_only">View only</option>
+                  <option value="view_only">View-only</option>
                   <option value="excluded">Excluded</option>
                 </select>
               </label>
