@@ -38,6 +38,10 @@ On December 8, 2026, at the owner's request, `claude/project-thread-cc0l3g` was 
 
 On December 9, 2026 the owner asked for a layout redesign with GSAP, Lenis and an interactive home page. It is on `claude/project-thread-cz1lqq`, not merged ([D-41](DECISIONS.md#home-page-and-motion-redesign-proposal)). The next action is the owner's review. Merging it changes the UI in the P2-08 demo, so the demo must be re-recorded or the recorded commit cited. [Log](docs/AI-DEVELOPMENT-LOG.md#home-page-and-motion-redesign-december-9-2026)
 
+## Live eligibility question rules
+
+D-45 loosens the deterministic question rule that live posts pass through: a life-insurance question anywhere in the post, "lifeinsurance" and one-letter typos in "insurance", and an opening yes/no question word without "?". The change is uncommitted and handed over as a patch; the owner commits and pushes. The yield on live Bluesky searches (about 1 eligible in 300 before) is not yet measured, Fix 3 is limited to yes/no openers so headlines stay view-only. [Decision D-45](DECISIONS.md#live-eligibility-question-rules-decision)
+
 ## Open gates
 
 | Gate                                 | Current state                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
