@@ -30,7 +30,7 @@ const resultCursor = z.strictObject({
   runId: uuid,
   filter: resultFilter,
   sort: resultSort,
-  position: z.number().int().min(1).max(20),
+  position: z.number().int().min(1).max(100),
   id: uuid,
   postedAt: instant.nullable(),
 });
@@ -126,7 +126,7 @@ export function pageResults(
     return chronological || b.id.localeCompare(a.id);
   }
 
-  // A run has at most twenty memberships. Page and sort its current visible sources together.
+  // A run has at most 100 memberships (20 for synthetic data). Page and sort its current visible sources together.
   const ordered = memberships
     .filter(
       ({ conversation }) =>

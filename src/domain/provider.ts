@@ -15,6 +15,10 @@ export type ProviderPage = { records: SourceRecord[]; nextCursor?: string };
 
 export type SearchProvider = {
   key: ProviderKey;
+  // How many records one run may store and how many pages it may request.
+  // The defaults (20 results, 2 pages) apply when a provider sets none. The
+  // database enforces the same per-provider result limit.
+  limits?: { maxResults: number; maxPages: number };
   searchPage(
     input: { query: Query; cursor?: string; limit: number; deadlineAt: number },
     signal: AbortSignal,
