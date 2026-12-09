@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import { Button } from "../_components/ui/button";
 import { AlertIcon } from "../_components/ui/icons";
+import { PasswordInput } from "../_components/ui/password-input";
 import { signIn } from "./actions";
 
 export function SignInForm({ next }: { next: string }) {
@@ -10,7 +11,7 @@ export function SignInForm({ next }: { next: string }) {
   return (
     <form action={action} className="grid gap-5">
       <input name="next" type="hidden" value={next} />
-      <label className="grid gap-2 text-sm font-medium">
+      <label className="signal-field">
         Email
         <input
           name="email"
@@ -22,17 +23,21 @@ export function SignInForm({ next }: { next: string }) {
           maxLength={254}
         />
       </label>
-      <label className="grid gap-2 text-sm font-medium">
-        Password
-        <input
+      <div className="grid gap-2">
+        <label
+          htmlFor="sign-in-password"
+          className="text-[0.8125rem] font-medium tracking-[-0.005em]"
+        >
+          Password
+        </label>
+        <PasswordInput
+          id="sign-in-password"
           name="password"
-          type="password"
           autoComplete="current-password"
-          className="signal-input font-normal"
           required
           maxLength={256}
         />
-      </label>
+      </div>
       {message && (
         <p
           role="alert"

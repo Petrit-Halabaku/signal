@@ -117,7 +117,7 @@ export function DraftControls({
     return (
       <div className="grid gap-3 border-t border-border pt-5">
         {dirty && (
-          <label className="grid gap-1.5 text-sm font-medium">
+          <label className="signal-field">
             Unsaved draft wording
             <textarea
               className="signal-input w-full font-normal"
@@ -163,7 +163,10 @@ export function DraftControls({
       >
         <div className="grid gap-1.5">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <label htmlFor="draft-wording" className="text-sm font-medium">
+            <label
+              htmlFor="draft-wording"
+              className="text-[0.8125rem] font-medium tracking-[-0.005em]"
+            >
               Edit draft wording
             </label>
             {/* The limit is enforced by maxLength; the count is a visual aid. */}
@@ -234,7 +237,7 @@ export function DraftControls({
           <span className="signal-eyebrow">Approve</span>
           <label className="flex items-start gap-3 text-sm">
             <input
-              className="mt-0.5 size-4 shrink-0 accent-action"
+              className="mt-0.5 size-4 shrink-0 rounded-signal-xs accent-action"
               type="checkbox"
               name="reviewAttested"
               value="true"
@@ -255,7 +258,7 @@ export function DraftControls({
           operationKey={operationKeys.reject}
         >
           <span className="signal-eyebrow">Reject</span>
-          <label className="grid gap-1.5 text-sm font-medium">
+          <label className="signal-field">
             Rejection reason
             <select
               name="reason"

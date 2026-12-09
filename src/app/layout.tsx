@@ -3,8 +3,9 @@ import type { ReactNode } from "react";
 import { themeStorageKey } from "./_components/ui/theme";
 import "./globals.css";
 
-// Applies a saved theme before first paint so a chosen theme never flashes.
-const themeScript = `try{var t=localStorage.getItem(${JSON.stringify(themeStorageKey)});if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}`;
+// Runs before first paint: applies a saved theme so it never flashes, and
+// marks <html> when motion is allowed so entrance animations can start hidden.
+const themeScript = `try{var d=document.documentElement,t=localStorage.getItem(${JSON.stringify(themeStorageKey)});if(t==="light"||t==="dark")d.dataset.theme=t;if(matchMedia("(prefers-reduced-motion: no-preference)").matches)d.classList.add("signal-motion")}catch(e){}`;
 
 export const metadata: Metadata = {
   title: "SIGNAL",

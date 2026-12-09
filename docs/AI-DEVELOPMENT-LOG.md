@@ -1283,3 +1283,7 @@ Results: `npm run typecheck`, `npm run lint` and `npm run format:check` passed; 
 ## Browser tab icon, December 9, 2026
 
 Owner request after PR 5 merged; branch `claude/project-thread-cz1lqq` restarted from `main` at `ddc1a98`. Added the SIGNAL mark as `src/app/icon.svg` (arcs switch to light in dark mode), `src/app/favicon.ico` (16, 32 and 48 px) and `src/app/apple-icon.png` (180 px, dark tile). `npm run build` lists both icon routes as static; the home page HTML links all three, and each returned 200 from `next start`. Lint and format checks passed.
+
+## Animated sign-in and registration, December 9, 2026
+
+Owner request; delivered as a patch, not committed (the owner commits and pushes). `AuthLayout` now has a typographic brand panel (two-line statement, numbered principles as a hairline index, pulsing rings) and a form column with the theme switcher. New `auth-motion.tsx` loads GSAP after hydration only when motion is allowed. The pre-paint script adds `html.signal-motion` in that case, so the elements start in place, with a CSS fallback that reveals them after 2.5 seconds if GSAP never runs. The form column only moves and never fades. The first full Chromium run failed the registration axe check (color contrast) because axe ran while the fields were fading in. After the change, all 26 Chromium tests passed. Mistakes caught in screenshots: GSAP read the CSS start transform as a pixel offset and left the headline hidden until `y: 0` was set explicitly, and in dark mode the panel had no edge until a border was added.

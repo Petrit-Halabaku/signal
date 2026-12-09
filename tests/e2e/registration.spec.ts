@@ -63,6 +63,14 @@ test("registers an operator, returns to the requested page and keeps their data 
     await name.fill(account.name);
     await email.fill(other.credentials.email);
     await password.fill(account.password);
+    // The password can be shown and hidden again without losing its value.
+    const reveal = page.getByRole("button", { name: "Show password" });
+    await expect(reveal).toHaveAttribute("aria-pressed", "false");
+    await reveal.click();
+    await expect(password).toHaveAttribute("type", "text");
+    await page.getByRole("button", { name: "Hide password" }).click();
+    await expect(password).toHaveAttribute("type", "password");
+    await expect(password).toHaveValue(account.password);
     await submit.click();
     await expect(page.getByRole("main").getByRole("alert")).toHaveText(
       "An account with this email already exists. Sign in instead.",

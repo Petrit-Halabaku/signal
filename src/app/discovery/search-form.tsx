@@ -35,7 +35,7 @@ export function SearchForm({
         </>
       ) : (
         <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_13rem]">
-          <label className="grid content-start gap-2 text-sm font-medium">
+          <label className="signal-field">
             Keywords or hashtags
             <span className="relative">
               <SearchIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" />
@@ -56,11 +56,11 @@ export function SearchForm({
                 required
               />
             </span>
-            <span id="query-help" className="font-normal text-muted">
+            <span id="query-help" className="signal-hint">
               Enter up to five words or hashtags.
             </span>
           </label>
-          <label className="grid content-start gap-2 text-sm font-medium">
+          <label className="signal-field">
             Source
             <select name="provider" className="signal-input font-normal">
               {sources.map(({ key, label }) => (

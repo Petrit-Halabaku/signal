@@ -1,12 +1,20 @@
 "use client";
 
-import { useActionState, useEffect, useRef, useState } from "react";
+import {
+  useActionState,
+  useEffect,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type ComponentProps,
+} from "react";
 import {
   registrationLimits,
   type RegistrationField,
 } from "../../domain/registration";
 import { Button } from "../_components/ui/button";
 import { AlertIcon } from "../_components/ui/icons";
+import { PasswordInput } from "../_components/ui/password-input";
 import { register } from "./actions";
 
 const fields: {
@@ -43,6 +51,14 @@ const fields: {
   },
 ];
 
+function Input({ type, ...props }: ComponentProps<"input">) {
+  return type === "password" ? (
+    <PasswordInput {...props} />
+  ) : (
+    <input type={type} className="signal-input" {...props} />
+  );
+}
+
 export function SignUpForm({ next }: { next: string }) {
   const [state, action, pending] = useActionState(register, null);
   // Controlled values survive React's form reset after an action, so a
@@ -71,14 +87,21 @@ export function SignUpForm({ next }: { next: string }) {
             .join(" ") || undefined;
         return (
           <div key={field.name} className="grid gap-2">
-            <label
-              htmlFor={`register-${field.name}`}
-              className="text-sm font-medium"
-            >
-              {field.label}
-            </label>
-            <input
-              ref={(element) => {
+            <div className="signal-field-head">
+              <label
+                htmlFor={`register-${field.name}`}
+                className="text-[0.8125rem] font-medium tracking-[-0.005em]"
+              >
+                {field.label}
+              </label>
+              {field.help && (
+                <p id={`${field.name}-help`} className="signal-hint">
+                  {field.help}
+                </p>
+              )}
+            </div>
+            <Input
+              ref={(element: HTMLInputElement | null) => {
                 if (element) inputs.current[field.name] = element;
               }}
               id={`register-${field.name}`}
@@ -86,30 +109,24 @@ export function SignUpForm({ next }: { next: string }) {
               type={field.type}
               autoComplete={field.autoComplete}
               value={values[field.name]}
-              onChange={(event) =>
+              onChange={(event: ChangeEvent<HTMLInputElement>) =>
                 setValues((current) => ({
                   ...current,
                   [field.name]: event.target.value,
                 }))
               }
               spellCheck={false}
-              className="signal-input"
               required
               minLength={field.minLength}
               maxLength={field.maxLength}
               aria-invalid={invalid || undefined}
               aria-describedby={describedBy}
             />
-            {field.help && (
-              <p id={`${field.name}-help`} className="text-sm text-muted">
-                {field.help}
-              </p>
-            )}
             {invalid && (
               <p
                 id={`${field.name}-error`}
                 role="alert"
-                className="flex gap-2 text-sm text-critical"
+                className="flex gap-2 text-[0.8125rem] text-critical"
               >
                 <AlertIcon className="mt-px size-4 shrink-0" />
                 {state.message}
