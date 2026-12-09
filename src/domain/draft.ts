@@ -202,10 +202,20 @@ const links = /\b(?:https?|ftp|mailto|tel):|\b(?:[a-z0-9-]+\.)+[a-z]{2,}\b/i;
 const details =
   /\b(?:send|share|provide|give|leave|text|email)\b[^.!?\n]{0,45}\b(?:phone number|email address|contact details|full name|social security number|mailing address)\b|\b\d+(?:[.,]\d+)?\s*(?:usd|dollars?|euros?|pounds?)\b/iu;
 
+// D-47: a generated life-event opener may congratulate the author on the
+// child they announced ("your first baby"). Only this phrase is exempt from
+// the `personal_context` rule, and only for generated openers; every other
+// rule still applies, and operator edits get no exemption.
+const announcedChild =
+  /\byour\s+(?:(?:new|first|little|baby|newborn)\s+)?(?:baby|son|daughter|twins|little one|newborn)\b/giu;
+
 // Applies the current policy: every `draft-policy-v1` check plus the
 // `draft-policy-v2` rules. Generation, regeneration, operator edits and approval
 // of the exact saved revision all call this function on the server.
-export function allowsDraftText(text: string) {
+export function allowsDraftText(text: string, opener = false) {
+  const policyCopy = opener
+    ? text.replace(announcedChild, "the new arrival")
+    : text;
   return (
     draftText.safeParse(text).success &&
     !controls.test(text.replaceAll("\n", "")) &&
@@ -214,7 +224,7 @@ export function allowsDraftText(text: string) {
     !links.test(text) &&
     !prohibited.test(foldText(text)) &&
     !details.test(text) &&
-    draftPolicyFindings(text).length === 0
+    draftPolicyFindings(policyCopy).length === 0
   );
 }
 
@@ -278,7 +288,10 @@ function citedEvidence(refs: unknown, context: DraftContext) {
 export function canApproveWording(draft: Draft, context: DraftContext) {
   if (
     draft.text === null ||
-    !allowsDraftText(draft.text) ||
+    !allowsDraftText(
+      draft.text,
+      context.kind === "life_event" && draft.origin !== "operator_edit",
+    ) ||
     context.evidenceQuotes.length === 0
   )
     return false;
@@ -347,7 +360,7 @@ export function validateDraft(
     return { code: "INVALID_OUTPUT" };
 
   if (
-    !allowsDraftText(text) ||
+    !allowsDraftText(text, context.kind === "life_event") ||
     (context.kind === "life_event" && !allowsOpenerText(text)) ||
     (trusted.data.engine === "fixture" &&
       !matchesFixtureReply(text, evidenceQuotes))

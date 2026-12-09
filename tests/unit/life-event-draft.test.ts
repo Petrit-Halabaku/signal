@@ -170,4 +170,33 @@ describe("life-event drafts (D-47)", () => {
       }),
     );
   });
+
+  it("lets a generated opener congratulate on the announced baby, and nothing more", async () => {
+    const { context } = await contextOf(events[1]);
+    const attempt = (text: string, kind = context) =>
+      validateDraft(kind, {
+        ...mockModelIdentity,
+        promptVersion: openerPromptVersion,
+        output: {
+          status: "draft",
+          text,
+          evidenceQuotes: [kind.evidenceQuotes[0]],
+          abstainReason: null,
+        },
+      });
+    const baby =
+      "Congratulations on welcoming your first baby! The first weeks are such a whirlwind. How are things going so far?";
+    expect(attempt(baby)).toEqual({ text: baby, evidenceRefs: [0] });
+    expect(allowsDraftText(baby)).toBe(false);
+    expect(
+      attempt(
+        "Congratulations on your first baby! Your partner must be thrilled too. How are things going?",
+      ),
+    ).toEqual({ code: "UNSAFE_DRAFT" });
+    expect(
+      attempt(
+        "Congratulations on your baby! Since you have kids now, how are things going so far?",
+      ),
+    ).toEqual({ code: "UNSAFE_DRAFT" });
+  });
 });
