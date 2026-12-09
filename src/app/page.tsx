@@ -56,6 +56,9 @@ export default function HomePage() {
           <ShieldIcon className="mt-px size-4 shrink-0 text-positive" />
           Nothing is sent automatically. SIGNAL has no send action.
         </p>
+        <Link href="/privacy" className="signal-link mt-2 inline-block text-sm">
+          Privacy and terms
+        </Link>
       </section>
     </main>
   );
