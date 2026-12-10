@@ -274,6 +274,13 @@ const personalEvent = new RegExp(
 const hedged =
   /(?:\b(?:not|never|no|if|when|unless|wish|hope|hoping|someday|before|the year|since|after)|n['’]t)\s+(?:[\p{L}-]+\s+)?$/iu;
 
+// A life event dated a year or more back, or months back, just after the
+// match ("was born 16 months ago", "bought our house two years ago", "last
+// year") is history, not news (December 10, 2026, with the past-time
+// clauses above).
+const dated =
+  /^[^.!?\n]{0,20}?\b(?:(?:months|years|a year|one year) ago|last year)\b/iu;
+
 // The evidence for a life event is the sentence that states it, or the
 // matched words alone when that sentence is longer than an evidence quote
 // may be. A quote that contains masked contact details is never cited.
@@ -282,6 +289,7 @@ export function personalLifeEvent(text: string) {
     const start = match.index;
     const end = start + match[0].length;
     if (hedged.test(text.slice(Math.max(0, start - 24), start))) continue;
+    if (dated.test(text.slice(end, end + 32))) continue;
     const before = text.slice(0, start).search(/[^.!?\n]*$/u);
     const after = text.slice(end).search(/[.!?\n]|$/u);
     const sentence = text

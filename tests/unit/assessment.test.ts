@@ -456,6 +456,11 @@ describe("eligibility-v2 life events (D-47)", () => {
       "We got married on Saturday and I can't stop smiling",
       "We got married on Saturday and I can't stop smiling",
     ],
+    [
+      "a birth weeks ago",
+      "Our son was born three weeks ago.",
+      "Our son was born three weeks ago.",
+    ],
   ])("makes %s eligible and cites its sentence", async (_, body, quote) => {
     const result = await rules(body);
     expect(result).toMatchObject({
@@ -513,6 +518,12 @@ describe("eligibility-v2 life events (D-47)", () => {
       "an 'after' clause",
       "After we bought our first house the boiler broke twice.",
     ],
+    [
+      "a birth dated months back",
+      "My daughter was born 16 months ago, and we have done a Polaroid every week.",
+    ],
+    ["a purchase dated years back", "We bought our first house two years ago."],
+    ["a wedding dated last year", "We got married last year in Lisbon."],
   ])("keeps %s view-only", async (_, body) => {
     const result = await rules(body);
     expect(result?.eligibility).toBe("view_only");
