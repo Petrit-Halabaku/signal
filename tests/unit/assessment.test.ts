@@ -504,6 +504,15 @@ describe("eligibility-v2 life events (D-47)", () => {
       "We just bought our first home, said no one in this economy lol",
     ],
     ["promotion", "I just started my own insurance agency, DM me for quotes"],
+    [
+      "a birth told as history",
+      "The year our daughter was born, my brother gave us a microwave.",
+    ],
+    ["a 'since' clause", "Since our son was born I have not slept past six."],
+    [
+      "an 'after' clause",
+      "After we bought our first house the boiler broke twice.",
+    ],
   ])("keeps %s view-only", async (_, body) => {
     const result = await rules(body);
     expect(result?.eligibility).toBe("view_only");
