@@ -120,9 +120,9 @@ async function SettingsContent() {
         </dl>
         <p className="text-sm text-muted">
           Live posts are read through the official public API, assessed by
-          policy rules only, drafted only by the local model on this computer,
-          and deleted 24 hours after the search. SIGNAL never posts to a
-          platform.{" "}
+          policy rules that the local model can only overrule towards view-only,
+          drafted only by that model on this computer, and deleted 24 hours
+          after the search. SIGNAL never posts to a platform.{" "}
           <Link href="/privacy" className="signal-link">
             Privacy and terms
           </Link>
