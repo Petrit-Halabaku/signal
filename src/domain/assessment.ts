@@ -268,9 +268,11 @@ const personalEvent = new RegExp(
   "giu",
 );
 // A negation, condition or wish just before the match: "not", "never",
-// "if", "when", "wish", "hope", "someday".
+// "if", "when", "wish", "hope", "someday". On December 10, 2026 the owner
+// added past-time clauses ("the year", "since", "after"), so a birth or
+// purchase told as history is never congratulated as news.
 const hedged =
-  /(?:\b(?:not|never|no|if|when|unless|wish|hope|hoping|someday|before)|n['’]t)\s+(?:[\p{L}-]+\s+)?$/iu;
+  /(?:\b(?:not|never|no|if|when|unless|wish|hope|hoping|someday|before|the year|since|after)|n['’]t)\s+(?:[\p{L}-]+\s+)?$/iu;
 
 // The evidence for a life event is the sentence that states it, or the
 // matched words alone when that sentence is longer than an evidence quote
