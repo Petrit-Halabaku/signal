@@ -504,6 +504,15 @@ describe("eligibility-v2 life events (D-47)", () => {
       "We just bought our first home, said no one in this economy lol",
     ],
     ["promotion", "I just started my own insurance agency, DM me for quotes"],
+    [
+      "a birth told as history",
+      "The year our daughter was born, my brother gave us a microwave.",
+    ],
+    ["a 'since' clause", "Since our son was born I have not slept past six."],
+    [
+      "an 'after' clause",
+      "After we bought our first house the boiler broke twice.",
+    ],
   ])("keeps %s view-only", async (_, body) => {
     const result = await rules(body);
     expect(result?.eligibility).toBe("view_only");
@@ -519,6 +528,20 @@ describe("eligibility-v2 life events (D-47)", () => {
     ["a funeral", "Planning the funeral while we move into our new home."],
     ["pregnancy loss", "We were expecting but had a miscarriage."],
     ["a NICU stay", "Our baby was born early and is in the NICU."],
+    [
+      "a memorial post",
+      "National Microwave Day in memory of my late brother (died Aug. 2nd of Pancreatic Cancer). The year our daughter was born, he gave us our first microwave.",
+    ],
+    [
+      "a late relative",
+      "Our late dad would have loved that our son was born today.",
+    ],
+    ["a death", "My grandma died in March. We just bought our first house."],
+    ["cancer", "Halfway through chemo and we just welcomed our baby girl."],
+    [
+      "rest in peace",
+      "Rest in peace, Grandpa. Our daughter was born this morning.",
+    ],
   ])("excludes %s, even beside a life event", async (_, body) => {
     await expect(rules(body)).resolves.toMatchObject({
       eligibility: "excluded",
