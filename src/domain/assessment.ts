@@ -144,7 +144,11 @@ export function mentionsLifeInsurance(text: string) {
 }
 // D-47 adds the death of someone close, pregnancy loss, and terminal and
 // hospice care. Grief stays excluded even though the brief lists "losing a
-// parent": SIGNAL never drafts to a bereaved person.
+// parent": SIGNAL never drafts to a bereaved person. A live post written "in
+// memory of my late brother (died ...)" slipped past the contiguous patterns,
+// so any "died", "late" before a close person, a memorial phrase, or cancer
+// and chemotherapy also excludes. These may exclude jokes such as "I died
+// laughing", which only lowers yield.
 const close =
   "(?:mom|mum|mother|dad|father|parents?|grand(?:ma|pa|mother|father|parents?)|husband|wife|partner|spouse|son|daughter|child|baby|brother|sister|best friend)";
 const vulnerable = new RegExp(
@@ -153,6 +157,7 @@ const vulnerable = new RegExp(
     `\\b(?:my|our) (?:late |beloved )?${close} (?:died|has died|passed|is dying)\\b`,
     `\\b(?:lost|losing|death of|passing of) (?:my|our) ${close}\\b`,
     "\\b(?:funeral|miscarr\\w*|stillb(?:orn|irth)|lost the baby|nicu|hospice|terminal(?:ly)? ill|widow(?:ed|er)?)\\b",
+    `\\b(?:died|in (?:loving )?memory of|rest in peace|(?:my|our|his|her|their) late ${close}|cancer|chemo(?:therapy)?)\\b`,
   ].join("|"),
 );
 const minor =
