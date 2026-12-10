@@ -75,6 +75,29 @@ The owner connected the Vercel project `signal` to this repository on December 1
 - `vercel.json` sets `git.deploymentEnabled` to `"**": false` and `"main": true`. A push to any other branch creates no deployment, and a pull request gets no preview. Keep `**` rather than `*`, because minimatch's `*` stops at `/` and would still deploy `fix/…` and `claude/…` branches.
 - The project's Ignore Command, `[ "$VERCEL_GIT_COMMIT_REF" != "main" ]`, cancels the build for any other branch. It covers branches cut before `vercel.json` existed, which do not carry the rule. It appears under **Build and Deployment → Ignored Build Step** in the project settings; `vercel project inspect` does not list it.
 
-Vercel runs `npm run build`, which needs no credentials. At runtime the app reads `SIGNAL_SUPABASE_TARGET=hosted`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` and `SUPABASE_SECRET_KEY` from the [hosted Supabase project](#hosted-supabase-project), and optionally `SIGNAL_BLUESKY_DISCOVERY` and `SIGNAL_CONTACT_EMAIL`. The migration variables belong in `.local/hosted-db.env` only. Run `npm run db:migrate:hosted` before merging a change that needs a new migration, because the merge deploys at once. The local model listens on loopback only, so model mode cannot reach it on Vercel. `package.json` pins Node.js 22 through `engines`, while the project setting says 26.x.
+Vercel runs `npm run build`, which needs no credentials. At runtime the app reads `SIGNAL_SUPABASE_TARGET=hosted`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` and `SUPABASE_SECRET_KEY` from the [hosted Supabase project](#hosted-supabase-project), and optionally `SIGNAL_BLUESKY_DISCOVERY` and `SIGNAL_CONTACT_EMAIL`. The migration variables belong in `.local/hosted-db.env` only. Run `npm run db:migrate:hosted` before merging a change that needs a new migration, because the merge deploys at once. The local model listens on loopback, so Vercel reaches it only through the tunnel in [Drafting on Vercel](#drafting-on-vercel) (D-49). `package.json` pins Node.js 22 through `engines`, while the project setting says 26.x.
 
 `vercel link --project signal` links a checkout to the project. It also writes a `VERCEL_OIDC_TOKEN` into `.env.local` and may append a duplicate `.vercel` line to `.gitignore`. To roll back production, run `vercel rollback <deployment>`; rollback stops new pushes to `main` from going live until `vercel promote <deployment>` restores automatic releases. To lift the branch rule, delete `vercel.json` and run `vercel project update signal --auto-detect ignore-command`.
+
+## Drafting on Vercel
+
+[D-49](../DECISIONS.md#hosted-drafting-decision) lets the production site draft with the approved model on the owner's Mac through an HTTPS tunnel. The model, weights and llama.cpp binaries stay as D-32 pins them. Drafting on the site works only while the Mac is awake and the tunnel runs; otherwise Generate shows "runtime is not running".
+
+On the Mac, once:
+
+1. Create the key: `openssl rand -hex 32 > .local/pilot/api-key && chmod 600 .local/pilot/api-key`.
+2. Restart the runtime so it requires the key: `npm run pilot:runtime -- stop`, then `npm run pilot:runtime -- start`. It prints "Requiring the bearer key".
+3. Add `SIGNAL_MODEL_KEY=` followed by the key (`cat .local/pilot/api-key`) to `.local/hosted.env` and `.env.local`, then restart the local app. Without it, the local app gets 401 from its own runtime. `npm run pilot:eval` sends no key: delete the key file and restart the runtime before running it.
+
+Each session:
+
+4. Keep the Mac awake (`caffeinate -dims`) and start the tunnel: `brew install cloudflared`, then `cloudflared tunnel --http-host-header 127.0.0.1:9931 --url http://127.0.0.1:9931`. llama-server refuses requests whose Host header is not loopback (403 "Cross-origin request not allowed"), so the tunnel must rewrite it. Copy the `https://….trycloudflare.com` address it prints. The address changes on every restart. For a fixed address, use a named Cloudflare tunnel on your own domain or `tailscale funnel 9931`.
+5. Check it from anywhere: `curl -s https://<tunnel>/health` returns `{"status":"ok"}`, and `curl -s -o /dev/null -w '%{http_code}\n' -X POST https://<tunnel>/v1/chat/completions -H 'content-type: application/json' -d '{}'` returns `401`.
+
+In the Vercel project (Settings → Environment Variables, Production; mark the key Sensitive):
+
+6. Set `SIGNAL_DRAFT_ENGINE=model`, `SIGNAL_DRAFT_MODEL=granite-4.2-3b-q4-k-m`, `SIGNAL_MODEL_URL=https://<tunnel>` and `SIGNAL_MODEL_KEY=<key>`.
+7. Variables apply only to new deployments. After the change that adds `SIGNAL_MODEL_URL` reaches `main`, or after any later change of the tunnel address, redeploy production (Deployments → … → Redeploy, or `vercel redeploy amanet-test.vercel.app`).
+8. Open Settings on the production site: it should show the approved local model as ready, and Generate should work on an eligible post.
+
+To stop hosted drafting, remove `SIGNAL_MODEL_URL` in Vercel and redeploy, or stop the tunnel.

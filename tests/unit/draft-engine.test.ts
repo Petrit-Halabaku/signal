@@ -1180,6 +1180,7 @@ describe("L6 configuration and activation gate", () => {
       [...adapter.matchAll(/from\s+["']([^"']+)["']/g)].map(([, name]) => name),
     ).toEqual([
       "node:http",
+      "node:https",
       "@ai-sdk/openai-compatible",
       "ai",
       "zod",

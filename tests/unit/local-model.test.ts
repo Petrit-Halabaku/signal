@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { tracingChannel } from "node:diagnostics_channel";
 import { readFileSync } from "node:fs";
 import http from "node:http";
+import https from "node:https";
 import type { AddressInfo } from "node:net";
 import { AI_SDK_TELEMETRY_TRACING_CHANNEL } from "ai";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -30,10 +31,13 @@ import {
   intentInstructions,
   localModelDraft,
   localModelId,
+  configuredTransport,
   localRuntimeStatus,
   loopbackFetch,
+  modelEndpoint,
   openerInstructions,
   loopbackTransport,
+  tunnelTransport,
   type Transport,
 } from "../../src/server/ai/local-model";
 
@@ -592,6 +596,129 @@ describe("loopback transport", () => {
       await expect(pending).rejects.toThrow();
     } finally {
       await server.close();
+    }
+  });
+});
+
+describe("model endpoint configuration (D-49)", () => {
+  const key = "k".repeat(40);
+  const tunnel = "https://granite.example.trycloudflare.com";
+
+  it("defaults to the loopback runtime, with an optional key", () => {
+    expect(modelEndpoint({})).toEqual({
+      origin: "http://127.0.0.1:9931",
+      key: null,
+      remote: false,
+    });
+    expect(modelEndpoint({ SIGNAL_MODEL_KEY: key })).toEqual({
+      origin: "http://127.0.0.1:9931",
+      key,
+      remote: false,
+    });
+  });
+
+  it("accepts a bare HTTPS origin with a long key", () => {
+    expect(
+      modelEndpoint({ SIGNAL_MODEL_URL: `${tunnel}/`, SIGNAL_MODEL_KEY: key }),
+    ).toEqual({ origin: tunnel, key, remote: true });
+  });
+
+  it.each([
+    ["plain HTTP", { SIGNAL_MODEL_URL: "http://granite.example.com" }],
+    ["a path", { SIGNAL_MODEL_URL: `${tunnel}/v1` }],
+    ["a query", { SIGNAL_MODEL_URL: `${tunnel}/?x=1` }],
+    [
+      "credentials",
+      { SIGNAL_MODEL_URL: "https://user:pw@granite.example.com" },
+    ],
+    ["no URL scheme", { SIGNAL_MODEL_URL: "granite.example.com" }],
+    ["a missing key", { SIGNAL_MODEL_URL: tunnel, SIGNAL_MODEL_KEY: "" }],
+    ["a short key", { SIGNAL_MODEL_URL: tunnel, SIGNAL_MODEL_KEY: "short" }],
+    ["a key with spaces", { SIGNAL_MODEL_KEY: `${key} x` }],
+  ])("fails closed on %s", async (_label, partial) => {
+    const env = { SIGNAL_MODEL_KEY: key, ...partial };
+    expect(modelEndpoint(env)).toBeNull();
+    expect(
+      draftGeneration({
+        SIGNAL_DRAFT_ENGINE: "model",
+        SIGNAL_DRAFT_MODEL: localModelId,
+        ...env,
+      }),
+    ).toMatchObject({ status: "disabled", reason: "invalid_configuration" });
+    const connect = vi.spyOn(https, "request");
+    await expect(
+      configuredTransport(env)(`${tunnel}/health`, { method: "GET" }),
+    ).rejects.toThrow("Refused local model configuration");
+    expect(connect).not.toHaveBeenCalled();
+  });
+
+  it("keeps model mode on for a valid tunnel", () => {
+    expect(
+      draftGeneration({
+        SIGNAL_DRAFT_ENGINE: "model",
+        SIGNAL_DRAFT_MODEL: localModelId,
+        SIGNAL_MODEL_URL: tunnel,
+        SIGNAL_MODEL_KEY: key,
+      }).status,
+    ).toBe("model");
+  });
+
+  it("refuses a tunnel origin that is not HTTPS or a weak key", () => {
+    expect(() => tunnelTransport("http://granite.example.com", key)).toThrow(
+      "Refused local model configuration",
+    );
+    expect(() => tunnelTransport(tunnel, "short")).toThrow(
+      "Refused local model configuration",
+    );
+  });
+
+  it.each([
+    ["plain HTTP", "http://granite.example.trycloudflare.com/health", "GET"],
+    ["another host", "https://evil.example.com/health", "GET"],
+    [
+      "another port",
+      "https://granite.example.trycloudflare.com:8443/health",
+      "GET",
+    ],
+    ["another path", `${tunnel}/v1/completions`, "POST"],
+    ["a query", `${tunnel}/v1/chat/completions?x=1`, "POST"],
+    ["the wrong method", `${tunnel}/v1/chat/completions`, "GET"],
+  ])("tunnel refuses %s before connecting", async (_label, url, method) => {
+    const connect = vi.spyOn(https, "request");
+    await expect(
+      tunnelTransport(tunnel, key)(url, {
+        method,
+        body: method === "POST" ? "{}" : undefined,
+      }),
+    ).rejects.toThrow("Refused local model request");
+    expect(connect).not.toHaveBeenCalled();
+  });
+
+  it("sends only the configured key as a bearer token on loopback", async () => {
+    let authorization: string | undefined;
+    const server = http.createServer((req, res) => {
+      authorization = req.headers.authorization;
+      req.resume();
+      res.writeHead(200, { "content-type": "application/json" });
+      res.end('{"status":"ok"}');
+    });
+    await new Promise<void>((resolve) =>
+      server.listen(0, "127.0.0.1", resolve),
+    );
+    const { port } = server.address() as AddressInfo;
+    try {
+      await loopbackTransport(port, key)(`http://127.0.0.1:${port}/health`, {
+        method: "GET",
+        headers: { authorization: "Bearer someone-else" },
+      });
+      expect(authorization).toBe(`Bearer ${key}`);
+      await loopbackTransport(port)(`http://127.0.0.1:${port}/health`, {
+        method: "GET",
+        headers: { authorization: "Bearer someone-else" },
+      });
+      expect(authorization).toBeUndefined();
+    } finally {
+      await new Promise<void>((resolve) => server.close(() => resolve()));
     }
   });
 });
