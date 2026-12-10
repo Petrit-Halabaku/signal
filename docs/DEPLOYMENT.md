@@ -100,4 +100,6 @@ In the Vercel project (Settings → Environment Variables, Production; mark the 
 7. Variables apply only to new deployments. After the change that adds `SIGNAL_MODEL_URL` reaches `main`, or after any later change of the tunnel address, redeploy production (Deployments → … → Redeploy, or `vercel redeploy amanet-test.vercel.app`).
 8. Open Settings on the production site: it should show the approved local model as ready, and Generate should work on an eligible post.
 
+`npm run tunnel:deploy` does steps 4–7 in one go. It starts the runtime if needed, checks the new tunnel from outside before changing anything, writes `SIGNAL_MODEL_URL` to `.env.local` (and to `.local/hosted.env` with `-- --local-too`), sets it in Vercel Production, redeploys, and stops the old tunnel only after the redeploy succeeds. `npm run tunnel:deploy -- --check` tests a temporary second tunnel and changes nothing. [model-tunnel.sh](../scripts/model-tunnel.sh)
+
 To stop hosted drafting, remove `SIGNAL_MODEL_URL` in Vercel and redeploy, or stop the tunnel.
