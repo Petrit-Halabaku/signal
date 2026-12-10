@@ -89,17 +89,21 @@ On the Mac, once:
 2. Restart the runtime so it requires the key: `npm run pilot:runtime -- stop`, then `npm run pilot:runtime -- start`. It prints "Requiring the bearer key".
 3. Add `SIGNAL_MODEL_KEY=` followed by the key (`cat .local/pilot/api-key`) to `.local/hosted.env` and `.env.local`, then restart the local app. Without it, the local app gets 401 from its own runtime. `npm run pilot:eval` sends no key: delete the key file and restart the runtime before running it.
 
-Each session:
+The tunnel, once. It is a named Cloudflare tunnel on the owner's domain, so its address never changes:
 
-4. Keep the Mac awake (`caffeinate -dims`) and start the tunnel: `brew install cloudflared`, then `cloudflared tunnel --http-host-header 127.0.0.1:9931 --url http://127.0.0.1:9931`. llama-server refuses requests whose Host header is not loopback (403 "Cross-origin request not allowed"), so the tunnel must rewrite it. Copy the `https://….trycloudflare.com` address it prints. The address changes on every restart. For a fixed address, use a named Cloudflare tunnel on your own domain or `tailscale funnel 9931`.
-5. Check it from anywhere: `curl -s https://<tunnel>/health` returns `{"status":"ok"}`, and `curl -s -o /dev/null -w '%{http_code}\n' -X POST https://<tunnel>/v1/chat/completions -H 'content-type: application/json' -d '{}'` returns `401`.
+4. In the Cloudflare dashboard, open Zero Trust → Networks → Tunnels → Create a tunnel → Cloudflared, and name it `signal-granite`. Run the install command it shows (`sudo cloudflared service install <token>`) in your own terminal, and keep the token out of the repository and of chats. cloudflared then runs as a macOS service and reconnects after a reboot.
+5. Add the public hostname `granite.petrithalabaku.com` → HTTP `127.0.0.1:9931`, and under Additional application settings → HTTP Settings set **HTTP Host Header** to `127.0.0.1:9931`. llama-server refuses requests whose Host header is not loopback, and requests that carry a browser `Origin` header (403 "Cross-origin request not allowed"). Opening the address in a browser therefore shows 403, while the app's server-side requests work.
+6. Check it from anywhere: `curl -s https://granite.petrithalabaku.com/health` returns `{"status":"ok"}`, and `curl -s -o /dev/null -w '%{http_code}\n' -X POST https://granite.petrithalabaku.com/v1/chat/completions -H 'content-type: application/json' -d '{}'` returns `401`. Only `/health` answers without the key; every other route returns 401.
 
-In the Vercel project (Settings → Environment Variables, Production; mark the key Sensitive):
+In the Vercel project, once (Settings → Environment Variables, Production; mark the key Sensitive):
 
-6. Set `SIGNAL_DRAFT_ENGINE=model`, `SIGNAL_DRAFT_MODEL=granite-4.2-3b-q4-k-m`, `SIGNAL_MODEL_URL=https://<tunnel>` and `SIGNAL_MODEL_KEY=<key>`.
-7. Variables apply only to new deployments. After the change that adds `SIGNAL_MODEL_URL` reaches `main`, or after any later change of the tunnel address, redeploy production (Deployments → … → Redeploy, or `vercel redeploy amanet-test.vercel.app`).
+7. Set `SIGNAL_DRAFT_ENGINE=model`, `SIGNAL_DRAFT_MODEL=granite-4.2-3b-q4-k-m`, `SIGNAL_MODEL_URL=https://granite.petrithalabaku.com` and `SIGNAL_MODEL_KEY=<key>`, then redeploy production, because variables apply only to new deployments (Deployments → … → Redeploy, or `vercel redeploy amanet-test.vercel.app`). `npm run tunnel:deploy -- --redeploy` sets the address and redeploys, and tries the redeploy twice because a Vercel build can fail while npm downloads a package binary.
 8. Open Settings on the production site: it should show the approved local model as ready, and Generate should work on an eligible post.
 
-`npm run tunnel:deploy` does steps 4–7 in one go. It starts the runtime if needed, checks the new tunnel from outside before changing anything, writes `SIGNAL_MODEL_URL` to `.env.local` (and to `.local/hosted.env` with `-- --local-too`), sets it in Vercel Production, redeploys, and stops the old tunnel only after the redeploy succeeds. `npm run tunnel:deploy -- --check` tests a temporary second tunnel and changes nothing. [model-tunnel.sh](../scripts/model-tunnel.sh)
+Each session, run `npm run tunnel:deploy`. It starts the runtime if needed, checks that it refuses requests without the key, checks the tunnel from outside and starts `caffeinate -dims`. Without `--redeploy` it changes nothing in Vercel. On December 10, through the tunnel and the owner's VPN, a request of draft size took about 1.3 s, against 0.64 s on loopback; the first request on a new prompt took 4.4 s, inside the 6 s draft limit. [model-tunnel.sh](../scripts/model-tunnel.sh)
 
-To stop hosted drafting, remove `SIGNAL_MODEL_URL` in Vercel and redeploy, or stop the tunnel.
+Keep `SIGNAL_MODEL_URL` out of `.env.local` and `.local/hosted.env`. `next start` also loads `.env.local`, so a local app with the address set drafts through the tunnel instead of loopback.
+
+Fallback without the named tunnel: `cloudflared tunnel --http-host-header 127.0.0.1:9931 --url http://127.0.0.1:9931` opens a quick tunnel on a random `https://….trycloudflare.com` address. The address changes on every restart, Cloudflare can delete it at any time (it did on December 10), and Cloudflare rate-limits new ones. Use it with `SIGNAL_TUNNEL_URL=<address> npm run tunnel:deploy -- --redeploy`.
+
+To stop hosted drafting, remove `SIGNAL_MODEL_URL` in Vercel and redeploy, or stop the tunnel service.
