@@ -19,7 +19,7 @@ Draft generation runs in fixture mode with `SIGNAL_DRAFT_ENGINE` and `SIGNAL_DRA
 
 ## Delivery environment
 
-Hosting, preview access, deployment region, secret storage, and external service provisioning are open. Confirm the submission format and authorized provider first. [Requirements Q-07](REQUIREMENTS.md)
+Hosting, preview access, deployment region, secret storage, and external service provisioning are open. Confirm the submission format and authorized provider first. [Requirements Q-07](REQUIREMENTS.md) On December 10, 2026 the owner chose Vercel for the app, with production deployments from `main` only. [Vercel](#vercel)
 
 ## Local Supabase for Discovery
 
@@ -53,7 +53,7 @@ For local diagnostics, open Settings while signed in and check `GET /api/health`
 
 ## Hosted preview decision
 
-Vercel and a hosted Supabase project are candidates after the owner approves account, spend, region, access and scope. Validate protected access, secure cookies, role grants, application/database region, timeout and daily quotas, local migration parity, backup retention, and a rollback from the reviewed commit. Keep the local fixture path as the reproducible assessment option. [Decisions P-04 and D-12](../DECISIONS.md)
+Vercel and a hosted Supabase project are candidates after the owner approves account, spend, region, access and scope. Validate protected access, secure cookies, role grants, application/database region, timeout and daily quotas, local migration parity, backup retention, and a rollback from the reviewed commit. Keep the local fixture path as the reproducible assessment option. [Decisions P-04 and D-12](../DECISIONS.md) The owner connected both on December 10, 2026. [Vercel](#vercel)
 
 ## Hosted Supabase project
 
@@ -67,3 +67,14 @@ The owner asked on December 8, 2026 to connect SIGNAL to a hosted Supabase proje
 6. Optional: add `SIGNAL_BLUESKY_DISCOVERY=enabled` to `.local/hosted.env` to offer Bluesky as a read-only source, then restart. Remove the line to turn it off. [Decision D-38](../DECISIONS.md#bluesky-live-source-decision)
 
 `npm run start` and every test command keep using the loopback stack from `.env.local`. `npm run db:retention` and `signal_maintenance.purge_expired` refuse remote connections by design. To roll back, stop `start:hosted` and delete `.local/hosted.env`. The hosted schema can be removed from the dashboard, or by deleting the project.
+
+## Vercel
+
+The owner connected the Vercel project `signal` to this repository on December 10, 2026 ([D-48](../DECISIONS.md#vercel-deployment-decision)). Only `main` deploys, and every push to `main` goes to production at `https://amanet-test.vercel.app`. Two settings enforce this:
+
+- `vercel.json` sets `git.deploymentEnabled` to `"**": false` and `"main": true`. A push to any other branch creates no deployment, and a pull request gets no preview. Keep `**` rather than `*`, because minimatch's `*` stops at `/` and would still deploy `fix/…` and `claude/…` branches.
+- The project's Ignore Command, `[ "$VERCEL_GIT_COMMIT_REF" != "main" ]`, cancels the build for any other branch. It covers branches cut before `vercel.json` existed, which do not carry the rule. It appears under **Build and Deployment → Ignored Build Step** in the project settings; `vercel project inspect` does not list it.
+
+Vercel runs `npm run build`, which needs no credentials. At runtime the app reads `SIGNAL_SUPABASE_TARGET=hosted`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` and `SUPABASE_SECRET_KEY` from the [hosted Supabase project](#hosted-supabase-project), and optionally `SIGNAL_BLUESKY_DISCOVERY` and `SIGNAL_CONTACT_EMAIL`. The migration variables belong in `.local/hosted-db.env` only. Run `npm run db:migrate:hosted` before merging a change that needs a new migration, because the merge deploys at once. The local model listens on loopback only, so model mode cannot reach it on Vercel. `package.json` pins Node.js 22 through `engines`, while the project setting says 26.x.
+
+`vercel link --project signal` links a checkout to the project. It also writes a `VERCEL_OIDC_TOKEN` into `.env.local` and may append a duplicate `.vercel` line to `.gitignore`. To roll back production, run `vercel rollback <deployment>`; rollback stops new pushes to `main` from going live until `vercel promote <deployment>` restores automatic releases. To lift the branch rule, delete `vercel.json` and run `vercel project update signal --auto-detect ignore-command`.
