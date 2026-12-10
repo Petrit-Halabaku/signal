@@ -3,9 +3,11 @@ import type { DraftKind } from "../../domain/assessment";
 import type { DraftAdapter } from "../../domain/draft";
 import { draftFixture } from "./fixture-draft";
 import {
-  localModelDraft,
+  configuredTransport,
+  localModelDraftFor,
   localModelId,
   localRuntimeStatus,
+  modelEndpoint,
   requestLocalEvent,
   requestLocalIntent,
 } from "./local-model";
@@ -26,7 +28,8 @@ type Environment = Readonly<Record<string, string | undefined>>;
 
 // The only configuration boundary for draft generation. Fixture mode is the
 // default. Model mode runs only the one approved local model (D-32), whose ID
-// must match exactly; every other value fails closed before any read,
+// must match exactly, at the configured endpoint (D-49); every other value,
+// including a malformed endpoint or key, fails closed before any read,
 // reservation or network activity. The database applies the same allowlist.
 export function draftGeneration(env: Environment): DraftGeneration {
   const engine = env.SIGNAL_DRAFT_ENGINE ?? "";
@@ -41,9 +44,13 @@ export function draftGeneration(env: Environment): DraftGeneration {
       : disabled("invalid_configuration");
   if (engine !== "model") return disabled("invalid_configuration");
   if (model === "") return disabled("missing_configuration");
-  return model === localModelId
-    ? { status: "model", adapter: localModelDraft }
-    : disabled("model_not_approved");
+  if (model !== localModelId) return disabled("model_not_approved");
+  return modelEndpoint(env)
+    ? {
+        status: "model",
+        adapter: localModelDraftFor(configuredTransport(env)),
+      }
+    : disabled("invalid_configuration");
 }
 
 // Read when each server action runs, never from browser input.
@@ -55,11 +62,12 @@ export type GenerationMode =
   "fixture" | "model" | "model_unavailable" | "disabled";
 
 // What Settings, Discovery and Review show. Only model mode asks the
-// loopback runtime whether it is ready; fixture and disabled modes make no
+// configured runtime whether it is ready; fixture and disabled modes make no
 // network call.
 export async function generationMode(
   env: Environment = process.env,
-  runtimeStatus: () => Promise<"ready" | "unavailable"> = localRuntimeStatus,
+  runtimeStatus: () => Promise<"ready" | "unavailable"> = () =>
+    localRuntimeStatus(configuredTransport(env)),
 ): Promise<GenerationMode> {
   const { status } = draftGeneration(env);
   if (status !== "model") return status;
@@ -81,8 +89,10 @@ const intentTimeoutMs = 20_000;
 // reads as unavailable, and the rules decision stands.
 export function configuredLiveReview(
   env: Environment = process.env,
-  ask: typeof requestLocalIntent = requestLocalIntent,
-  askEvent: typeof requestLocalEvent = requestLocalEvent,
+  ask: typeof requestLocalIntent = (text, question, signal) =>
+    requestLocalIntent(text, question, signal, configuredTransport(env)),
+  askEvent: typeof requestLocalEvent = (text, event, signal) =>
+    requestLocalEvent(text, event, signal, configuredTransport(env)),
 ): LiveReview | undefined {
   if (draftGeneration(env).status !== "model") return undefined;
   return async ({ text, kind, evidence }) => {
