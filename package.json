@@ -27,7 +27,6 @@
     "test:watch": "vitest",
     "test:e2e": "playwright test",
     "pilot:runtime": "bash scripts/local-model-runtime.sh",
-    "tunnel:deploy": "bash scripts/model-tunnel.sh",
     "pilot:eval": "node --env-file=.env.local node_modules/vitest/vitest.mjs run --config vitest.pilot.config.ts"
   },
   "dependencies": {

@@ -68,7 +68,7 @@ Provider errors are `disabled`, `authorization`, `rate_limited`, `timeout`, `ups
 - **Explicit AI calls.** Screen every record locally. The operator requests model assessment or draft generation for one conversation. Inference starts after an atomic reservation and ends within an abortable deadline. A gateway would add routing, billing and data handling agreements. Use one configured adapter when approved. [AI processing](AI-PROCESSING.md)
 - **Local Postgres and Auth.** Supabase supplies auth, owner reads and transactions for run and review consistency. SQLite could simplify local setup with a different session and hosting design. An in-memory store is useful as a test double. Use one product persistence path. [Database](DATABASE.md)
 - **UI and routes.** Reuse Tailwind and tokens. Consider shadcn/ui for a concrete primitive when needed. Server actions serve forms in the app. A separate public API and client would add another auth and versioning surface. Adopt Zod when action and model DTOs land. [UX design](UX-DESIGN.md)
-- **Delivery.** GitHub Actions runs the foundation checks. The local production build is the baseline. Vercel is a hosting candidate once access, region, cost and request limits are approved. Scheduled jobs, microservices, agent tools, embeddings and a vector store have no MVP dependency. [Deployment](DEPLOYMENT.md)
+- **Delivery.** GitHub Actions runs the foundation checks. The local production build is the baseline. A hosted deployment of `main` exists (D-48); its operating steps are kept outside the repository. Scheduled jobs, microservices, agent tools, embeddings and a vector store have no MVP dependency. [Deployment](DEPLOYMENT.md)
 
 ## Operational limits
 

@@ -50,13 +50,9 @@ D-46 reads a Bluesky post as English when any language tag is English, or, with 
 
 D-47 retargets SIGNAL to the brief: a post in which the author shares their own new baby, home purchase, new business or marriage is Eligible (`eligibility-v2`, reason `life_event_signal`), and its draft is a warm opener under the new prompt `opener-v1` that never mentions insurance. Question drafts keep `draft-v1`. Grief stays Excluded, including "losing a parent" from the brief. In model mode the veto asks `event-v1` about a life event. It was merged into `main` through PR 9 on December 9 (`0606e60`). The owner reports applying `20261209_006_life_event_eligibility.sql` to the hosted project after `20261209_005` the same day. `eligibility-v1` assessments are no longer current, so earlier posts show as not assessed. The write-up was rewritten as v3 on December 9 to cover Bluesky, life events, the grief exclusion and the open platform permission (`.local/delivery/SIGNAL-technical-write-up-v3.pdf`); the demo video is still to be re-recorded. A standalone run against the real Granite runtime on December 9 (`.local/d47-granite-results.json`) validated 5 of 5 `opener-v1` drafts. The `event-v1` veto answered 10 probes and was wrong on 2: it declined "I'm officially self-employed and terrified" and accepted a sarcastic home-purchase post. Not yet measured: live Bluesky yield, and `opener-v1` through the app's Generate action. [Decision D-47](DECISIONS.md#life-event-eligibility-decision)
 
-## Vercel deployment
+## Hosted deployment
 
-On December 10, 2026 the owner connected the Vercel project `signal` to the repository, with production at `https://amanet-test.vercel.app` against the hosted Supabase project. At the owner's request only `main` deploys: `vercel.json` disables Git deployments for every other branch, and the project's Ignore Command cancels builds from older branches that predate the file. Pull requests get no preview. Production is public and readiness answered `ok` on December 10. Open for the owner: registration is open on a public URL without verified invitations, email confirmation or rate limits (D-35); the migration-only database credentials stored in the Vercel project; the Supabase Site URL; and live drafting, which needs the loopback model and so cannot run on Vercel. [Decision D-48](DECISIONS.md#vercel-deployment-decision) · [Deployment](docs/DEPLOYMENT.md#vercel)
-
-## Drafting on Vercel
-
-[D-49](DECISIONS.md#hosted-drafting-decision) lets the production site draft through an HTTPS tunnel to the approved runtime on the owner's Mac (`SIGNAL_MODEL_URL`, `SIGNAL_MODEL_KEY`, `.local/pilot/api-key`). Steps: [Drafting on Vercel](docs/DEPLOYMENT.md#drafting-on-vercel). Drafting there works only while the Mac and the tunnel run. The write-up's "No prompt leaves the computer" is no longer true once this is on.
+A hosted deployment of `main` exists since December 10, 2026 ([D-48](DECISIONS.md#vercel-deployment-decision), [D-49](DECISIONS.md#hosted-drafting-decision)). Its operating steps are kept outside the repository. [Hosted deployment](docs/DEPLOYMENT.md#hosted-deployment)
 
 ## Open gates
 

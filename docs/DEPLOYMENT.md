@@ -19,7 +19,7 @@ Draft generation runs in fixture mode with `SIGNAL_DRAFT_ENGINE` and `SIGNAL_DRA
 
 ## Delivery environment
 
-Hosting, preview access, deployment region, secret storage, and external service provisioning are open. Confirm the submission format and authorized provider first. [Requirements Q-07](REQUIREMENTS.md) On December 10, 2026 the owner chose Vercel for the app, with production deployments from `main` only. [Vercel](#vercel)
+Hosting, preview access, deployment region, secret storage, and external service provisioning are open. Confirm the submission format and authorized provider first. [Requirements Q-07](REQUIREMENTS.md) On December 10, 2026 the owner chose Vercel for the app, with production deployments from `main` only. [Hosted deployment](#hosted-deployment)
 
 ## Local Supabase for Discovery
 
@@ -51,9 +51,9 @@ GitHub Actions uses the same pinned bootstrap to start a disposable native loopb
 
 For local diagnostics, open Settings while signed in and check `GET /api/health` on loopback. Readiness returns a minimal 200 or 503 without a session. For a conflict or stale-source issue, capture the displayed request reference and the structured error code. Share these support fields without including source or draft text. [P2-06 verification](TESTING.md#p2-06-operations-checkpoint)
 
-## Hosted preview decision
+## Hosted deployment
 
-Vercel and a hosted Supabase project are candidates after the owner approves account, spend, region, access and scope. Validate protected access, secure cookies, role grants, application/database region, timeout and daily quotas, local migration parity, backup retention, and a rollback from the reviewed commit. Keep the local fixture path as the reproducible assessment option. [Decisions P-04 and D-12](../DECISIONS.md) The owner connected both on December 10, 2026. [Vercel](#vercel)
+The owner runs a hosted deployment of `main` against the hosted Supabase project below ([D-48](../DECISIONS.md#vercel-deployment-decision)). Its operating steps are kept outside the repository. At runtime it reads the hosted Supabase variables, and optionally `SIGNAL_BLUESKY_DISCOVERY` and `SIGNAL_CONTACT_EMAIL`. To draft, it also needs `SIGNAL_MODEL_URL`, a bare HTTPS origin in front of the approved runtime, and `SIGNAL_MODEL_KEY`, which that runtime requires on every route except `/health` ([D-49](../DECISIONS.md#hosted-drafting-decision)). Without both, or when the runtime cannot be reached, Generate stays disabled. `vercel.json` limits deployments to `main`. The local fixture path remains the reproducible assessment option.
 
 ## Hosted Supabase project
 
@@ -67,43 +67,3 @@ The owner asked on December 8, 2026 to connect SIGNAL to a hosted Supabase proje
 6. Optional: add `SIGNAL_BLUESKY_DISCOVERY=enabled` to `.local/hosted.env` to offer Bluesky as a read-only source, then restart. Remove the line to turn it off. [Decision D-38](../DECISIONS.md#bluesky-live-source-decision)
 
 `npm run start` and every test command keep using the loopback stack from `.env.local`. `npm run db:retention` and `signal_maintenance.purge_expired` refuse remote connections by design. To roll back, stop `start:hosted` and delete `.local/hosted.env`. The hosted schema can be removed from the dashboard, or by deleting the project.
-
-## Vercel
-
-The owner connected the Vercel project `signal` to this repository on December 10, 2026 ([D-48](../DECISIONS.md#vercel-deployment-decision)). Only `main` deploys, and every push to `main` goes to production at `https://amanet-test.vercel.app`. Two settings enforce this:
-
-- `vercel.json` sets `git.deploymentEnabled` to `"**": false` and `"main": true`. A push to any other branch creates no deployment, and a pull request gets no preview. Keep `**` rather than `*`, because minimatch's `*` stops at `/` and would still deploy `fix/…` and `claude/…` branches.
-- The project's Ignore Command, `[ "$VERCEL_GIT_COMMIT_REF" != "main" ]`, cancels the build for any other branch. It covers branches cut before `vercel.json` existed, which do not carry the rule. It appears under **Build and Deployment → Ignored Build Step** in the project settings; `vercel project inspect` does not list it.
-
-Vercel runs `npm run build`, which needs no credentials. At runtime the app reads `SIGNAL_SUPABASE_TARGET=hosted`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` and `SUPABASE_SECRET_KEY` from the [hosted Supabase project](#hosted-supabase-project), and optionally `SIGNAL_BLUESKY_DISCOVERY` and `SIGNAL_CONTACT_EMAIL`. The migration variables belong in `.local/hosted-db.env` only. Run `npm run db:migrate:hosted` before merging a change that needs a new migration, because the merge deploys at once. The local model listens on loopback, so Vercel reaches it only through the tunnel in [Drafting on Vercel](#drafting-on-vercel) (D-49). `package.json` pins Node.js 22 through `engines`, while the project setting says 26.x.
-
-`vercel link --project signal` links a checkout to the project. It also writes a `VERCEL_OIDC_TOKEN` into `.env.local` and may append a duplicate `.vercel` line to `.gitignore`. To roll back production, run `vercel rollback <deployment>`; rollback stops new pushes to `main` from going live until `vercel promote <deployment>` restores automatic releases. To lift the branch rule, delete `vercel.json` and run `vercel project update signal --auto-detect ignore-command`.
-
-## Drafting on Vercel
-
-[D-49](../DECISIONS.md#hosted-drafting-decision) lets the production site draft with the approved model on the owner's Mac through an HTTPS tunnel. The model, weights and llama.cpp binaries stay as D-32 pins them. Drafting on the site works only while the Mac is awake and the tunnel runs; otherwise Generate shows "runtime is not running".
-
-On the Mac, once:
-
-1. Create the key: `openssl rand -hex 32 > .local/pilot/api-key && chmod 600 .local/pilot/api-key`.
-2. Restart the runtime so it requires the key: `npm run pilot:runtime -- stop`, then `npm run pilot:runtime -- start`. It prints "Requiring the bearer key".
-3. Add `SIGNAL_MODEL_KEY=` followed by the key (`cat .local/pilot/api-key`) to `.local/hosted.env` and `.env.local`, then restart the local app. Without it, the local app gets 401 from its own runtime. `npm run pilot:eval` sends no key: delete the key file and restart the runtime before running it.
-
-The tunnel, once. It is a named Cloudflare tunnel on the owner's domain, so its address never changes:
-
-4. In the Cloudflare dashboard, open Zero Trust → Networks → Tunnels → Create a tunnel → Cloudflared, and name it `signal-granite`. Run the install command it shows (`sudo cloudflared service install <token>`) in your own terminal, and keep the token out of the repository and of chats. cloudflared then runs as a macOS service and reconnects after a reboot.
-5. Add the public hostname `granite.petrithalabaku.com` → HTTP `127.0.0.1:9931`, and under Additional application settings → HTTP Settings set **HTTP Host Header** to `127.0.0.1:9931`. llama-server refuses requests whose Host header is not loopback, and requests that carry a browser `Origin` header (403 "Cross-origin request not allowed"). Opening the address in a browser therefore shows 403, while the app's server-side requests work.
-6. Check it from anywhere: `curl -s https://granite.petrithalabaku.com/health` returns `{"status":"ok"}`, and `curl -s -o /dev/null -w '%{http_code}\n' -X POST https://granite.petrithalabaku.com/v1/chat/completions -H 'content-type: application/json' -d '{}'` returns `401`. Only `/health` answers without the key; every other route returns 401.
-
-In the Vercel project, once (Settings → Environment Variables, Production; mark the key Sensitive):
-
-7. Set `SIGNAL_DRAFT_ENGINE=model`, `SIGNAL_DRAFT_MODEL=granite-4.2-3b-q4-k-m`, `SIGNAL_MODEL_URL=https://granite.petrithalabaku.com` and `SIGNAL_MODEL_KEY=<key>`, then redeploy production, because variables apply only to new deployments (Deployments → … → Redeploy, or `vercel redeploy amanet-test.vercel.app`). `npm run tunnel:deploy -- --redeploy` sets the address and redeploys, and tries the redeploy twice because a Vercel build can fail while npm downloads a package binary.
-8. Open Settings on the production site: it should show the approved local model as ready, and Generate should work on an eligible post.
-
-Each session, run `npm run tunnel:deploy`. It starts the runtime if needed, checks that it refuses requests without the key, checks the tunnel from outside and starts `caffeinate -dims`. Without `--redeploy` it changes nothing in Vercel. On December 10, through the tunnel and the owner's VPN, a request of draft size took about 1.3 s, against 0.64 s on loopback; the first request on a new prompt took 4.4 s, inside the 6 s draft limit. [model-tunnel.sh](../scripts/model-tunnel.sh)
-
-Keep `SIGNAL_MODEL_URL` out of `.env.local` and `.local/hosted.env`. `next start` also loads `.env.local`, so a local app with the address set drafts through the tunnel instead of loopback.
-
-Fallback without the named tunnel: `cloudflared tunnel --http-host-header 127.0.0.1:9931 --url http://127.0.0.1:9931` opens a quick tunnel on a random `https://….trycloudflare.com` address. The address changes on every restart, Cloudflare can delete it at any time (it did on December 10), and Cloudflare rate-limits new ones. Use it with `SIGNAL_TUNNEL_URL=<address> npm run tunnel:deploy -- --redeploy`.
-
-To stop hosted drafting, remove `SIGNAL_MODEL_URL` in Vercel and redeploy, or stop the tunnel service.

@@ -22,3 +22,5 @@ npm-debug.log*
 .DS_Store
 CLAUDE.local.md
 .claude/settings.local.json
+# Owner-only tunnel helper, kept local on purpose
+/scripts/model-tunnel.sh
