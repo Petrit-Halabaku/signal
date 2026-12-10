@@ -1,5 +1,6 @@
 import "server-only";
 import { Agent, request } from "node:http";
+import { Agent as TlsAgent, request as tlsRequest } from "node:https";
 import { createOpenAICompatible } from "@ai-sdk/openai-compatible";
 import {
   generateText,
@@ -17,8 +18,10 @@ import {
 } from "../../domain/draft";
 
 // The one approved local model: IBM Granite 4.2 3B, Q4_K_M, served by a
-// pinned llama.cpp runtime on loopback (D-32). Its model ID and endpoint are
-// fixed here, never read from configuration or browser input.
+// pinned llama.cpp runtime on the owner's computer (D-32). Its model ID is
+// fixed here. The endpoint is loopback unless server configuration names an
+// authenticated HTTPS tunnel to that same runtime (D-49); browser input never
+// chooses it.
 export const localModelId = "granite-4.2-3b-q4-k-m";
 export const localModelIdentity: DraftIdentity = Object.freeze({
   engine: "model",
@@ -39,6 +42,7 @@ export const openerInstructions =
 
 const host = "127.0.0.1";
 const port = 9931;
+const loopbackOrigin = `http://${host}:${port}`;
 const routes: Readonly<Record<string, "GET" | "POST">> = {
   "/v1/chat/completions": "POST",
   "/health": "GET",
@@ -49,24 +53,86 @@ const maxResponseBytes = 262_144;
 const maxInputTokens = 2_000;
 const maxOutputTokens = 350;
 
-export type Transport = (
+// A transport may name the origin it is pinned to (D-49); one without an
+// origin is treated as the loopback runtime.
+export type Transport = ((
   input: string | URL | Request,
   init?: RequestInit,
-) => Promise<Response>;
+) => Promise<Response>) & { readonly origin?: string };
 
-// A fetch-compatible transport that only reaches the loopback runtime. It
-// refuses any other scheme, address, port, path, method, credential or query
-// before opening a socket, uses its own agent so no environment proxy
-// applies, never follows redirects and caps the response size.
-export function loopbackTransport(runtimePort: number): Transport {
-  const agent = new Agent({ keepAlive: false });
-  return async (input, init = {}) => {
+function originOf(transport: Transport) {
+  return transport.origin ?? loopbackOrigin;
+}
+
+type Environment = Readonly<Record<string, string | undefined>>;
+
+// D-49: where the app reaches the runtime. Without SIGNAL_MODEL_URL it is the
+// loopback runtime, with an optional bearer key when the runtime was started
+// with one. With it, the URL must be a bare HTTPS origin (no path, query or
+// credentials) and SIGNAL_MODEL_KEY a long random key; anything else is null,
+// and model mode then fails closed.
+export type ModelEndpoint = {
+  origin: string;
+  key: string | null;
+  remote: boolean;
+};
+const keyPattern = /^[A-Za-z0-9_-]{32,256}$/;
+
+export function modelEndpoint(env: Environment): ModelEndpoint | null {
+  const address = env.SIGNAL_MODEL_URL ?? "";
+  const key = env.SIGNAL_MODEL_KEY ?? "";
+  if (key !== "" && !keyPattern.test(key)) return null;
+  if (address === "")
+    return { origin: loopbackOrigin, key: key || null, remote: false };
+  if (key === "") return null;
+  let url: URL;
+  try {
+    url = new URL(address);
+  } catch {
+    return null;
+  }
+  if (
+    url.protocol !== "https:" ||
+    url.username ||
+    url.password ||
+    url.search ||
+    url.hash ||
+    url.pathname !== "/"
+  )
+    return null;
+  return { origin: url.origin, key, remote: true };
+}
+
+type Pin = {
+  protocol: "http:" | "https:";
+  hostname: string;
+  port: string;
+  key: string | null;
+};
+
+// A fetch-compatible transport that only reaches one pinned runtime address.
+// It refuses any other scheme, host, port, path, method, credential or query
+// before opening a socket, replaces any authorization header with the
+// configured key, uses its own agent so no environment proxy applies, never
+// follows redirects and caps the response size. HTTPS keeps Node's
+// certificate verification.
+function pinnedTransport(pin: Pin): Transport {
+  const secure = pin.protocol === "https:";
+  const agent = secure
+    ? new TlsAgent({ keepAlive: false })
+    : new Agent({ keepAlive: false });
+  const open = secure ? tlsRequest : request;
+  const origin = `${pin.protocol}//${pin.hostname}${pin.port ? `:${pin.port}` : ""}`;
+  const transport = async (
+    input: string | URL | Request,
+    init: RequestInit = {},
+  ) => {
     const url = new URL(input instanceof Request ? input.url : String(input));
     const method = (init.method ?? "GET").toUpperCase();
     if (
-      url.protocol !== "http:" ||
-      url.hostname !== host ||
-      url.port !== String(runtimePort) ||
+      url.protocol !== pin.protocol ||
+      url.hostname !== pin.hostname ||
+      url.port !== pin.port ||
       url.username ||
       url.password ||
       url.search ||
@@ -78,12 +144,13 @@ export function loopbackTransport(runtimePort: number): Transport {
 
     const headers = new Headers(init.headers);
     headers.delete("authorization");
+    if (pin.key) headers.set("authorization", `Bearer ${pin.key}`);
     const body = method === "POST" ? Buffer.from(init.body as string) : null;
     return new Promise<Response>((resolve, reject) => {
-      const call = request(
+      const call = open(
         {
-          host,
-          port: runtimePort,
+          host: pin.hostname,
+          port: pin.port === "" ? undefined : Number(pin.port),
           path: url.pathname,
           method,
           agent,
@@ -124,9 +191,57 @@ export function loopbackTransport(runtimePort: number): Transport {
       call.end(body ?? undefined);
     });
   };
+  return Object.assign(transport, { origin });
+}
+
+export function loopbackTransport(
+  runtimePort: number,
+  key: string | null = null,
+): Transport {
+  return pinnedTransport({
+    protocol: "http:",
+    hostname: host,
+    port: String(runtimePort),
+    key,
+  });
+}
+
+// D-49: the same runtime behind an HTTPS tunnel, for the hosted app.
+export function tunnelTransport(origin: string, key: string): Transport {
+  const url = new URL(origin);
+  if (url.protocol !== "https:" || !keyPattern.test(key))
+    throw new Error("Refused local model configuration");
+  return pinnedTransport({
+    protocol: "https:",
+    hostname: url.hostname,
+    port: url.port,
+    key,
+  });
 }
 
 export const loopbackFetch = loopbackTransport(port);
+
+const refused: Transport = async () => {
+  throw new Error("Refused local model configuration");
+};
+const transports = new Map<string, Transport>();
+
+// The transport for an endpoint configuration. Its caller, draft-engine.ts,
+// is the only module that reads the server environment.
+export function configuredTransport(env: Environment): Transport {
+  const endpoint = modelEndpoint(env);
+  if (!endpoint) return refused;
+  if (!endpoint.remote && !endpoint.key) return loopbackFetch;
+  const id = `${endpoint.origin} ${endpoint.key}`;
+  let transport = transports.get(id);
+  if (!transport) {
+    transport = endpoint.remote
+      ? tunnelTransport(endpoint.origin, endpoint.key as string)
+      : loopbackTransport(port, endpoint.key);
+    transports.set(id, transport);
+  }
+  return transport;
+}
 
 // The output contract for one request: `DraftOutput`, with cited evidence
 // limited to the verified quotes of this context. Shared validation stays
@@ -192,7 +307,7 @@ export async function requestLocalDraft(
 
   const provider = createOpenAICompatible({
     name: "signal-local-model",
-    baseURL: `http://${host}:${port}/v1`,
+    baseURL: `${originOf(transport)}/v1`,
     fetch: transport,
     supportsStructuredOutputs: true,
   });
@@ -261,7 +376,7 @@ async function askLocalModel(
 
   const provider = createOpenAICompatible({
     name: "signal-local-model",
-    baseURL: `http://${host}:${port}/v1`,
+    baseURL: `${originOf(transport)}/v1`,
     fetch: transport,
     supportsStructuredOutputs: true,
   });
@@ -324,16 +439,32 @@ export function createLocalModelDraft(
 }
 
 export const localModelDraft = createLocalModelDraft();
+const adapters = new Map<Transport, DraftAdapter>([
+  [loopbackFetch, localModelDraft],
+]);
+
+// One adapter per configured transport, so equal configuration yields the
+// same adapter.
+export function localModelDraftFor(transport: Transport): DraftAdapter {
+  let adapter = adapters.get(transport);
+  if (!adapter) {
+    adapter = createLocalModelDraft(transport);
+    adapters.set(transport, adapter);
+  }
+  return adapter;
+}
 
 // Settings and Discovery ask only in model mode. A runtime that is loading,
-// stopped or slower than one second reads as unavailable.
+// stopped or slower than one second (three through a tunnel, D-49) reads as
+// unavailable.
 export async function localRuntimeStatus(
   transport: Transport = loopbackFetch,
 ): Promise<"ready" | "unavailable"> {
   try {
-    const response = await transport(`http://${host}:${port}/health`, {
+    const origin = originOf(transport);
+    const response = await transport(`${origin}/health`, {
       method: "GET",
-      signal: AbortSignal.timeout(1_000),
+      signal: AbortSignal.timeout(origin.startsWith("https:") ? 3_000 : 1_000),
     });
     const body = (await response.json()) as { status?: unknown };
     return response.ok && body.status === "ok" ? "ready" : "unavailable";
