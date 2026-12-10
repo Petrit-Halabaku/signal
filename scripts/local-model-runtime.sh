@@ -13,6 +13,11 @@ runtime="$pilot/runtime/llama-b12977"
 model="$pilot/models/granite-4.2-3b-GGUF-c40945d/granite-4.2-3b-Q4_K_M.gguf"
 logs="$pilot/logs"
 pidfile="$logs/llama-server.pid"
+# D-49: when this file exists, the runtime requires its key as a bearer token
+# on every inference route, so it can sit behind an HTTPS tunnel. The app
+# sends the same key from SIGNAL_MODEL_KEY. Create it with:
+#   openssl rand -hex 32 > .local/pilot/api-key && chmod 600 .local/pilot/api-key
+keyfile="$pilot/api-key"
 
 pinned=(
   "4f93ed7028b726f0df2db407d81621d939c7afff92625abd48ae1bba8f74bed6  $runtime/llama-server"
@@ -44,6 +49,11 @@ case "${1:-}" in
       exit 1
     fi
     printf '%s\n' "${pinned[@]}" | shasum -a 256 --check --quiet
+    auth=()
+    if [[ -f "$keyfile" ]]; then
+      auth=(--api-key-file "$keyfile")
+      echo "Requiring the bearer key in $keyfile."
+    fi
     mkdir -p "$logs"
     log="$logs/llama-server-$(date -u +%Y%m%dT%H%M%SZ).log"
     started=$(date +%s)
@@ -66,6 +76,7 @@ case "${1:-}" in
       --no-agent \
       --cors-origins localhost \
       --offline \
+      ${auth[@]+"${auth[@]}"} \
       >"$log" 2>&1 &
     echo $! >"$pidfile"
     for _ in $(seq 1 240); do
