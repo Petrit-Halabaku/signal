@@ -69,7 +69,13 @@ Only Apple silicon macOS is verified, on an Apple M2 Pro with 16 GB of memory. T
 | Weights | `granite-4.2-3b-Q4_K_M.gguf` from IBM's [`ibm-granite/granite-4.2-3b-GGUF`](https://huggingface.co/ibm-granite/granite-4.2-3b-GGUF) at revision `c40945d71cd90f249a56985e8155551a9188dc30`. 2,244,011,552 bytes, SHA-256 `e0406663965846ae22a403456eb826ccce5f450840491f71952f18a7cb78e7d5`           |
 | Runtime | llama.cpp release [`b12977`](https://github.com/ggml-org/llama.cpp/releases/tag/b12977) (version 1.1.1, commit `1579b02545274244eb159d204218d8dfab37baf0`), asset `llama-b12977-bin-macos-arm64.tar.gz`. 17,066,377 bytes, SHA-256 `3eca6041c3a4e1a42c56136c34b88c55f5dc52028b8947f3e688548de1d7b1c9` |
 
-Download into the ignored `.local/pilot/` directory from the repository root. Each download stops if its checksum does not match. No installation script runs.
+Download into the ignored `.local/pilot/` directory from the repository root. The weights are not stored in Git. One command does it:
+
+```sh
+npm run pilot:install
+```
+
+It runs `scripts/install-local-model.sh`, which performs the steps below. Each download stops if its checksum does not match, files already present and verified are kept, and no installation script from a download runs. To do it by hand instead:
 
 ```sh
 P="$PWD/.local/pilot"
