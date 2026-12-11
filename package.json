@@ -26,6 +26,7 @@
     "test:integration": "node --env-file=.env.local node_modules/vitest/vitest.mjs run --config vitest.integration.config.ts",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
+    "pilot:install": "bash scripts/install-local-model.sh",
     "pilot:runtime": "bash scripts/local-model-runtime.sh",
     "tunnel:deploy": "bash scripts/model-tunnel.sh",
     "pilot:eval": "node --env-file=.env.local node_modules/vitest/vitest.mjs run --config vitest.pilot.config.ts"
